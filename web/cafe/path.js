@@ -23,12 +23,10 @@ const lookDown = (p) => ({ x: p.x, y: p.y + 5 * Math.sin(SEAT_PITCH_DEG * DEG) /
 
 export const WAYPOINTS = {
   streetSpawn: { x: 7.6, z: -4.75 },      // street A, near sidewalk, east of the café (about 11 m of walking from the door)
-  streetSpawnExit: { x: -4.85, z: 4.5 },  // street B, near sidewalk: "Walk in again" arrives from here
   doorOutside: { x: -2.4, z: -5.15 },     // outside, about 2 m back from the door, near the kerb side of the sidewalk; the wait beat stands here
   doorInside: { x: -2.75, z: -2.65 },      // just inside the door, left of the coat rack
   seat: { x: 0, y: EYE_SEAT, z: 0 },
   counter: { x: 3.25, z: 3.0 },           // in front of the counter, between the stools, facing +Z
-  exitStreet: { x: -4.85, z: -3.6 },      // the near sidewalk of street B (along the café's left wall), walking +Z
 };
 export const SEAT_POSE = { pos: { x: 0, y: EYE_SEAT, z: 0 }, look: lookDown({ x: 0, y: EYE_SEAT, z: 0 }) };
 
@@ -142,22 +140,21 @@ const P = (x, z, y, lk) => ({ x, z, ...(y === undefined ? {} : { y }), ...(lk ? 
 const W = WAYPOINTS;
 const GATE = { x: -2.8, z: -3.1 }; // the door gap, right-hand side, where the visitor crosses the wall line
 
-const streetPts = (side) => side === 'exit'
-  ? [P(W.streetSpawnExit.x, W.streetSpawnExit.z), P(-4.85, 1.0), P(-4.85, -2.6), P(-4.85, -4.3), P(-4.3, -4.95), P(-3.2, -5.0),
-     P(W.doorOutside.x, W.doorOutside.z, EYE_WALK, DOOR_LOOK)]
-  : [P(W.streetSpawn.x, W.streetSpawn.z), P(5.9, -4.7), P(4.2, -4.66), P(2.5, -4.66), P(0.8, -4.68), P(-0.6, -4.78), P(-1.5, -4.95),
-     P(W.doorOutside.x, W.doorOutside.z, EYE_WALK, DOOR_LOOK)]; // clear of the terrace table and the awnings, a passer-by shares z -4.2
+// street A, near sidewalk, from the east to the door; "Walk in again" walks the same line
+const streetPts = () => [P(W.streetSpawn.x, W.streetSpawn.z), P(5.9, -4.7), P(4.2, -4.66), P(2.5, -4.66), P(0.8, -4.68), P(-0.6, -4.78), P(-1.5, -4.95),
+  P(W.doorOutside.x, W.doorOutside.z, EYE_WALK, DOOR_LOOK)]; // clear of the terrace table and the awnings, a passer-by shares z -4.2
 
 // the last stretch into the seat (enter): across the floor to the table's left, then down into the seat
 const roomPts = () => [
   P(-0.95, -0.5, 1.45), P(0, 0, EYE_SEAT, SEAT_LOOK),
 ];
 
-// the last stretch of `leave`, round the café's front-left corner; `end` carries on from its last two points
-const EXIT_TAIL = [P(-3.2, -4.1), P(-4.2, -4.55), P(-4.85, -3.9)];
+// leave goes out the door, to doorOutside, then back east along the walk-up route (street A); `end` carries on east from the last point
+const LEAVE_TAIL = [P(W.doorOutside.x, W.doorOutside.z), P(-1.5, -4.95)];
+const END_PTS = [P(-1.5, -4.95), P(-0.6, -4.78), P(0.8, -4.68), P(2.5, -4.66), P(4.2, -4.66), P(5.9, -4.7), P(7.6, -4.75), P(9.5, -4.7), P(12, -4.5), P(20, -4.5), P(32, -4.5), P(48, -4.5)];
 
 const SPECS = {
-  street: (side) => ({ legs: [{ pts: streetPts(side), t0: 0, t1: BEAT_TIME.street, prof: RAMP(0.15, 0.2), la: 3.0 }] }),
+  street: () => ({ legs: [{ pts: streetPts(), t0: 0, t1: BEAT_TIME.street, prof: RAMP(0.15, 0.2), la: 3.0 }] }),
   enter: () => ({
     legs: [{
       pts: [P(W.doorOutside.x, W.doorOutside.z, EYE_WALK, DOOR_LOOK), P(-2.55, -4.3), P(GATE.x, -3.5), P(GATE.x, GATE.z, undefined, FRIEND_LOOK), ...roomPts().map((p, i) => (i === 0 ? { ...p, look: FRIEND_LOOK } : p))],
@@ -178,24 +175,24 @@ const SPECS = {
   }),
   leave: () => ({
     legs: [{
-      pts: [P(0, 0, EYE_SEAT, SEAT_LOOK), P(-0.75, -0.25, 1.45), P(-1.0, -0.6, EYE_WALK), P(W.doorInside.x, W.doorInside.z), P(GATE.x, GATE.z),
-        ...EXIT_TAIL],
+      pts: [P(0, 0, EYE_SEAT, SEAT_LOOK), P(-0.75, -0.25, 1.45), P(-1.0, -0.6, EYE_WALK), P(W.doorInside.x, W.doorInside.z), P(GATE.x, GATE.z), P(-2.65, -4.2),
+        ...LEAVE_TAIL],
       t0: 0, t1: BEAT_TIME.leave, prof: CARRY(0.3), la: 2.2,
     }],
   }),
   end: () => ({
     legs: [{
-      pts: [...EXIT_TAIL.slice(-1), P(W.exitStreet.x, -2.0), P(W.exitStreet.x, 4), P(W.exitStreet.x, 16)],
-      t0: 0, t1: BEAT_TIME.end, mps: [[0, 1.2], [4, 0.6], [30, 0.5]], la: 3.0,
+      pts: END_PTS,
+      t0: 0, t1: BEAT_TIME.end, mps: [[0, 1.45], [4, 0.6], [30, 0.5]], la: 3.0,
     }],
   }),
 };
 
 const compiled = new Map();
-function spec(id, side) {
-  const key = `${id}:${side}`;
+function spec(id) {
+  const key = id;
   if (!compiled.has(key)) {
-    const s = SPECS[id](side);
+    const s = SPECS[id]();
     s.legs = s.legs.map((lg) => {
       const route = compile(lg.pts);
       return { ...lg, route, pos: lg.prof ? profile(lg.prof) : null };
@@ -248,17 +245,16 @@ const WAIT_POSE = (u = 0) => {
 };
 
 /** Camera pose for beat `beatId` at u in 0..1 of the beat: { pos: {x,y,z}, look: {x,y,z} } (metres, world frame). */
-export function poseAt(beatId, u, opts = {}) {
-  const side = opts.side === 'exit' ? 'exit' : 'arrive';
+export function poseAt(beatId, u) {
   u = Math.min(1, Math.max(0, u));
   if (beatId === 'wait') return WAIT_POSE(u);
-  if (SPECS[beatId]) return poseOnSpec(spec(beatId, side), u * BEAT_TIME[beatId]);
+  if (SPECS[beatId]) return poseOnSpec(spec(beatId), u * BEAT_TIME[beatId]);
   return { pos: { ...SEAT_POSE.pos }, look: { ...SEAT_POSE.look } }; // sit-two, switch, sit-mine, sit-again
 }
 
 /** Length in metres of every leg of a walking beat (for the check's report). */
-export function pathLength(beatId, side = 'arrive') {
-  return SPECS[beatId] ? spec(beatId, side).legs.reduce((s, l) => s + l.route.total, 0) : 0;
+export function pathLength(beatId) {
+  return SPECS[beatId] ? spec(beatId).legs.reduce((s, l) => s + l.route.total, 0) : 0;
 }
 
 /** How far the door should stand open (0..1) for a camera at x, z: it opens as the visitor comes within about 3 m and closes behind them. */

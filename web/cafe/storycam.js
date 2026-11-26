@@ -4,7 +4,7 @@
 import { BEATS } from './story.js';
 import { poseAt, BEAT_TIME, doorHoldAt } from './path.js';
 
-const BLEND_S = 0.4; // seconds to glide from the seated look onto the path
+const BLEND_S = 0.8; // seconds to glide from the seated look onto the path (leave: the visitor may be looking anywhere)
 const smooth = (p) => { p = Math.min(1, Math.max(0, p)); return p * p * (3 - 2 * p); };
 
 // `world` is optional: when given, the door is held open for the visitor on the passes the scene does not cover (leave, end).
@@ -16,7 +16,7 @@ export function createStoryCam(camera, firstPerson, world = null) {
     const b = BEATS[state.i];
     const T = BEAT_TIME[b.id];
     const u = b.id === 'wait' ? (state.local % 10) / 10 : Math.min(1, state.local / T);
-    return poseAt(b.id, u, { side: state.side });
+    return poseAt(b.id, u);
   }
 
   function update(state, dt = 0) {

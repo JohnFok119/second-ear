@@ -1,6 +1,6 @@
 // Pixel café entry: builds its own DOM inside `root`, then wires room + pixel pass + seat camera +
 // audio clock + controls. Every id/class it uses starts with `cafe-` so it can live on index.html.
-// Capture params (t, still, cam, yaw, ear, mode, nowebgl, story, beat, u, side) are read only when opts.capture is true (cafe.html).
+// Capture params (t, still, cam, yaw, ear, mode, nowebgl, story, beat, u) are read only when opts.capture is true (cafe.html).
 // mountCafe(root, { story: true }) (index.html) runs the story walk (story.js beats, storycam.js camera on path.js); ?story=1 does the same in capture mode;
 // without either the page is the plain café. In the walk, ?nowebgl=1 also forces the fallback (still image + numbered story lines + audio).
 // No WebGL (or a renderer error): a still image replaces the canvas; audio, slider, ear switch, caption keep working.
@@ -14,6 +14,7 @@ import { createFirstPerson } from './firstperson.js';
 import { BEATS, initialState, tick as storyTick, act as storyAct, clipTimeAt, beatIndex, earAt } from './story.js';
 import { soundAt, FADE_MS } from './storysound.js';
 import { createMarks } from './marks.js';
+import { createEarMeter } from './earmeter.js';
 import { createStoryCam } from './storycam.js';
 import { createPhoneHand } from './hand.js';
 import { friendWaveAt, baristaAt, handAt } from './acts.js';
@@ -51,8 +52,8 @@ const TEMPLATE = `
     <div class="cafe-bar">
       <div class="cafe-controls cafe-row1">
         <button id="cafe-play" class="bigbtn" type="button">&#9654; Play</button>
-        <input id="cafe-time" class="cafe-time" type="range" min="0" max="30" step="0.05" value="0" aria-label="Time in the clip">
-        <output id="cafe-time-out" class="cafe-time-out" for="cafe-time">0.0 / 30.0 s</output>
+        <input id="cafe-time" class="cafe-time" type="range" min="0" max="74" step="0.05" value="0" aria-label="Time in the clip">
+        <output id="cafe-time-out" class="cafe-time-out" for="cafe-time">0.0 / 74.0 s</output>
       </div>
       <div class="cafe-controls cafe-row2">
         <span class="cafe-view-row">
@@ -110,7 +111,7 @@ export async function mountCafe(root, opts = {}) {
   const forceNoGl = q.get('nowebgl') === '1' || (!!opts.story && new URLSearchParams(location.search).get('nowebgl') === '1');
   const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const showFps = new URLSearchParams(location.search).get('fps') === '1';
-  const DUR = 30;
+  let DUR = 74; // set from the clip's duration_s as soon as it has loaded (below), before anything uses it
   let earNow = earParam; // 'two' | 'mine', follows the Listen as toggle (also in ?still=1 captures, where there is no audio)
   let t = Math.min(DUR, Math.max(0, parseFloat(q.get('t') || '0') || 0));
   // ?story=1: the story clock drives the beat; t is the café clip time (held at 0 on the street), tv the visual clock for the street
@@ -122,7 +123,7 @@ export async function mountCafe(root, opts = {}) {
     const i = beatIndex(q.get('beat'));
     const b = BEATS[i];
     const u = Math.min(1, Math.max(0, parseFloat(q.get('u') || '0') || 0));
-    story = { ...initialState(), i, clicked: b.id !== 'wait', side: q.get('side') === 'exit' ? 'exit' : 'arrive', local: u * (b.len ?? (b.id === 'end' ? BEAT_TIME.end : 10)) };
+    story = { ...initialState(), i, clicked: b.id !== 'wait', local: u * (b.len ?? (b.id === 'end' ? BEAT_TIME.end : 10)) };
   }
   if (storyOn && reduced && !still) story = { ...story, paused: true }; // reduced motion: the story waits for the visitor
   const storyClip = () => (story ? clipTimeAt(story) ?? 0 : null); // café clip time of the story's beat (0 when it has none)
@@ -192,9 +193,13 @@ export async function mountCafe(root, opts = {}) {
 
   // ---------- data ----------
   const [sceneData, clip] = await Promise.all([
-    fetch('scenes/coffee_shop_v4.json').then((r) => r.json()),
-    fetch('clips/cafe_v4.json').then((r) => r.json()),
+    fetch('scenes/coffee_shop_v5.json').then((r) => r.json()),
+    fetch('clips/cafe_v5.json').then((r) => r.json()),
   ]);
+  DUR = clip.duration_s;
+  t = Math.min(DUR, t);
+  if (slider) { slider.max = String(DUR); slider.setAttribute('max', String(DUR)); }
+  if (out) out.textContent = `${t.toFixed(1)} / ${DUR.toFixed(1)} s`;
 
   try {
     // ---------- 3D (any failure here drops to the fallback) ----------
@@ -220,6 +225,7 @@ export async function mountCafe(root, opts = {}) {
       const camera = new THREE.PerspectiveCamera(70, 1.6, 0.1, 400);
       const hearing = createHearing(THREE, root, scene, camera, clip, sceneData, people); // word bubbles + floor bars
       const marks = storyOn ? createMarks(THREE, root, camera, clip, sceneData) : null; // story sound marks (marks.js)
+      const meter = storyOn ? createEarMeter(root, clip, { reducedMotion: reduced }) : null; // story ear meters (earmeter.js)
       const firstPerson = createFirstPerson(camera, renderer.domElement);
       const storycam = storyOn ? createStoryCam(camera, firstPerson, world) : null;
       // parts that block the view from above: ceiling, beams, outside, back-wall upper cabinets
@@ -232,7 +238,7 @@ export async function mountCafe(root, opts = {}) {
       };
       const overview = createOverview(THREE, camera, renderer.domElement, clip, sceneData);
       scene.add(overview.group);
-      gl3 = { THREE, renderer, scene, camera, world, outdoor, people, hearing, pass, firstPerson, overview, setRoofHidden, storycam, marks };
+      gl3 = { THREE, renderer, scene, camera, world, outdoor, people, hearing, pass, firstPerson, overview, setRoofHidden, storycam, marks, meter };
       if (storyOn) { scene.add(camera); gl3.hand = createPhoneHand(THREE, camera); } // first-person hand and phone, shown on the wait beat (hand.js)
       renderer.domElement.setAttribute('aria-hidden', 'true');
       if (camMode === 'free' && startMode !== 'overview') {
@@ -263,7 +269,7 @@ export async function mountCafe(root, opts = {}) {
     if (fellBack) leaveStory(); // the walk was asked for but the 3D failed
 
     // never touch audio in still (capture) mode
-    const audio = still ? null : createAudio('clips/cafe_v4.mp3', { loop: true, loopLen: DUR });
+    const audio = still ? null : createAudio('clips/cafe_v5.mp3', { loop: true, loopLen: DUR });
     // story sound: the street loop shares the café AudioContext and starts silent (storysound.js sets its level)
     streetAudio = storyOn && audio ? createStreetAudio('clips/street.mp3', { ctx: audio.context(), gain: 0 }) : null;
 
@@ -306,6 +312,10 @@ export async function mountCafe(root, opts = {}) {
         }
         else if (!fixedCam) firstPerson.update();
         hearing.update(t, earNow);
+        if (gl3.meter) { // C14: ear meters, and the switch-beat hint bubble (crisp in two ears, scribble in my ear)
+          gl3.meter.update(t, earNow, BEATS[story.i].marks);
+          hearing.setHint(BEATS[story.i].id === 'switch' && story.local >= 0.3 && story.local < 2.7, earNow, t);
+        }
         if (marks) marks.update(t, earNow, mode !== 'overview' && BEATS[story.i].marks && earAt(story) !== 'none'); // story sound marks
         updateLook();
         pass.render(scene, camera);

@@ -42,8 +42,8 @@ section for headless screenshots.
 the beat table in `story.js` (street, wait, enter, sit-two, switch, sit-mine, coffee, sit-again, leave, end) drives
 the camera, the café and street sound, the marks and the screen layer. The screen layer is the story line, beat
 dots, Pause, Stay, the ear chip and Sound; click, wheel, keys and swipe move between beats (tap or swipe on a phone;
-no sideways scroll at 390 px, 14 px minimum text). On the end beat a card shows the one result line (two-ear 52%,
-one-ear 12% on this clip, from `clips/cafe_v4.json`), the two links and "Walk in again".
+no sideways scroll at 390 px, 14 px minimum text). On the end beat a card shows the one result line (two-ear 68%,
+one-ear 11% on this clip, from `clips/cafe_v5.json`), the two links and "Walk in again".
 
 Story modules in `cafe/` (all plain ES modules):
 
@@ -123,9 +123,9 @@ Scripts (need headless Chrome and the dev server on port 8777; they start one if
 - `scripts/check_overview_markers.mjs`: node check of the overview marker maths (`node scripts/check_overview_markers.mjs`).
 
 Checks (node; the browser ones need Chrome, the rest only node):
-- `scripts/check_story.mjs`: the beat table and state machine against `clips/cafe_v4.json`.
+- `scripts/check_story.mjs`: the beat table and state machine against `clips/cafe_v5.json`.
 - `scripts/check_path.mjs`: the camera path against the café layout, the street props and the walkers.
 - `scripts/check_story_sound.mjs`: the per-beat sound table against the beat table.
-- `scripts/check_marks.mjs`: the sound-marks data against `clips/cafe_v4.json`.
+- `scripts/check_marks.mjs`: the sound-marks data against `clips/cafe_v5.json`.
 - `scripts/check_story_input.mjs`: the walk in real headless Chrome (click, wheel, keys, Stay, Pause, swipe, end card, 390 px, 14 px floor, no console errors).
 - `scripts/check_details_page.mjs`: `details.html` (and `?advanced=1`) in real headless Chrome with no console errors.

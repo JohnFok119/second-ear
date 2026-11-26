@@ -9,8 +9,8 @@ const SWIPE_PX = 40;    // a touch swipe must travel at least this far, clearly 
 const TAP_PX = 10;      // a press that moves less than this is a tap
 const FADE_MS = 280;
 const END_CARD_S = 1.5;  // the end card fades in after this many seconds of walking away (shown at once under reduced motion)
-// The one result line: numbers from web/clips/cafe_v4.json (recall20: two-ear 0.518, one-ear 0.117), as in ARCHITECTURE.md "Sound marks".
-const RESULT_LINE = 'In this café, the two-ear model found 52% of the sounds. With one ear, 12%.';
+// The one result line: numbers from web/clips/cafe_v5.json (recall20: two-ear 0.682, one-ear 0.113), as in ARCHITECTURE.md "Sound marks".
+const RESULT_LINE = 'In this café, the two-ear model found 68% of the sounds. With one ear, 11%.';
 const REPO_URL = 'https://github.com/JohnFok119/second-ear';
 const WRITEUP_URL = 'details.html';
 

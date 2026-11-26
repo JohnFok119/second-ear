@@ -8,6 +8,64 @@
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (p) => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
 
+// ---------- the hand as pure geometry (scripts/check_hand.mjs reads it): capsules (a to b, radius r) and ellipsoids ----------
+// Phone space: the phone is a box x +-HX, y +-HY, z +-HZ (body 0.009 deep, the screen plane just proud of it). The fingers and the
+// thumb ride OUTSIDE that box; the cup is a cone (radius CUP.r0 at its base, CUP.r1 at its top, height CUP.h, axis y) with a lid.
+export const PHONE_BOX = { hx: 0.0405, hy: 0.0805, hz: 0.0052 };
+export const CUP = { r0: 0.034, r1: 0.045, h: 0.12, lidR: 0.05, lidY0: 0.06, lidY1: 0.076 };
+const cupR = (y) => CUP.r0 + (CUP.r1 - CUP.r0) * (y + CUP.h / 2) / CUP.h;
+const PERIOD = 2.4; // a flick of the thumb every 2.4 s
+const FR = 0.0095, FD = 0.0108; // finger radius; distance of a finger centre line from the phone's outline
+
+// the thumb flick at clock seconds: how far through the flick (k) and how far up the screen the thumb is (lift)
+export function thumbPhase(clock) {
+  const ph = (clock % PERIOD) / PERIOD;
+  const k = ph < 0.22 ? smooth(ph / 0.22) : 1 - smooth((ph - 0.22) / 0.2);
+  return { ph, k, lift: k };
+}
+
+// every part of the hand holding the phone at clock seconds, in the phone's local space (the hand group sits on the phone)
+export function handPose(mode, clock = 0) {
+  const caps = [], ells = [];
+  const cap = (name, tone, a, b, r) => caps.push({ name, tone, a, b, r });
+  if (mode === 'phone') {
+    const { k, lift } = thumbPhase(clock);
+    const zBack = -(PHONE_BOX.hz + FD), xEdge = PHONE_BOX.hx + FD;
+    for (let i = 0; i < 4; i++) { // fingers: along the back, round the right edge, the tip beside the edge
+      const y = 0.045 - i * 0.026;
+      cap(`finger${i} back`, 'shade', [0.0, y, zBack], [xEdge, y, zBack], FR);
+      cap(`finger${i} tip`, 'lit', [xEdge, y, zBack], [xEdge, y, 0.0045], FR);
+    }
+    // thumb: from behind the lower left corner, round the left edge, up over the screen (always above it), flicking up
+    const bx = -0.0445 + 0.018 * k, by = -0.06 + 0.07 * lift + 0.004 * Math.sin(clock * 3), bz = 0.019;
+    const rot = -0.15 * k, c = Math.cos(rot), s = Math.sin(rot);
+    const T = (x, y, z = 0) => [bx + c * x - s * y, by + s * x + c * y, bz + z];
+    const t1 = [-0.06, -0.075 + 0.035 * lift, bz];
+    cap('thumb root', 'lit', [-0.053, -0.10, -0.017], t1, 0.0125);
+    cap('thumb base', 'lit', t1, [bx, by, bz], 0.0125);
+    cap('thumb mid', 'lit', [bx, by, bz], T(0.0245, 0.0294), 0.0125);
+    cap('thumb tip', 'lit', T(0.0245, 0.0294), T(0.03, 0.04, 0.003), 0.0135);
+    ells.push({ name: 'palm', tone: 'shade', c: [0.012, -0.045, -PHONE_BOX.hz - 0.0275 - 0.0008], half: [0.0575, 0.065, 0.0275] });
+    cap('wrist', 'shade', [0.02, -0.105, -0.039], [0.03, -0.18, -0.042], 0.03);
+    cap('arm', 'sleeve', [0.03, -0.18, -0.042], [0.062, -0.46, -0.07], 0.045);
+  } else if (mode === 'cup') {
+    const rf = 0.0105, dth = (35 * Math.PI) / 180;
+    for (let i = 0; i < 4; i++) { // fingers wrap the front of the cup from the palm on its right to the left, outside the cone
+      const y = 0.03 - i * 0.022;
+      const rho = (cupR(y + rf) + rf + 0.0008) / Math.cos(dth / 2);
+      for (let j = 0; j < 4; j++) {
+        const th0 = j * dth, th1 = (j + 1) * dth;
+        cap(`finger${i} ${j}`, j === 3 ? 'lit' : 'shade', [rho * Math.cos(th0), y, rho * Math.sin(th0)], [rho * Math.cos(th1), y, rho * Math.sin(th1)], rf);
+      }
+    }
+    cap('thumb', 'lit', [0.06, 0.012, -0.012], [0.045, 0.03, -0.04], 0.0115);
+    ells.push({ name: 'palm', tone: 'shade', c: [0.0675, -0.01, -0.005], half: [0.0275, 0.06, 0.05] });
+    cap('wrist', 'shade', [0.08, -0.07, -0.01], [0.095, -0.15, -0.02], 0.03);
+    cap('arm', 'sleeve', [0.095, -0.15, -0.02], [0.14, -0.45, -0.05], 0.045);
+  }
+  return { caps, ells };
+}
+
 export function createPhoneHand(THREE, camera, opts = {}) {
   const skin = opts.skin ?? 0xe8b894, sleeve = opts.sleeve ?? 0x4f6f94;
   const group = new THREE.Group();
@@ -50,42 +108,40 @@ export function createPhoneHand(THREE, camera, opts = {}) {
   screen.position.z = PD / 2 + 0.0006;
   phone.add(screen);
 
-  // ---------- hand: palm behind the phone, four fingers curling round its right edge, the thumb on the screen ----------
+  // ---------- hand: built from handPose('phone', clock): fingers round the right edge, the thumb over the screen ----------
   const hand = new THREE.Group();
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), skinShade);
-  palm.scale.set(1.15, 1.3, 0.55);
-  palm.position.set(0.012, -0.045, -PD / 2 - 0.016);
-  hand.add(palm);
-  for (let i = 0; i < 4; i++) { // fingers wrap the right edge: a capsule behind the phone and a tip showing in front of the edge
-    const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.022, 3, 8), skinLit);
-    f.rotation.z = Math.PI / 2;
-    f.position.set(PW / 2 + 0.012, 0.045 - i * 0.026, 0);
-    hand.add(f);
-    const back = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105, 0.03, 3, 8), skinShade);
-    back.rotation.z = Math.PI / 2;
-    back.position.set(PW / 2 - 0.012, 0.045 - i * 0.026, -PD / 2 - 0.008);
-    hand.add(back);
-  }
-  const thumb = new THREE.Group(); // pivots at the base of the thumb, low on the left of the phone
-  const thumbBase = new THREE.Vector3(-PW / 2 - 0.004, -0.06, PD / 2 + 0.006);
-  thumb.position.copy(thumbBase);
-  const t1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.0125, 0.03, 3, 8), skinLit);
-  t1.position.set(0.016, 0.017, 0.004);
-  t1.rotation.z = -0.6;
-  thumb.add(t1);
-  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0135, 10, 8), skinLit);
-  tip.position.set(0.03, 0.036, 0.008);
-  thumb.add(tip);
-  hand.add(thumb);
-  // wrist and sleeve, running down off the bottom of the view
-  const wrist = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.09, 4, 10), skinShade);
-  wrist.position.set(0.026, -0.14, -PD / 2 - 0.03);
-  wrist.rotation.z = 0.12;
-  hand.add(wrist);
-  const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.34, 4, 10), sleeveMat);
-  arm.position.set(0.045, -0.31, -PD / 2 - 0.05);
-  arm.rotation.z = 0.18;
-  hand.add(arm);
+  const toneOf = { lit: skinLit, shade: skinShade, sleeve: sleeveMat };
+  const Y = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3(), vd = new THREE.Vector3();
+  const makeLimbs = (pose, parent) => {
+    const caps = pose.caps.map((c) => {
+      const m = toneOf[c.tone];
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(c.r, c.r, 1, 10), m);
+      const e1 = new THREE.Mesh(new THREE.SphereGeometry(c.r, 10, 8), m), e2 = new THREE.Mesh(new THREE.SphereGeometry(c.r, 10, 8), m);
+      parent.add(cyl, e1, e2);
+      return { cyl, e1, e2 };
+    });
+    const ells = pose.ells.map((e) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), toneOf[e.tone]);
+      parent.add(m);
+      return m;
+    });
+    return { caps, ells };
+  };
+  const placeLimbs = (limbs, pose) => {
+    pose.caps.forEach((c, i) => {
+      const { cyl, e1, e2 } = limbs.caps[i];
+      va.fromArray(c.a); vb.fromArray(c.b); vd.subVectors(vb, va);
+      const len = vd.length();
+      e1.position.copy(va); e2.position.copy(vb);
+      cyl.position.addVectors(va, vb).multiplyScalar(0.5);
+      cyl.scale.y = Math.max(len, 1e-5);
+      if (len > 1e-6) cyl.quaternion.setFromUnitVectors(Y, vd.multiplyScalar(1 / len));
+    });
+    pose.ells.forEach((e, i) => { limbs.ells[i].position.fromArray(e.c); limbs.ells[i].scale.fromArray(e.half); });
+  };
+  let clock = 0.35; // starts in the middle of a flick, a natural pose for a still
+  const handLimbs = makeLimbs(handPose('phone', clock), hand);
+  placeLimbs(handLimbs, handPose('phone', clock));
   phone.add(hand);
 
   // ---------- wave: an open right hand raised, palm to the front, pivoting at the wrist ----------
@@ -133,29 +189,8 @@ export function createPhoneHand(THREE, camera, opts = {}) {
     const lidCap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.012, 14), lidTop);
     lidCap.position.y = 0.08;
     cupG.add(cb, band, lid, lidCap);
-    for (let i = 0; i < 4; i++) { // fingers round the cup, tips on the front
-      const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105, 0.02, 3, 8), skinLit);
-      f.position.set(-0.03 + i * 0.02, -0.02 - 0.012 * i, 0.04);
-      f.rotation.z = Math.PI / 2 + 0.3;
-      cupG.add(f);
-    }
-    const palmC = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), skinShade);
-    palmC.scale.set(1.0, 1.0, 0.6);
-    palmC.position.set(0.012, -0.04, -0.03);
-    cupG.add(palmC);
-    const thC = new THREE.Mesh(new THREE.CapsuleGeometry(0.0115, 0.03, 3, 8), skinLit);
-    thC.position.set(0.045, 0.0, 0.03);
-    thC.rotation.z = -0.5;
-    cupG.add(thC);
-    const wrC = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.09, 4, 10), skinShade);
-    wrC.position.set(0.045, -0.13, -0.045);
-    wrC.rotation.z = 0.35;
-    cupG.add(wrC);
-    const slC = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.4, 4, 10), sleeveMat);
-    slC.position.set(0.085, -0.34, -0.06);
-    slC.rotation.z = 0.35;
-    cupG.add(slC);
   }
+  { const cp = handPose('cup', 0), cl = makeLimbs(cp, cupG); placeLimbs(cl, cp); }
   cupG.position.set(0.17, -0.14, -0.4);
   cupG.scale.setScalar(0.95);
   cupG.rotation.set(-0.18, 0.25, -0.08);
@@ -195,18 +230,12 @@ export function createPhoneHand(THREE, camera, opts = {}) {
   }
 
   // ---------- motion: a flick of the thumb every 2.4 s; the feed follows it, easing out ----------
-  let clock = 0.35; // starts in the middle of a flick, a natural pose for a still
   let feed = 0;     // feed position in screen-heights (the canvas holds two)
   let lastSwipe = -1;
-  const PERIOD = 2.4;
   function pose() {
-    const ph = (clock % PERIOD) / PERIOD;
-    const swipe = smooth(ph / 0.22);                       // 0..1 during the flick
-    const settle = 1 - smooth((ph - 0.22) / 0.2);          // the thumb lifts back, then rests
-    const k = ph < 0.22 ? swipe : settle;
-    const lift = ph < 0.22 ? swipe : settle; // how far up the screen the thumb is
-    thumb.position.set(thumbBase.x + 0.018 * k, thumbBase.y + 0.07 * lift + 0.004 * Math.sin(clock * 3), thumbBase.z);
-    thumb.rotation.z = -0.15 * k;
+    const { ph } = thumbPhase(clock);
+    const hp = handPose('phone', clock);
+    placeLimbs(handLimbs, hp);
     const n = Math.floor(clock / PERIOD);
     const swipeEase = ph < 0.22 ? smooth(ph / 0.22) : 1;
     feed = (n + swipeEase) * 0.42;                          // each flick moves the feed 0.42 of a screen

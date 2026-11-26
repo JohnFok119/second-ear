@@ -2,18 +2,19 @@
 // No three.js, no DOM, so node can check it (scripts/check_story.mjs).
 // Story clock: `local` is seconds inside the current beat. The café clip clock t is separate (see clipTimeAt).
 
-export const CLIP_LEN = 30;
+// Length of web/clips/cafe_v5.json (duration_s). Clip time is story time: each beat's clipStart is its start in the untouched walk.
+export const CLIP_LEN = 74;
 
 export const BEATS = [
   { id: 'street',    len: 10,   cam: 'walk',  ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false, line: "I'm deaf in my left ear. Come with me." },
   { id: 'wait',      len: null, cam: 'stand', ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false, line: 'Headphones help.' },
   { id: 'enter',     len: 7,    cam: 'walk',  ear: 'two',    sound: 'cafe',      clipStart: 0,    marks: true,  stay: false, line: 'A café is a lot of sound at once.' },
   { id: 'sit-two',   len: 23,   cam: 'seat',  ear: 'two',    sound: 'cafe',      clipStart: 7,    marks: true,  stay: true,  line: 'With two ears you know where each sound is.' },
-  { id: 'switch',    len: 3,    cam: 'seat',  ear: 'switch', sound: 'cafe',      clipStart: 0,    marks: true,  stay: false, line: 'Now my ear.' },
-  { id: 'sit-mine',  len: 15,   cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 3,    marks: true,  stay: true,  line: "I hear a voice. I can't make out the words." },
-  { id: 'coffee',    len: 12,   cam: 'walk',  ear: 'mine',   sound: 'cafe',      clipStart: 18,   marks: true,  stay: false, line: "Someone calls my order. I don't know from where." },
-  { id: 'sit-again', len: 8,    cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 0,    marks: true,  stay: true,  line: null },
-  { id: 'leave',     len: 6,    cam: 'walk',  ear: 'mine',   sound: 'cafe-fade', clipStart: 8,    marks: true,  stay: false, line: null },
+  { id: 'switch',    len: 3,    cam: 'seat',  ear: 'switch', sound: 'cafe',      clipStart: 30,   marks: true,  stay: false, line: 'Now my ear.' },
+  { id: 'sit-mine',  len: 15,   cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 33,   marks: true,  stay: true,  line: "I hear a voice. I can't make out the words." },
+  { id: 'coffee',    len: 12,   cam: 'walk',  ear: 'mine',   sound: 'cafe',      clipStart: 48,   marks: true,  stay: false, line: "Someone calls my order. I don't know from where." },
+  { id: 'sit-again', len: 8,    cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 60,   marks: true,  stay: true,  line: null },
+  { id: 'leave',     len: 6,    cam: 'walk',  ear: 'mine',   sound: 'cafe-fade', clipStart: 68,   marks: true,  stay: false, line: null },
   { id: 'end',       len: null, cam: 'walk',  ear: 'none',   sound: 'off',       clipStart: null, marks: false, stay: false, line: null },
 ];
 
@@ -38,7 +39,7 @@ export function untouchedFromDoor() {
 }
 
 export function initialState() {
-  return { i: 0, local: 0, clicked: false, paused: false, stay: false, side: 'arrive' };
+  return { i: 0, local: 0, clicked: false, paused: false, stay: false };
 }
 
 // Next beat index after i, skipping the wait beat when the visitor has already clicked.
@@ -97,7 +98,7 @@ export function act(state, action) {
     case 'stay':
       return { ...state, stay: !state.stay };
     case 'restart':
-      return { ...goto(state, 0), clicked: true, side: 'exit' };
+      return { ...goto(state, 0), clicked: true };
     default:
       return state;
   }

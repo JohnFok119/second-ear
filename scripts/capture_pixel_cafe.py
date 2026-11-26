@@ -7,7 +7,7 @@ Usage: uv run python scripts/capture_pixel_cafe.py --size desktop --cam seat --o
        --page index shoots index.html (the story walk, opens on the street beat; no capture params; reads data-cafe-errors from the mount);
        --page details shoots the top of details.html (the write-up; errors are checked by scripts/check_details_page.mjs).
        --nowebgl forces the still-image fallback path (cafe.html, or index.html with --page index: the walk's steps + audio fallback).
-       --story --beat <id> --u <0..1> shoots one beat of the story walk (cafe.html?story=1&beat=..&u=..); --side exit arrives from street B.
+       --story --beat <id> --u <0..1> shoots one beat of the story walk (cafe.html?story=1&beat=..&u=..).
 """
 import argparse
 import re
@@ -65,7 +65,6 @@ def main() -> int:
     ap.add_argument("--story", action="store_true", help="the story walk (cafe.html only); needs --beat")
     ap.add_argument("--beat", default=None, help="with --story: the beat id (street, wait, enter, sit-two, ...)")
     ap.add_argument("--u", type=float, default=0.0, help="with --story: how far through the beat, 0..1")
-    ap.add_argument("--side", default=None, choices=["arrive", "exit"], help="with --story: arrive from street A (default) or street B")
     ap.add_argument("--nowebgl", action="store_true", help="force the no-WebGL fallback (cafe.html or --page index)")
     ap.add_argument("--stats", action="store_true", help="print draw calls, triangles and ms per frame (no screenshot)")
     ap.add_argument("--size", default="desktop", choices=list(SIZES))
@@ -86,7 +85,7 @@ def main() -> int:
         if a.story:
             if not a.beat:
                 ap.error("--story needs --beat")
-            query += f"&story=1&beat={a.beat}&u={a.u}" + (f"&side={a.side}" if a.side else "")
+            query += f"&story=1&beat={a.beat}&u={a.u}"
         url = f"http://127.0.0.1:{PORT}/cafe.html?{query}"
     out = Path(a.out).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)

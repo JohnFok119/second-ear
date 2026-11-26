@@ -43,7 +43,7 @@ const ev = async (expr) => {
   if (r.exceptionDetails) throw new Error('evaluate failed: ' + expr + ' :: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
   return r.result.value;
 };
-const st = () => ev('(() => { const s = window.__cafe.story; return { i: s.i, id: window.__beats ? window.__beats[s.i] : s.i, local: s.local, clicked: s.clicked, paused: s.paused, stay: s.stay, side: s.side }; })()');
+const st = () => ev('(() => { const s = window.__cafe.story; return { i: s.i, id: window.__beats ? window.__beats[s.i] : s.i, local: s.local, clicked: s.clicked, paused: s.paused, stay: s.stay }; })()');
 const BEAT_IDS = ['street', 'wait', 'enter', 'sit-two', 'switch', 'sit-mine', 'coffee', 'sit-again', 'leave', 'end'];
 const beat = async () => BEAT_IDS[(await st()).i];
 // wait (up to 4 s) for the story to be on a beat, then return the beat it is on
@@ -196,7 +196,7 @@ async function run() {
   const card1 = await rectOf('.story-end');
   report(!!card1 && card1.w > 0, `end: card appears after the delay (local ${(await st()).local.toFixed(2)})`);
   const line = await ev(`document.querySelector('.story-end-line').textContent`);
-  report(/52%/.test(line) && /12%/.test(line), `end: result line carries the clip numbers (${line})`);
+  report(/68%/.test(line) && /11%/.test(line), `end: result line carries the clip numbers (${line})`);
   const links = await ev(`Array.from(document.querySelectorAll('.story-end-links a')).map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel])`);
   report(links.length === 2 && links[0][1] === 'details.html' && links[1][1] === 'https://github.com/JohnFok119/second-ear' && links[1][2] === '_blank' && /noopener/.test(links[1][3]), `end: links have the right hrefs (${JSON.stringify(links)})`);
   const storyLine = await ev(`getComputedStyle(document.querySelector('.story-line')).display === 'none' || !document.querySelector('.story-line').textContent`);
@@ -207,12 +207,12 @@ async function run() {
   const before = await st();
   await clickSel('.story-end-links a'); await sleep(300);
   const afterLink = await st();
-  report(BEAT_IDS[afterLink.i] === 'end' && afterLink.side === before.side, `end: a click on a link does not advance or restart (beat=${BEAT_IDS[afterLink.i]} side=${afterLink.side})`);
+  report(BEAT_IDS[afterLink.i] === 'end' && afterLink.local >= before.local, `end: a click on a link does not advance or restart (beat=${BEAT_IDS[afterLink.i]})`);
   // Walk in again
   await act({ type: 'resume' });
   await clickSel('.story-again'); await waitBeat('street');
   const r0 = await st();
-  report(BEAT_IDS[r0.i] === 'street' && r0.side === 'exit' && r0.clicked === true, `Walk in again -> street, side exit, clicked (beat=${BEAT_IDS[r0.i]} side=${r0.side} clicked=${r0.clicked})`);
+  report(BEAT_IDS[r0.i] === 'street' && r0.clicked === true, `Walk in again -> street, clicked (beat=${BEAT_IDS[r0.i]} clicked=${r0.clicked})`);
   report(!(await rectOf('.story-end')), 'Walk in again: the end card is gone');
   await ev(`window.__cafe.story.local = 9.9; true`);
   await waitBeat('enter');

@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v4.json'), 'utf8'));
+const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v5.json'), 'utf8'));
 const imp = (f) => import(pathToFileURL(path.join(root, 'web/cafe', f)).href);
 const L = await imp('layout.js');
 const G = await imp('geo.js');
@@ -73,7 +73,7 @@ const nearSeat = (p) => Math.hypot(p.x - 0, p.z - 0) <= 0.8; // sitting down / s
 const DT = 0.02;
 const results = [];
 for (const id of P.WALK_BEATS) {
-  for (const side of id === 'street' ? ['arrive', 'exit'] : ['arrive']) {
+  {
     const T = P.BEAT_TIME[id];
     const n = Math.round(T / DT);
     const cs = clipStartOf(id);
@@ -83,7 +83,7 @@ for (const id of P.WALK_BEATS) {
     let maxV = 0, prev = null;
     for (let i = 0; i <= n; i++) {
       const u = i / n, ts = u * T;
-      const { pos } = P.poseAt(id, u, { side });
+      const { pos } = P.poseAt(id, u);
       const here = `u=${u.toFixed(2)} (${pos.x.toFixed(2)}, ${pos.z.toFixed(2)})`;
       // room / outside / door gap
       const ins = insideOk(pos.x, pos.z);
@@ -119,14 +119,14 @@ for (const id of P.WALK_BEATS) {
         note('walker', dist(pos, wk.w1End) - 0.6, `walker 1 seat ${here}`);
       }
     }
-    const tag = `${id}${id === 'street' ? ` (${side})` : ''}`;
+    const tag = id;
     report(bad.length === 0, `${tag}: inside the room or on the sidewalk, no wall crossed, clearAt${bad.length ? ': ' + [...new Set(bad)].slice(0, 3).join('; ') : ''}`);
     for (const k of ['prop', 'furn', 'counter', 'walker']) {
       if (k === 'walker' && cs === null) continue;
       if (worst[k][0] === Infinity) continue; // never inside the room: nothing to measure
       report(worst[k][0] >= 0, `${tag}: ${k} clearance margin ${worst[k][0].toFixed(2)} m  [${worst[k][1]}]`);
     }
-    report(maxV < 1.6, `${tag}: max speed ${maxV.toFixed(2)} m/s (< 1.6), path ${P.pathLength(id, side).toFixed(1)} m in ${T} s`);
+    report(maxV < 1.6, `${tag}: max speed ${maxV.toFixed(2)} m/s (< 1.6), path ${P.pathLength(id).toFixed(1)} m in ${T} s`);
     results.push({ tag, maxV, worst });
   }
 }
@@ -148,13 +148,16 @@ report(near(P.poseAt('enter', 1).pos, seatP), 'enter u=1 is exactly the seat pos
 report(near(P.poseAt('coffee', 0).pos, seatP), 'coffee u=0 is the seat pose');
 report(near(P.poseAt('coffee', 1).pos, seatP), 'coffee u=1 is the seat pose');
 report(near(P.poseAt('leave', 0).pos, seatP), 'leave u=0 is the seat pose');
-for (const side of ['arrive', 'exit']) {
-  report(near(P.poseAt('street', 1, { side }).pos, P.poseAt('wait', 0.5).pos, 0.02), `street (${side}) u=1 joins the wait pose`);
-}
+report(near(P.poseAt('street', 1).pos, P.poseAt('wait', 0.5).pos, 0.02), 'street u=1 joins the wait pose');
 report(near(P.poseAt('wait', 0.5).pos, P.poseAt('enter', 0).pos, 0.02), 'wait joins the start of enter');
 report(near(P.poseAt('leave', 1).pos, P.poseAt('end', 0).pos, 0.02), 'leave u=1 joins the start of end');
 report(near(P.poseAt('sit-two', 0).pos, seatP), 'seat beats are the seat pose');
-report(P.WAYPOINTS.doorOutside.z < L.ROOM.z0 && P.WAYPOINTS.exitStreet.x < L.ROOM.x0, 'doorOutside is in front of the door, exitStreet is on street B (not street A)');
+report(P.WAYPOINTS.doorOutside.z < L.ROOM.z0 && !('exitStreet' in P.WAYPOINTS) && !('streetSpawnExit' in P.WAYPOINTS), 'doorOutside is in front of the door; no street B waypoints');
+{ // leave goes out and turns east onto street A (walk-up route reversed); end stays on street A heading east, never on street B
+  const l1 = P.poseAt('leave', 1).pos, e = [0, 0.25, 0.5, 0.75, 1].map((u) => P.poseAt('end', u).pos);
+  report(l1.x > P.WAYPOINTS.doorOutside.x && l1.z < L.ROOM.z0 - 1, `leave ends east of the door on street A (${l1.x.toFixed(2)}, ${l1.z.toFixed(2)})`);
+  report(e.every((p, i) => p.z < L.ROOM.z0 - 1 && p.x >= -1.6 && (i === 0 || p.x > e[i - 1].x)), `end keeps heading east along street A (x ${e.map((p) => p.x.toFixed(1)).join(', ')})`);
+}
 report(Object.keys(P.BEAT_TIME).length === S.BEATS.length && P.BEAT_TIME.enter === 7 && P.BEAT_TIME.coffee === 12, 'BEAT_TIME covers every beat and matches story.js lengths');
 
 console.log(fails ? 'FAIL' : 'PASS');

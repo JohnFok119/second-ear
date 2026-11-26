@@ -1,11 +1,11 @@
-// Checks the story beat table and state machine (web/cafe/story.js) against web/clips/cafe_v4.json. Prints PASS or FAIL lines.
+// Checks the story beat table and state machine (web/cafe/story.js) against web/clips/cafe_v5.json. Prints PASS or FAIL lines.
 // Run: node scripts/check_story.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v4.json'), 'utf8'));
+const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v5.json'), 'utf8'));
 const S = await import(pathToFileURL(path.join(root, 'web/cafe/story.js')).href);
 const { BEATS, CLIP_LEN, tick, act, initialState, beatIndex } = S;
 
@@ -18,7 +18,7 @@ const ids = BEATS.map((b) => b.id);
 const at0 = (id, extra = {}) => ({ ...initialState(), i: beatIndex(id), clicked: true, ...extra });
 
 report(ids.join() === ORDER.join(), `10 beats in order: ${ids.join(', ')}`);
-report(CLIP_LEN === clip.duration_s, `CLIP_LEN ${CLIP_LEN} matches cafe_v4.json duration_s ${clip.duration_s}`);
+report(CLIP_LEN === clip.duration_s, `CLIP_LEN ${CLIP_LEN} matches cafe_v5.json duration_s ${clip.duration_s}`);
 report(BEATS.every((b) => b.len === null || b.len > 0), 'every non-null len > 0');
 
 const u = S.untouchedLength({ clicked: false }), d = S.untouchedFromDoor();
@@ -29,9 +29,15 @@ const over = BEATS.filter((b) => b.clipStart !== null && b.id !== 'leave' && b.c
 report(over.length === 0, `clipStart + len <= ${CLIP_LEN} for clip beats (over: ${over.join(',') || 'none'})`);
 const endT = (id) => { const b = BEATS[beatIndex(id)]; return b.clipStart + b.len; };
 report(endT('sit-two') === 30, `sit-two ends at t=${endT('sit-two')} (30)`);
-report(endT('sit-mine') === 18, `sit-mine ends at t=${endT('sit-mine')} (18)`);
-const covers = (id) => { const b = BEATS[beatIndex(id)]; return b.clipStart <= 11.5 && b.clipStart + b.len >= 17.9; };
-report(covers('sit-two') && covers('sit-mine'), 'left talker t 11.5..17.9 inside sit-two and sit-mine clip ranges');
+report(endT('sit-mine') === 48, `sit-mine ends at t=${endT('sit-mine')} (48)`);
+// clip time is story time: each clip beat starts where the one before it ends, so an untouched walk never seeks
+const run0 = ['enter', 'sit-two', 'switch', 'sit-mine', 'coffee', 'sit-again', 'leave'].map((id) => BEATS[beatIndex(id)]);
+report(run0[0].clipStart === 0 && run0.every((b, k) => k === 0 || b.clipStart === run0[k - 1].clipStart + run0[k - 1].len), 'clipStart of each beat = end of the one before (no seek on an untouched walk)');
+report(endT('leave') === CLIP_LEN, `leave ends at t=${endT('leave')} = clip length ${CLIP_LEN}`);
+const leftIv = clip.sources.find((s) => s.id === 'talk_left').intervals; // [two-ear sentence, my-ear sentence]
+const covers = (id, [a, b]) => { const x = BEATS[beatIndex(id)]; return x.clipStart <= a && x.clipStart + x.len >= b; };
+report(leftIv.length === 2, `left talker has two sentences: ${JSON.stringify(leftIv)}`);
+report(covers('sit-two', leftIv[0]) && covers('sit-mine', leftIv[1]), 'left talker: first sentence inside sit-two, a different one inside sit-mine (clip ranges)');
 
 // run the clock; returns the final state, the beat ids visited and the story seconds each was entered
 function run(state, dt, seconds) {
@@ -78,7 +84,7 @@ report(ids.filter((id) => !SEATS.includes(id) && BEATS[beatIndex(id)].len !== nu
 )), 'stay on a non-seat beat has no effect on beat progression');
 
 const rs = act({ ...initialState(), i: 5, clicked: false }, { type: 'restart' });
-report(ids[rs.i] === 'street' && rs.side === 'exit' && rs.clicked === true, 'restart lands on street, side exit, clicked true');
+report(ids[rs.i] === 'street' && rs.clicked === true && rs.local === 0, 'restart lands on street (the walk-up along street A), clicked true');
 
 const sw = (local) => S.earAt(at0('switch', { local }));
 report(sw(1.4) === 'two' && sw(1.5) === 'mine' && sw(2.9) === 'mine', 'earAt on switch flips at half (1.5 s)');
@@ -86,7 +92,7 @@ report(sw(1.4) === 'two' && sw(1.5) === 'mine' && sw(2.9) === 'mine', 'earAt on 
 const fine = run({ ...initialState(), clicked: true }, 1 / 60, 90), coarse = run({ ...initialState(), clicked: true }, 0.5, 90);
 report(fine.seq.join() === coarse.seq.join() && fine.at.every((t, k) => Math.abs(t - coarse.at[k]) <= 0.5), '1/60 s steps and 0.5 s steps give the same beat sequence');
 
-report(S.clipTimeAt(at0('coffee', { local: 12 })) === 0 && S.clipTimeAt(initialState()) === null, 'clipTimeAt wraps mod 30 and is null without café sound');
+report(S.clipTimeAt(at0('leave', { local: 6 })) === 0 && S.clipTimeAt(at0('coffee', { local: 2 })) === 50 && S.clipTimeAt(initialState()) === null, 'clipTimeAt = clipStart + local, wraps mod 74 and is null without café sound');
 report(S.changed({ i: 1 }, { i: 2 }) && !S.changed({ i: 1 }, { i: 1 }), 'changed() compares beat index');
 
 process.exit(fails ? 1 : 0);
