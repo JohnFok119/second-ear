@@ -50,6 +50,14 @@ built unattended by a fresh session.** Review page (history of the questions): `
   and the sound boxes darken/blur with my ear. He asked whether it works dynamically while walking in the café and outside.
   (3) a longer café clip (about 75 s) so nobody repeats; both models re-run on it.
 
+- Second review (aboard, 2026-11-26, after walking the landing page on localhost; he set the session to Fable himself with /model,
+  which answers Q2: First Mate model is his call; crew stay Sonnet/Haiku): (1) phone hand makes no sense: four fingers on the
+  right of the phone, reads as two hands; (2) the text prompts are too plain: he wants the gallery reference sites pulled up
+  to review; (3) "write up is dogshit" (details.html); (4) the hand holding the coffee is backwards; (5) the walk must carry
+  on without a click too (this replaces "wait at the door until Continue"), and the sound boxes still say left/right the same
+  when he turns his head: check and fix; (6) he will find better UI/UX references himself for the text box and for how the
+  project is presented. **Text box and write-up redesign wait for his references.**
+
 ## First Mate defaults for the questions Johnny left unanswered (he can overrule any of them)
 - Story lines: the drafts in `ARCHITECTURE.md` stand until he edits them.
 - Model on a street walk (C10): not in this run. The street has sound and no marks, so it is not needed.
@@ -97,6 +105,11 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - [x] **story-walk-C14 Hear the switch.** Ear meters (left/right bars, left goes flat with a cross in my ear); words he cannot
   hear scribbled/blurred; sound boxes darken/blur in my ear. *Done when:* stills two ears vs my ear at the left talker.
 - [x] **story-walk-C15 Fixes 2026-11-25.** Hand no longer clips the phone or cup; leave goes back along street A, no snap.
+- [ ] **story-walk-C16 Hands, right way round.** One right hand holds the phone (fingertips on the left edge, thumb from the
+  right scrolls); cup and wave hands are right hands seen by their owner; handedness in `check_hand.mjs`; close-up stills.
+- [ ] **story-walk-C17 Plays on its own + head-relative labels.** `wait` moves on by itself after a few seconds (silent until a
+  click, clear "turn sound on"); every direction word (bubbles, mark chips, captions) follows the head; browser assertions.
+- [ ] **story-walk-C18 Text box + write-up redesign.** Waits for Johnny's references (2026-11-26).
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [ ] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).

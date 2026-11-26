@@ -10,3 +10,5 @@ Options: (a) waive the check for this run: push `story-walk` + open the PR at th
 ## Q2 (2026-11-25) First Mate model
 The ship was launched on the launcher default (Opus 5.5); you did not pick one. Fable stays never.
 Options: (a) keep Opus; (b) relaunch on another model.
+
+**Q2 answered 2026-11-26:** Johnny set the session to Fable 5.2 himself with /model. Crew stay Sonnet/Haiku.
