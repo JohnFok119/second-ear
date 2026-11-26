@@ -53,7 +53,7 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - [x] **story-walk-C2 Camera path.** `path.js` (pure) + `scripts/check_path.mjs`, `storycam.js`, wired on
   `cafe.html?story=1` with `?beat=&u=&still=1`. *Done when:* no path sample inside a wall, table or person;
   one screenshot per beat, no console errors.
-- [ ] **story-walk-C3 Pretty outside + the wait at the door.** Read the `design-kit` skill first. The walk-up
+- [x] **story-walk-C3 Pretty outside + the wait at the door.** Read the `design-kit` skill first. The walk-up
   view of the street and the café front: façade with a sign and an awning, warm light in the windows, door,
   trees, planters, street lamps, parked cars, a sky with soft clouds and late-afternoon light, a little life
   (a passer-by, a bird). Reuse `web/assets/street/` and `outdoor.js`; add CC0 pieces only where needed. Then the
@@ -67,7 +67,7 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - [x] **story-walk-C5 Sound marks (option B).** `marks.js` + data half + node check; marks from
   `models.binaural.frames` / `models.right.frames`, steadied about 0.3 s; true places as faint rings; edge arrows
   off screen. *Done when:* screenshots, two ears and my ear, at the left talker.
-- [ ] **story-walk-C6 Story lines + controls.** One short line per beat, beat dots, Pause, Stay, Continue,
+- [x] **story-walk-C6 Story lines + controls.** One short line per beat, beat dots, Pause, Stay, Continue,
   click / wheel / keys / swipe, no page scroll, reduced motion, phone. *Done when:* stills of all beats, desktop
   and 390 px.
 - [ ] **Checkpoint A (milestone, not a stop).** Media-review page with the stills of every beat; ping Johnny.

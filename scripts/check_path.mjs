@@ -17,24 +17,26 @@ let fails = 0;
 const report = (ok, msg) => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', msg); };
 
 // ---------- obstacles (copied from the files named; DO NOT invent props) ----------
-// outdoor.js:349-359 (sidewalk trees every 8.5 m, lamps every 13 m; `far` = 48 or 32 on a phone, loops stop at far - 6)
+// outdoor.js:367-368, 373-374 (sidewalk trees every 8.5 m, lamps every 13 m; `far` = 48 or 32 on a phone, loops stop at far - 6)
 const FAR = 48;
 const outdoorProps = [];
 const prop = (kind, x, z, pad) => outdoorProps.push({ kind, x, z, pad });
-for (let x = 4.2; x < FAR - 6; x += 8.5) prop('tree A', x, -5.2, 0.45);          // outdoor.js:349
-for (let x = -1.2; x < FAR - 6; x += 13) prop('lamp A', x, -5.45, 0.45);          // outdoor.js:350
-for (let z = 0.4; z < FAR - 6; z += 8.5) prop('tree B', -5.55, z, 0.45);          // outdoor.js:355
-for (let z = 4.8; z < FAR - 6; z += 13) prop('lamp B', -5.9, z, 0.45);            // outdoor.js:356
-prop('traffic light', -5.7, -5.15, 0.45);                                         // outdoor.js:362
-prop('planter', -4.2, -3.95, 0.45);                                               // outdoor.js:368
-prop('pot', -1.95, -3.85, 0.45);                                                  // outdoor.js:369
-prop('bush', -1.1, -3.85, 0.35);                                                  // outdoor.js:371
-prop('bush', 1.15, -3.85, 0.35);                                                  // outdoor.js:372
-prop('pot', 1.95, -3.85, 0.45);                                                   // outdoor.js:373
-prop('bush', 5.9, -3.85, 0.35);                                                   // outdoor.js:375
-prop('parasol', 3.4, -4.4, 0.45);                                                 // outdoor.js:378 (parasol and its table)
-prop('chair', 2.65, -4.4, 0.30);                                                  // outdoor.js:380 (eye height 1.6 m is above the chair)
-prop('chair', 4.15, -4.4, 0.30);                                                  // outdoor.js:381
+for (let x = 12.7; x < FAR - 6; x += 8.5) prop('tree A', x, -5.2, 0.45);          // outdoor.js:367
+for (let x = -1.2; x < FAR - 6; x += 13) prop('lamp A', x, -5.45, 0.45);          // outdoor.js:368
+for (let z = -0.6; z < FAR - 6; z += 8.5) prop('tree B', -5.85, z, 0.45);          // outdoor.js:373
+for (let z = 4.8; z < FAR - 6; z += 13) prop('lamp B', -5.9, z, 0.45);            // outdoor.js:374
+prop('traffic light', -5.7, -5.15, 0.45);                                         // outdoor.js:380
+prop('planter', -4.2, -3.72, 0.45);                                               // outdoor.js:387
+prop('pot', -1.95, -3.7, 0.45);                                                   // outdoor.js:388
+prop('bush', -1.1, -3.7, 0.35);                                                   // outdoor.js:390
+prop('bush', 1.15, -3.7, 0.35);                                                   // outdoor.js:391
+prop('pot', 1.95, -3.7, 0.45);                                                    // outdoor.js:392
+prop('bush', 5.9, -3.7, 0.35);                                                    // outdoor.js:394
+prop('door pot', -2.15, -3.58, 0.35);                                             // outdoor.js:396 (flower pot right of the door)
+prop('door pot', -3.9, -3.58, 0.35);                                              // outdoor.js:398 (flower pot left of the door)
+prop('parasol', 3.6, -3.8, 0.45);                                                 // outdoor.js:402 (parasol and its table, :403)
+prop('chair', 2.85, -3.8, 0.30);                                                  // outdoor.js:404 (eye height 1.6 m is above the chair)
+prop('chair', 4.35, -3.8, 0.30);                                                  // outdoor.js:405
 // world.js:247-249 counter front, :275 stools, :281 coat rack (dr + 0.45, Z0 + 0.4, dr = DOOR_X + DOOR_W / 2, DOOR_W 0.95)
 const COUNTER_FRONT = 3.49, STOOLS = [2.9, 3.6, 4.3].map((x) => ({ x, z: 2.6 }));
 const COAT_RACK = { x: L.DOOR_X + 0.95 / 2 + 0.45, z: L.ROOM.z0 + 0.4 };

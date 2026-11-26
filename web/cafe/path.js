@@ -24,7 +24,7 @@ const lookDown = (p) => ({ x: p.x, y: p.y + 5 * Math.sin(SEAT_PITCH_DEG * DEG) /
 export const WAYPOINTS = {
   streetSpawn: { x: 7.6, z: -4.75 },      // street A, near sidewalk, east of the café (about 11 m of walking from the door)
   streetSpawnExit: { x: -4.85, z: 4.5 },  // street B, near sidewalk: "Walk in again" arrives from here
-  doorOutside: { x: -2.3, z: -3.5 },      // outside, right of the door, clear of the friend's way in; the wait beat stands here
+  doorOutside: { x: -2.4, z: -5.15 },     // outside, about 2 m back from the door, near the kerb side of the sidewalk; the wait beat stands here
   doorInside: { x: -2.75, z: -2.65 },      // just inside the door, left of the coat rack
   seat: { x: 0, y: EYE_SEAT, z: 0 },
   counter: { x: 3.25, z: 3.12 },          // in front of the counter, between the stools, facing +Z
@@ -133,7 +133,7 @@ const CARRY = (a = 0.25) => [[0, 0], [a, 1], [1, 1]];                           
 const ABS = (keys) => ({ mps: keys });                                           // absolute metres/second keys over seconds
 
 const look = (x, y, z) => ({ x, y, z });
-const DOOR_LOOK = look(-3.0, 1.22, -3.0);   // where the wait beat looks: the door handle, slightly down
+const DOOR_LOOK = look(-3.4, 1.0, -3.5);   // where the wait beat looks: half toward the door, half along the street, down at the phone in hand
 const FRIEND_LOOK = look(0, 1.05, -1.5);
 const SEAT_LOOK = lookDown(SEAT_POSE.pos);
 const COUNTER_LOOK = look(3.4, 1.35, 4.1);  // the counter and the barista
@@ -143,10 +143,10 @@ const W = WAYPOINTS;
 const GATE = { x: -2.8, z: -3.1 }; // the door gap, right-hand side, where the visitor crosses the wall line
 
 const streetPts = (side) => side === 'exit'
-  ? [P(W.streetSpawnExit.x, W.streetSpawnExit.z), P(-4.85, 1.0), P(-4.85, -2.6), P(-4.85, -4.3), P(-4.3, -4.9), P(-3.4, -4.8), P(-2.7, -4.4),
+  ? [P(W.streetSpawnExit.x, W.streetSpawnExit.z), P(-4.85, 1.0), P(-4.85, -2.6), P(-4.85, -4.3), P(-4.3, -4.95), P(-3.2, -5.0),
      P(W.doorOutside.x, W.doorOutside.z, EYE_WALK, DOOR_LOOK)]
-  : [P(W.streetSpawn.x, W.streetSpawn.z), P(6.0, -4.5), P(4.9, -4.0), P(3.4, -3.85), P(2.6, -3.85), P(2.36, -4.17), P(1.9, -4.55),
-     P(0.3, -4.6), P(-1.4, -4.6), P(-2.55, -4.3), P(W.doorOutside.x, W.doorOutside.z, EYE_WALK, DOOR_LOOK)];
+  : [P(W.streetSpawn.x, W.streetSpawn.z), P(5.9, -4.7), P(4.2, -4.66), P(2.5, -4.66), P(0.8, -4.68), P(-0.6, -4.78), P(-1.5, -4.95),
+     P(W.doorOutside.x, W.doorOutside.z, EYE_WALK, DOOR_LOOK)]; // clear of the terrace table and the awnings, a passer-by shares z -4.2
 
 // the last stretch into the seat (enter): across the floor to the table's left, then down into the seat
 const roomPts = () => [
@@ -160,8 +160,8 @@ const SPECS = {
   street: (side) => ({ legs: [{ pts: streetPts(side), t0: 0, t1: BEAT_TIME.street, prof: RAMP(0.15, 0.2), la: 3.0 }] }),
   enter: () => ({
     legs: [{
-      pts: [P(W.doorOutside.x, W.doorOutside.z, EYE_WALK, DOOR_LOOK), P(GATE.x, -3.5), P(GATE.x, GATE.z), ...roomPts().map((p, i) => (i === 0 ? { ...p, look: FRIEND_LOOK } : p))],
-      t0: 1.3, t1: 5.0, prof: [[0, 0], [0.1, 1], [0.9, 1], [1, 0]],
+      pts: [P(W.doorOutside.x, W.doorOutside.z, EYE_WALK, DOOR_LOOK), P(-2.55, -4.3), P(GATE.x, -3.5), P(GATE.x, GATE.z), ...roomPts().map((p, i) => (i === 0 ? { ...p, look: FRIEND_LOOK } : p))],
+      t0: 0.5, t1: 5.0, prof: [[0, 0], [0.08, 1], [0.92, 1], [1, 0]], // starts at once: the way in is 2 m longer than from the door step
     }],
   }),
   coffee: () => ({

@@ -130,7 +130,12 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
     };
   }
   // put a piece on the ground at (x, z) (centred), base at y, turned by yaw (local +Z -> (sin yaw, cos yaw))
+  const IDENT = new THREE.Matrix4();
+  const colorOf = (hex) => new THREE.Color(hex);
   const TURQ = (c) => c.r < 0.2 && c.g > 0.75 && c.b > 0.6 && c.b < 0.75; // Kenney's turquoise foliage
+  const BARK = (c) => c.r > 0.8 && c.g > 0.4 && c.g < 0.6 && c.b < 0.45;   // Kenney's salmon-pink "woodBark"
+  const BARK_COL = [0x6b4a30, 0x5d4129, 0x765335]; // natural browns, one per tree, so the trunks are not all alike
+  const TRUNK_THIN = 0.5; // Kenney trunks are fat for their height: squeezed toward the tree's axis
   function put(key, spec, x, z, { yaw = 0, y = 0, bucket = null, swayPhase = 0, leaf = null } = {}) {
     const { parts, box } = pieces.get(key);
     const { sx, sy, sz } = sizeOf(key, spec);
@@ -140,13 +145,17 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
       .multiply(new THREE.Matrix4().makeRotationY(yaw))
       .multiply(new THREE.Matrix4().makeScale(sx, sy, sz))
       .multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
+    const isTree = key.includes('_tree_');
+    const thin = new THREE.Matrix4().makeTranslation(c.x, 0, c.z)
+      .multiply(new THREE.Matrix4().makeScale(TRUNK_THIN, 1, TRUNK_THIN)).multiply(new THREE.Matrix4().makeTranslation(-c.x, 0, -c.z));
     for (const p of parts) {
       const k = bucket || (p.textured ? 'tex:' + p.folder : 'vc');
-      const m = M.clone().multiply(p.matrix);
+      const bark = isTree && BARK(p.color);
+      const m = M.clone().multiply(bark ? thin : IDENT).multiply(p.matrix);
       const isSway = k === 'sway' || k.startsWith('sway:');
       bucketAdd(k, clean(p.geo, m, {
         textured: p.textured && !isSway,
-        color: leaf && TURQ(p.color) ? colorOf(leaf) : p.color,
+        color: bark ? colorOf(BARK_COL[Math.floor(hash(x * 3.1 + z, 17) * 3)]) : leaf && TURQ(p.color) ? colorOf(leaf) : p.color,
         boost: k.startsWith('neigh') ? 1.7 : 1,
         sway: isSway ? { base: y, h: (box.max.y - box.min.y) * sy, phase: swayPhase } : null,
       }));
@@ -155,8 +164,6 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
   }
 
   // procedural pieces
-  const colorOf = (hex) => new THREE.Color(hex);
-    const IDENT = new THREE.Matrix4();
   const vcAdd = (geo, hex, key = 'vc') => bucketAdd(key, clean(geo, IDENT, { textured: false, color: colorOf(hex), sway: null }));
   // flat quad lying in the XZ plane (faces up), uv in `tile` metre units
   const flatQuad = (x0, x1, z0, z1, y, hex, tile = 0) => {
@@ -201,7 +208,11 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
 
   const ASPHALT = 0x4e535c, KERB_COL = 0xdcd4c2, BASE = 0x7d9c62;
   const roadY = -KERB;
-  flatQuad(-300, 300, -300, 300, roadY - 0.03, BASE); // ground beyond the paving
+  // ground beyond the paving: laid in pieces that never sit under the roads or the paving (the pixel pass has a shallow
+  // depth buffer, so surfaces a few centimetres apart fight with each other at a distance: the roads turned green)
+  const GB = roadY - 0.03;
+  for (const [x0, x1] of [[60, 300], [-300, -60]]) { flatQuad(x0, x1, -300, ROAD_A.z0, GB, BASE); flatQuad(x0, x1, ROAD_A.z1, 300, GB, BASE); }
+  for (const [z0, z1] of [[60, 300], [-300, -60]]) { flatQuad(-60, ROAD_B.x0, z0, z1, GB, BASE); flatQuad(ROAD_B.x1, 60, z0, z1, GB, BASE); }
   flatQuad(-300, 300, ROAD_A.z0, ROAD_A.z1, roadY, ASPHALT);
   flatQuad(ROAD_B.x0, ROAD_B.x1, -300, 300, roadY, ASPHALT);
   // paved blocks (top at y = 0, flush with the café floor), everything but the roads and the café footprint
@@ -226,7 +237,7 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
   wallQuad('+z', ROAD_A.z0, -EXT, ROAD_B.x0, -KERB, 0, KERB_COL);
 
   // ---------- road markings (cream, a hair above the asphalt) ----------
-  const MARK = 0xe9dcbc, MY = roadY + 0.012;
+  const MARK = 0xe9dcbc, MY = roadY + 0.045; // lifted enough to stay clear of the asphalt at a distance
   const zebraBars = (cx, cz, alongX, len, width) => { // bars long along the traffic direction, side by side across it
     const n = Math.floor(width / 0.9);
     for (let i = 0; i < n; i++) {
@@ -314,12 +325,19 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
     vcAdd(roof, 0xb9a98a, 'upper');
     wallQuad('-z', CZ0 - 0.01, CX0, CX1, 2.8, 3.25, TEAL, 'upper'); // sign band over the shopfront
     wallQuad('-x', CX0 - 0.01, CZ0, CZ1, 2.8, 3.25, TEAL, 'upper');
+    // upstairs windows: warm lamplight behind the glass (a few a shade dimmer), a cross of frame, a sill
+    const LIT = [0xffcf7e, 0xf9bd68, 0xffd98f, 0xf2b25e];
+    let wn = 0;
     for (let x = CX0 + 1.5; x < CX1 - 0.9; x += 2.0) { // windows, front
-      wallQuad('-z', CZ0 - 0.02, x - 0.55, x + 0.55, 3.6, 5.1, GLASS, 'upper');
+      wallQuad('-z', CZ0 - 0.02, x - 0.55, x + 0.55, 3.6, 5.1, LIT[wn++ % 4], 'upper');
+      wallQuad('-z', CZ0 - 0.03, x - 0.03, x + 0.03, 3.6, 5.1, 0x6b4a32, 'upper');
+      wallQuad('-z', CZ0 - 0.03, x - 0.55, x + 0.55, 4.32, 4.38, 0x6b4a32, 'upper');
       boxAdd(1.3, 0.08, 0.25, x, 3.56, CZ0 - 0.1, 0xd8c8a4, 'upper');
     }
     for (let z = CZ0 + 1.4; z < CZ1 - 0.9; z += 2.0) { // windows, left
-      wallQuad('-x', CX0 - 0.02, z - 0.55, z + 0.55, 3.6, 5.1, GLASS, 'upper');
+      wallQuad('-x', CX0 - 0.02, z - 0.55, z + 0.55, 3.6, 5.1, LIT[wn++ % 4], 'upper');
+      wallQuad('-x', CX0 - 0.03, z - 0.03, z + 0.03, 3.6, 5.1, 0x6b4a32, 'upper');
+      wallQuad('-x', CX0 - 0.03, z - 0.55, z + 0.55, 4.32, 4.38, 0x6b4a32, 'upper');
       boxAdd(0.25, 0.08, 1.3, CX0 - 0.1, 3.56, z, 0xd8c8a4, 'upper');
     }
     boxAdd(CX1 - CX0 + 0.5, 0.22, CZ1 - CZ0 + 0.5, (CX0 + CX1) / 2, TOP + 0.11, (CZ0 + CZ1) / 2, 0xd8c8a4, 'upper'); // cornice
@@ -346,13 +364,13 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
   };
   const step = light ? 2 : 1;
   // street A near sidewalk (z = -5.35): trees and lamps along the kerb
-  for (let x = 4.2; x < far - 6; x += 8.5 * step) tree(x, -5.2, 5.5 + hash(x, 1) * 1.6);
+  for (let x = 12.7; x < far - 6; x += 8.5 * step) tree(x, -5.2, 5.5 + hash(x, 1) * 1.6);
   for (let x = -1.2; x < far - 6; x += 13 * step) lampPost(x, -5.45, Math.PI); // arm reaches over the road (-Z)
   for (let x = 3.0; x < far - 6; x += 9 * step) tree(x, -14.2, 5.5 + hash(x, 2) * 1.6); // far sidewalk A
   for (let x = 7.5; x < far - 6; x += 13 * step) lampPost(x, -12.95, 0);
   for (let x = -22; x > -far + 6; x -= 9 * step) tree(x, -13.8, 5.5 + hash(x, 3) * 1.5);
   // street B near sidewalk (x = -5.75)
-  for (let z = 0.4; z < far - 6; z += 8.5 * step) tree(-5.55, z, 5.5 + hash(z, 4) * 1.6);
+  for (let z = -0.6; z < far - 6; z += 8.5 * step) tree(-5.85, z, 5.5 + hash(z, 4) * 1.6);
   for (let z = 4.8; z < far - 6; z += 13 * step) lampPost(-5.9, z, -Math.PI / 2);
   for (let z = -1.5; z < far - 6; z += 9 * step) tree(-14.4, z, 5.5 + hash(z, 5) * 1.6);
   for (let z = 2.5; z < far - 6; z += 13 * step) lampPost(-13.3, z, Math.PI / 2);
@@ -364,21 +382,27 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
   put('roads/roads_road-sign-stop', { h: 2.4 }, -5.65, -13.0, { yaw: Math.PI / 2 });
   put('roads/roads_road-sign-street', { h: 2.7 }, -13.55, -5.2, { yaw: -Math.PI / 2 });
 
-  // in front of the café: planters, bushes, flowers, an awning and a parasol with a little table
-  put('suburban/suburban_planter', { d: 0.95 }, -4.2, -3.95);
-  put('nature/nature_pot_large', { w: 0.8 }, -1.95, -3.85);
-  put('nature/nature_flower_redA', { h: 0.55 }, -1.95, -3.85, { y: 0.28 });
-  put('nature/nature_plant_bushLarge', { w: 1.1 }, -1.1, -3.85, { leaf: 0x5f9a56 });
-  put('nature/nature_plant_bush', { w: 1.0 }, 1.15, -3.85, { leaf: 0x5f9a56 });
-  put('nature/nature_pot_large', { w: 0.8 }, 1.95, -3.85);
-  put('nature/nature_flower_yellowA', { h: 0.5 }, 1.95, -3.85, { y: 0.28 });
-  put('nature/nature_plant_bushLarge', { w: 1.2 }, 5.9, -3.85, { leaf: 0x5f9a56 });
-  put('commercial/commercial_detail-awning', { w: 4.6, h: 0.42, d: 1.0 }, 0.0, -3.78, { y: 2.4, yaw: Math.PI });
-  put('commercial/commercial_detail-awning', { w: 1.5, h: 0.45, d: 1.0 }, -3.0, -3.78, { y: 2.25, yaw: Math.PI });
-  put('commercial/commercial_detail-parasol-a', { h: 2.4 }, 3.4, -4.4);
-  put('cafe/tableRound', { d: 0.75, h: 0.7 }, 3.4, -4.4);
-  put('cafe/chair', { h: 0.85 }, 2.65, -4.4, { yaw: Math.PI / 2 });
-  put('cafe/chair', { h: 0.85 }, 4.15, -4.4, { yaw: -Math.PI / 2 });
+  // in front of the café: planters, bushes, flowers, a short awning over the windows and one over the door, and a
+  // terrace table with a small parasol at the wall (the walk-up keeps to z -4.6 and past, see path.js)
+  put('suburban/suburban_planter', { d: 0.95 }, -4.2, -3.72);
+  put('nature/nature_pot_large', { w: 0.8 }, -1.95, -3.7);
+  put('nature/nature_flower_redA', { h: 0.55 }, -1.95, -3.7, { y: 0.28 });
+  put('nature/nature_plant_bushLarge', { w: 1.1 }, -1.1, -3.7, { leaf: 0x5f9a56 });
+  put('nature/nature_plant_bush', { w: 1.0 }, 1.15, -3.7, { leaf: 0x5f9a56 });
+  put('nature/nature_pot_large', { w: 0.8 }, 1.95, -3.7);
+  put('nature/nature_flower_yellowA', { h: 0.5 }, 1.95, -3.7, { y: 0.28 });
+  put('nature/nature_plant_bushLarge', { w: 1.2 }, 5.9, -3.7, { leaf: 0x5f9a56 });
+  // flower pots either side of the door, beside the lamp
+  put('nature/nature_pot_large', { w: 0.6 }, -2.15, -3.58);
+  put('nature/nature_flower_yellowA', { h: 0.45 }, -2.15, -3.58, { y: 0.21 });
+  put('nature/nature_pot_large', { w: 0.6 }, -3.9, -3.58);
+  put('nature/nature_flower_redA', { h: 0.5 }, -3.9, -3.58, { y: 0.21 });
+  put('commercial/commercial_detail-awning', { w: 4.5, h: 0.34, d: 0.75 }, 0.05, -3.58, { y: 2.5, yaw: Math.PI });
+  put('commercial/commercial_detail-awning', { w: 1.5, h: 0.34, d: 0.7 }, -3.0, -3.55, { y: 2.38, yaw: Math.PI });
+  put('commercial/commercial_detail-parasol-a', { w: 1.35, h: 2.3, d: 1.35 }, 3.6, -3.8);
+  put('cafe/tableRound', { d: 0.75, h: 0.7 }, 3.6, -3.8);
+  put('cafe/chair', { h: 0.85 }, 2.85, -3.8, { yaw: Math.PI / 2 });
+  put('cafe/chair', { h: 0.85 }, 4.35, -3.8, { yaw: -Math.PI / 2 });
   // flowers and bushes along the far shops
   if (!light) {
     for (let x = 2; x < 30; x += 6.5) put('nature/nature_plant_bush', { w: 1.1 }, x, -14.9, { leaf: 0x68a05a });
@@ -412,6 +436,153 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
   carAt('cars/cars_taxi', 0.8, ROAD_A.z0 + 1.15, -Math.PI / 2, [1.85, 1.6, 4.5]); // street A far kerb
   carAt('cars/cars_van', ROAD_B.x1 - 1.2, 0.8, 0, [1.95, 1.9, 4.9]); // street B near kerb, nose +Z... toward the café's back
   if (!light) carAt('cars/cars_suv-luxury', ROAD_B.x0 + 1.2, 6, Math.PI, [1.9, 1.7, 4.7]); // street B far kerb
+
+  // ---------- the café front: sign, hanging blade sign, door lantern ----------
+  // One atlas canvas holds the fascia board and the blade sign (original art: a cup on teal and gold). They join the
+  // upper-storey meshes (hidden in the overview, where the front wall is cut away).
+  const signCv = document.createElement('canvas');
+  signCv.width = 1024; signCv.height = 512;
+  const sg = signCv.getContext('2d');
+  const drawCup = (g, cx, cy, sz, col, steam) => {
+    g.save();
+    g.translate(cx, cy);
+    g.fillStyle = col; g.strokeStyle = col; g.lineWidth = sz * 0.09; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-sz * 0.5, -sz * 0.22); g.lineTo(sz * 0.5, -sz * 0.22); g.lineTo(sz * 0.36, sz * 0.32); g.quadraticCurveTo(0, sz * 0.46, -sz * 0.36, sz * 0.32); g.closePath(); g.fill();
+    g.beginPath(); g.arc(sz * 0.56, -sz * 0.02, sz * 0.2, -1.2, 1.2); g.stroke(); // handle
+    g.beginPath(); g.moveTo(-sz * 0.66, sz * 0.46); g.lineTo(sz * 0.66, sz * 0.46); g.stroke(); // saucer
+    if (steam) for (const dx of [-0.22, 0.02, 0.26]) { // steam
+      g.beginPath(); g.moveTo(sz * dx, -sz * 0.34); g.bezierCurveTo(sz * (dx - 0.16), -sz * 0.5, sz * (dx + 0.16), -sz * 0.62, sz * dx, -sz * 0.8); g.stroke();
+    }
+    g.restore();
+  };
+  { // fascia board: x 0..1024, y 0..160
+    sg.fillStyle = '#1d4a44'; sg.fillRect(0, 0, 1024, 160);
+    sg.strokeStyle = '#d9a441'; sg.lineWidth = 8; sg.strokeRect(10, 10, 1004, 140);
+    sg.strokeStyle = '#f6e3b4'; sg.lineWidth = 3; sg.strokeRect(24, 24, 976, 112);
+    drawCup(sg, 120, 84, 62, '#f6d58a', false);
+    drawCup(sg, 904, 84, 62, '#f6d58a', false);
+    sg.fillStyle = '#f6e3b4'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
+    sg.font = 'bold 104px Georgia, "Times New Roman", serif';
+    sg.letterSpacing = '22px';
+    sg.fillText('CAFÉ', 524, 88);
+    // blade sign: x 0..320, y 192..512
+    sg.fillStyle = '#1d4a44'; sg.fillRect(0, 192, 320, 320);
+    sg.strokeStyle = '#d9a441'; sg.lineWidth = 12; sg.strokeRect(10, 202, 300, 300);
+    sg.strokeStyle = '#f6e3b4'; sg.lineWidth = 4; sg.strokeRect(28, 220, 264, 264);
+    drawCup(sg, 160, 372, 128, '#f6d58a', true);
+  }
+  const signTex = new THREE.CanvasTexture(signCv);
+  signTex.colorSpace = THREE.SRGBColorSpace;
+  signTex.magFilter = THREE.NearestFilter;
+  signTex.minFilter = THREE.LinearMipmapLinearFilter;
+  maps.signs = signTex;
+  // a plane facing +x / -x / -z with its uv pointing at a rectangle of the atlas (x0, y0, w, h in canvas pixels)
+  const signQuad = (facing, pos, a0, a1, y0, y1, rect) => {
+    const g = new THREE.PlaneGeometry(a1 - a0, y1 - y0);
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (rect[0] + uv.getX(i) * rect[2]) / 1024, 1 - (rect[1] + (1 - uv.getY(i)) * rect[3]) / 512);
+    g.rotateY({ '+x': Math.PI / 2, '-x': -Math.PI / 2, '-z': Math.PI }[facing]);
+    const am = (a0 + a1) / 2, ym = (y0 + y1) / 2;
+    if (facing === '-z') g.translate(am, ym, pos); else g.translate(pos, ym, am);
+    bucketAdd('tex:signs', clean(g, IDENT, { textured: true, color: null, sway: null, boost: 1.5 }));
+  };
+  {
+    const CX0 = -3.6, CZ0 = -3.2;
+    signQuad('-z', CZ0 - 0.04, -2.35, 2.55, 2.86, 3.5, [0, 0, 1024, 160]); // fascia over the shopfront awning
+    boxAdd(4.96, 0.05, 0.1, 0.1, 3.52, CZ0 - 0.05, 0xd9a441, 'upper');
+    // blade sign at the left corner, standing out from the front wall
+    const bx = CX0 + 0.3;
+    signQuad('+x', bx, CZ0 - 1.0, CZ0 - 0.2, 3.0, 3.8, [0, 192, 320, 320]);
+    signQuad('-x', bx - 0.002, CZ0 - 1.0, CZ0 - 0.2, 3.0, 3.8, [0, 192, 320, 320]);
+    boxAdd(0.05, 0.05, 1.05, bx, 3.86, CZ0 - 0.55, 0x2a2520, 'upper'); // bracket arm
+    // lantern by the door
+    boxAdd(0.13, 0.22, 0.13, -3.78, 1.95, CZ0 - 0.1, 0xfff0c0);
+    boxAdd(0.17, 0.025, 0.17, -3.78, 2.075, CZ0 - 0.1, 0x3a3128);
+    boxAdd(0.17, 0.025, 0.17, -3.78, 1.825, CZ0 - 0.1, 0x3a3128);
+  }
+
+  // ---------- soft sprites (one transparent atlas): clouds, the low sun, pools of warm light ----------
+  const fxCv = document.createElement('canvas');
+  fxCv.width = 512; fxCv.height = 512;
+  const fg = fxCv.getContext('2d');
+  const cloud = (ox, oy, seed) => { // 256 x 128 cumulus: bumpy top, flat warm underside
+    const c2 = document.createElement('canvas'); c2.width = 256; c2.height = 128;
+    const g = c2.getContext('2d');
+    g.filter = 'blur(2px)';
+    g.fillStyle = '#fff3e0';
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const f = i / (n - 1), hump = Math.sin(Math.PI * f);
+      const r = 14 + 22 * hump * (0.7 + 0.5 * hash(i, seed));
+      g.beginPath(); g.arc(30 + f * 196, 100 - r * 0.9, r, 0, Math.PI * 2); g.fill();
+    }
+    g.fillRect(24, 84, 208, 18);
+    g.filter = 'none';
+    g.globalCompositeOperation = 'source-atop'; // peach and rose toward the bottom
+    const gr = g.createLinearGradient(0, 30, 0, 104);
+    gr.addColorStop(0, 'rgba(255,250,240,0)'); gr.addColorStop(0.55, 'rgba(250,206,160,0.55)'); gr.addColorStop(1, 'rgba(226,150,130,0.9)');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+    g.globalCompositeOperation = 'destination-in'; // flat feathered base
+    const al = g.createLinearGradient(0, 0, 0, 128);
+    al.addColorStop(0, 'rgba(0,0,0,1)'); al.addColorStop(0.78, 'rgba(0,0,0,0.95)'); al.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = al; g.fillRect(0, 0, 256, 128);
+    fg.drawImage(c2, ox, oy);
+  };
+  cloud(0, 0, 1); cloud(256, 0, 2); cloud(0, 128, 3); cloud(256, 128, 4);
+  const glowAt = (ox, oy, r, stops) => { // radial sprite in a 256 x 256 cell
+    const gr = fg.createRadialGradient(ox + 128, oy + 128, 0, ox + 128, oy + 128, r);
+    for (const [e, col] of stops) gr.addColorStop(e, col);
+    fg.fillStyle = gr; fg.fillRect(ox, oy, 256, 256);
+  };
+  glowAt(0, 256, 128, [[0, 'rgba(255,222,150,0.85)'], [0.45, 'rgba(255,205,130,0.4)'], [1, 'rgba(255,190,110,0)']]); // warm pool
+  glowAt(256, 256, 128, [[0, 'rgba(255,248,222,1)'], [0.12, 'rgba(255,236,190,0.95)'], [0.3, 'rgba(255,206,140,0.5)'], [1, 'rgba(255,180,110,0)']]); // low sun
+  const fxTex = new THREE.CanvasTexture(fxCv);
+  fxTex.colorSpace = THREE.SRGBColorSpace;
+  const fxRect = (g, col, row) => { // point a plane's uv at cell (col, row) of the 2 x 2 grid of 256 cells
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (col + uv.getX(i)) / 2, 1 - (row + 1 - uv.getY(i)) / 2);
+    return g;
+  };
+  const fxSky = []; // geometry for the transparent sky sprites (no fog)
+  const fxNear = []; // pools of warm light (fog on)
+  {
+    const SKY_R = 232;
+    const place = (g, az, el, w, h) => { // a w x h plane on the sky at azimuth az, elevation el (radians), facing the origin
+      const o = new THREE.Object3D();
+      o.position.set(Math.cos(el) * Math.cos(az) * SKY_R, Math.sin(el) * SKY_R, Math.cos(el) * Math.sin(az) * SKY_R);
+      o.lookAt(0, 0, 0);
+      o.updateMatrix();
+      g.scale(w, h, 1);
+      g.applyMatrix4(o.matrix);
+      return g;
+    };
+    const clouds = light ? 6 : 12;
+    for (let i = 0; i < clouds; i++) {
+      const az = Math.PI + (i / clouds - 0.5) * Math.PI * 2 + hash(i, 21) * 0.25; // all round the sky
+      const el = (9 + hash(i, 22) * 24) * Math.PI / 180;
+      const w = 90 + hash(i, 23) * 70;
+      const k = i % 4;
+      fxSky.push(place(fxRect(new THREE.PlaneGeometry(1, 1), k % 2, k >> 1), az, el, w, w * 0.5));
+    }
+    // the low sun, ahead and to the left when walking west along street A (same side as the baked light)
+    fxSky.push(place(fxRect(new THREE.PlaneGeometry(1, 1), 1, 1), Math.atan2(0.5, -0.72), 21 * Math.PI / 180, 120, 120));
+    const pool = (x, z, w, d) => { // warm light on the pavement from the shopfront
+      const g = fxRect(new THREE.PlaneGeometry(w, d), 0, 1);
+      g.rotateX(-Math.PI / 2); g.translate(x, 0.012, z);
+      fxNear.push(g);
+    };
+    pool(0.1, -4.45, 5.4, 2.6); // from the big windows
+    pool(-3.0, -4.3, 2.2, 1.9); // from the door and its lantern
+    const lamp = fxRect(new THREE.PlaneGeometry(0.5, 0.5), 0, 1); // glow round the lantern, facing the street
+    lamp.rotateY(Math.PI); lamp.translate(-3.78, 1.95, -3.34);
+    fxNear.push(lamp);
+  }
+  const fxMat = (fog) => new THREE.MeshBasicMaterial({ map: fxTex, transparent: true, depthWrite: false, fog });
+  const fxSkyMesh = new THREE.Mesh(mergeGeometries(fxSky, false), fxMat(false));
+  fxSkyMesh.renderOrder = -9; fxSkyMesh.frustumCulled = false;
+  const fxNearMesh = new THREE.Mesh(mergeGeometries(fxNear, false), fxMat(true));
+  fxNearMesh.renderOrder = 2; fxNearMesh.frustumCulled = false;
+  group.add(fxSkyMesh, fxNearMesh);
 
   // ---------- skyline silhouette (far, hazy) ----------
   for (let i = 0; i < (light ? 26 : 44); i++) {
@@ -456,12 +627,12 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
     }
   }
   // the dome and haze: warm late-afternoon, matching the café palette
-  const HAZE = 0xe4d0b0;
+  const HAZE = 0xe9cfa6;
   const dome = new THREE.Mesh(
     (() => {
       const g = new THREE.SphereGeometry(300, 28, 18);
       const p = g.attributes.position, c = new Float32Array(p.count * 3);
-      const stops = [[0.0, 0xe4d0b0], [0.08, 0xe8cfa4], [0.3, 0xb7c4ae], [0.6, 0x86b0bc], [1.0, 0x5d93ae]].map(([e, h]) => [e, new THREE.Color(h)]);
+      const stops = [[0.0, 0xefc896], [0.06, 0xeccfa2], [0.2, 0xd2c9ab], [0.45, 0x9bb7bb], [0.75, 0x74a4b8], [1.0, 0x5d93ae]].map(([e, h]) => [e, new THREE.Color(h)]);
       const col = new THREE.Color();
       for (let i = 0; i < p.count; i++) {
         const e = clamp(p.getY(i) / 300, 0, 1);
@@ -531,9 +702,12 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
     { id: 'p2', skin: 0xc68642, shirt: 0xd4a24a, hair: 0x1b1411, hairStyle: 'bun', pants: 0x3d3a4a, seed: 12, route: { pts: [[-16, -13.3], [40, -13.3]], speed: 1.0, off: 4.5, stops: [{ at: 18.5, dur: 9, face: Math.PI, phone: true }] } },
     { id: 'p3', skin: 0xf4d3b6, shirt: 0x8f4a40, hair: 0xb07a3a, hairStyle: 'cap', capColor: 0x35506b, pants: 0x2d3a4a, seed: 13, route: { pts: [[-4.55, 36], [-4.55, -40]], speed: 1.3, off: 12.2 } },
     { id: 'p4', skin: 0x8d5a3c, shirt: 0x7a9a5a, hair: 0x111111, hairStyle: 'short', pants: 0x4a3f33, seed: 14, route: { pts: [[-14.4, -40], [-14.4, 36]], speed: 1.15, off: 30 } },
+    // near sidewalk of street A, ahead of the walk-up: starts 44 m east, is 0 m from the café's east end at t = 0 and
+    // turns onto the crossing at x = -4.4 before the visitor gets there (lane z = -4.2, the visitor keeps to z <= -4.6)
+    { id: 'p6', skin: 0xd9a47c, shirt: 0xc7603f, hair: 0x3a2518, hairStyle: 'bun', pants: 0x394a5a, seed: 16, route: { pts: [[44, -4.2], [-4.4, -4.2], [-4.4, -13.7], [-4.4, -30]], speed: 1.05, off: 41.9 } },
     { id: 'p5', skin: 0xf1c9a5, shirt: 0xb9a07c, hair: 0x6a3f22, hairStyle: 'bun', pants: 0x5a4a3a, seed: 15, route: { pts: [[-40, -3.9], [-5.5, -3.9], [-5.5, 36]], speed: 1.15, off: 22 } },
   ];
-  const active = light ? passerDefs.filter((d) => ['p2', 'p3', 'p5'].includes(d.id)) : passerDefs;
+  const active = light ? passerDefs.filter((d) => ['p2', 'p3', 'p5', 'p6'].includes(d.id)) : passerDefs;
   const passers = active.map((d) => {
     const c = makeCharacter(d);
     c.legsSeat.visible = false;
@@ -561,10 +735,44 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
     } else c.head.rotation.set(0.04 * Math.sin(ph * 0.5), 0, 0);
   }
 
+  // ---------- a gull circling over the street: three flat shapes, wings flapping (a pure function of t) ----------
+  const bird = new THREE.Group();
+  {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xfff4e2, side: THREE.DoubleSide });
+    const dark = new THREE.MeshBasicMaterial({ color: 0x7a7468, side: THREE.DoubleSide });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), mat);
+    body.scale.set(0.6, 0.6, 1.5);
+    const wingGeo = new THREE.BufferGeometry();
+    wingGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0.25, 1.1, 0, -0.05, 0, 0, -0.3, 0.7, 0, 0.05, 1.1, 0, -0.05, 0.7, 0, -0.45]), 3));
+    wingGeo.setIndex([0, 1, 2]);
+    const mk = (m, sx) => {
+      const w = new THREE.Group();
+      const mesh = new THREE.Mesh(wingGeo, m);
+      mesh.scale.x = sx;
+      w.add(mesh);
+      return w;
+    };
+    bird.userData.wings = [mk(mat, 1), mk(mat, -1)];
+    bird.add(body, ...bird.userData.wings);
+    bird.scale.setScalar(1.5);
+    group.add(bird);
+  }
+  function poseBird(t) {
+    const w = 0.21, a = t * w; // a circle of 19 m round a point over the road, about 30 s a lap
+    const cx = -2, cz = -9.5, R = 19;
+    const x = cx + R * Math.cos(a), z = cz + R * Math.sin(a);
+    bird.position.set(x, 9.5 + 1.1 * Math.sin(a * 2.3), z);
+    bird.rotation.set(0.12 * Math.cos(a * 2.3), -a, -0.18); // nose along the circle (counter-clockwise seen from above)
+    const f = Math.sin(t * 7.5);
+    bird.userData.wings[0].rotation.z = 0.5 * f;
+    bird.userData.wings[1].rotation.z = -0.5 * f;
+  }
+
   // ---------- per-frame update: a pure function of t ----------
   function update(t) {
     uT.value = t;
     for (const c of passers) poseOne(c, t);
+    poseBird(t);
   }
   update(0);
 
@@ -618,6 +826,7 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
     overviewOn = on;
     blockers.forEach((b) => b.meshes.forEach((m) => { m.visible = b.onlyOverview ? on : true; }));
     (meshes.upper || []).forEach((m) => { m.visible = !on; }); // the café's own upper storey would cover the cutaway
+    (meshes['tex:signs'] || []).forEach((m) => { m.visible = !on; }); // and so would its signs
     (meshes.yard || []).forEach((m) => { m.visible = on; });
   }
   setOverview(false);
