@@ -397,8 +397,8 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
   put('nature/nature_flower_yellowA', { h: 0.45 }, -2.15, -3.58, { y: 0.21 });
   put('nature/nature_pot_large', { w: 0.6 }, -3.9, -3.58);
   put('nature/nature_flower_redA', { h: 0.5 }, -3.9, -3.58, { y: 0.21 });
-  put('commercial/commercial_detail-awning', { w: 4.5, h: 0.34, d: 0.75 }, 0.05, -3.58, { y: 2.5, yaw: Math.PI });
-  put('commercial/commercial_detail-awning', { w: 1.5, h: 0.34, d: 0.7 }, -3.0, -3.55, { y: 2.38, yaw: Math.PI });
+  put('commercial/commercial_detail-awning', { w: 4.5, h: 0.34, d: 0.75 }, 0.05, -3.6, { y: 2.5, yaw: Math.PI });
+  put('commercial/commercial_detail-awning', { w: 1.5, h: 0.34, d: 0.7 }, -3.0, -3.58, { y: 2.38, yaw: Math.PI });
   put('commercial/commercial_detail-parasol-a', { w: 1.35, h: 2.3, d: 1.35 }, 3.6, -3.8);
   put('cafe/tableRound', { d: 0.75, h: 0.7 }, 3.6, -3.8);
   put('cafe/chair', { h: 0.85 }, 2.85, -3.8, { yaw: Math.PI / 2 });
