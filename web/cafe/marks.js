@@ -79,7 +79,7 @@ export function createMarks(THREE, root, camera, clip, sceneData) {
       const label = dirLabel(Math.atan2(q.lx, -q.lz) * 180 / Math.PI);
       const key = `${left ? 'l' : 'r'}|${label}`;
       const c = chips.get(key);
-      if (c) c.n++; else chips.set(key, { left, label, n: 1 });
+      if (c) { c.n++; c.miss = c.miss && !g.hit; } else chips.set(key, { left, label, n: 1, miss: !g.hit });
     }
     pool(guessEls, dots.length, makeGuess);
     dots.forEach(({ q, g }, i) => {
@@ -87,6 +87,7 @@ export function createMarks(THREE, root, camera, clip, sceneData) {
       el.style.left = `${q.x.toFixed(1)}px`;
       el.style.top = `${q.y.toFixed(1)}px`;
       el.style.setProperty('--s', `${(16 + 28 * g.weight).toFixed(0)}px`);
+      el.classList.toggle('miss', ear === 'mine' && !g.hit); // C14: a guess that misses (cannot place the sound) is dark and blurred
     });
     const list = [...chips.values()];
     const used = { l: 0, r: 0 };
@@ -101,6 +102,7 @@ export function createMarks(THREE, root, camera, clip, sceneData) {
       const el = chipEls[i];
       el.classList.toggle('edge-l', c.left);
       el.classList.toggle('edge-r', !c.left);
+      el.classList.toggle('miss', ear === 'mine' && c.miss);
       el.style[c.left ? 'left' : 'right'] = `${EDGE_PAD}px`;
       el.style[c.left ? 'right' : 'left'] = 'auto';
       el.style.top = `${(CHIP_Y * h + c.slot * CHIP_STEP).toFixed(0)}px`;

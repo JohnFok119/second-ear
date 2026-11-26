@@ -77,16 +77,16 @@ export function garble(word, p, seed) {
   return out;
 }
 
-/** The last up to 7 words of the current sentence spoken by time t, garbled by clarity at each word's mid-time. */
-export function bubbleText(clip, id, mode, t) {
-  if (!clip || !clip.clarity || clarityAt(clip, id, mode, t) === null) return '';
+/** The last up to 7 words of the current sentence spoken by time t: [{ text (garbled by clarity at the word's mid-time), word, p (share of letters kept, 0..1) }]. */
+export function bubbleWords(clip, id, mode, t) {
+  if (!clip || !clip.clarity || clarityAt(clip, id, mode, t) === null) return [];
   const words = (clip.words && clip.words[id]) || [];
   let last = -1;
   for (let i = 0; i < words.length; i++) {
     if (words[i].t0 <= t) last = i;
     else break;
   }
-  if (last < 0 || t - words[last].t1 > LINGER_S) return '';
+  if (last < 0 || t - words[last].t1 > LINGER_S) return [];
   let first = last;
   while (first > 0 && words[first].t0 - words[first - 1].t1 < SENTENCE_GAP_S) first--;
   first = Math.max(first, last - BUBBLE_WORDS + 1);
@@ -97,9 +97,15 @@ export function bubbleText(clip, id, mode, t) {
     const mid = (w.t0 + w.t1) / 2;
     let c = clarityAt(clip, id, mode, mid);
     if (c === null) c = clarityAt(clip, id, mode, t);
-    out.push(garble(w.w, keepP(c === null ? 0 : c), (seedBase + Math.imul(i + 1, 2654435761)) >>> 0));
+    const p = keepP(c === null ? 0 : c);
+    out.push({ text: garble(w.w, p, (seedBase + Math.imul(i + 1, 2654435761)) >>> 0), word: w.w, p });
   }
-  return out.join(' ');
+  return out;
+}
+
+/** The same words joined into one string (what the bubble said before C14). */
+export function bubbleText(clip, id, mode, t) {
+  return bubbleWords(clip, id, mode, t).map((w) => w.text).join(' ');
 }
 
 /** Six {level (dB), aud (0..1)} for the pitch bands at time t; null when silent. 'two' = louder ear per band. */
@@ -147,4 +153,48 @@ export function barStyle(level, aud) {
   const short = 0.18;
   const full = 0.3 + 0.7 * u;
   return { height: short + (Math.max(short, full) - short) * k, fill: k };
+}
+
+// ---- C14: the words Johnny cannot hear are scribbled, and the bubble goes dark and blurry ----
+export const SCRIBBLE_P = 0.5; // a word with fewer than this share of letters kept is drawn as a scribble (VISUAL MAPPING ONLY)
+
+/**
+ * What a bubble shows at time t. words: [{ text, scribble }] (scribble: draw a wavy line, hide the letters);
+ * lost 0..1: how much is lost (0 = nothing, 1 = everything), only above 0 when mode is 'mine' and wordsLost() says the
+ * words are lost for this talker; it drives how dark and blurry the whole bubble is. Two ears: always crisp.
+ */
+export function bubbleView(clip, id, mode, t) {
+  const ws = bubbleWords(clip, id, mode, t);
+  // my ear: a word is scribbled when most of its letters are lost (per-word clarity); two ears never scribble (Johnny 2026-11-25)
+  const lossy = mode === 'mine' && ws.length > 0;
+  if (!lossy) return { words: ws.map((w) => ({ text: w.text, scribble: false })), lost: 0 };
+  const lost = 1 - ws.reduce((s, w) => s + w.p, 0) / ws.length;
+  return { words: ws.map((w) => (w.p < SCRIBBLE_P ? { text: w.word, scribble: true } : { text: w.text, scribble: false })), lost };
+}
+
+/**
+ * The line for the switch hint (C14): while talker `id` is speaking, their current sentence; otherwise the last sentence that
+ * ended before t, and when none has yet, the first sentence in the clip. At most BUBBLE_WORDS words. Returns { words: [string], speaking }.
+ */
+export function hintLine(clip, id, t) {
+  const ws = (clip && clip.words && clip.words[id]) || [];
+  if (!ws.length) return { words: [], speaking: false };
+  const speaking = bubbleWords(clip, id, 'two', t).length > 0;
+  let last = -1;
+  for (let i = 0; i < ws.length; i++) {
+    if (ws[i].t0 <= t) last = i;
+    else break;
+  }
+  if (!speaking) { // the last finished sentence: its end is the last word that ended before t
+    last = -1;
+    for (let i = 0; i < ws.length; i++) if (ws[i].t1 <= t) last = i;
+    if (last < 0) { // nothing said yet: the first sentence
+      last = 0;
+      while (last + 1 < ws.length && ws[last + 1].t0 - ws[last].t1 < SENTENCE_GAP_S) last++;
+    }
+  }
+  let first = last;
+  while (first > 0 && ws[first].t0 - ws[first - 1].t1 < SENTENCE_GAP_S) first--;
+  first = Math.max(first, last - BUBBLE_WORDS + 1);
+  return { words: ws.slice(first, last + 1).map((w) => w.w), speaking };
 }

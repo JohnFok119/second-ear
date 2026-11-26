@@ -2,10 +2,11 @@
 // Each bubble also carries a small bar strip of the six pitch bands (hollow outline = buried under the noise,
 // solid amber = audible). A talker who is off-screen gets the same bubble pinned to the matching screen edge,
 // with a direction label and an arrow, so the Two ears / My ear difference shows without turning the view.
-// In My ear mode a bubble that two ears would hear much better looks muffled (see .cafe-bub.muffled in style.css).
+// In My ear mode a bubble that two ears would hear much better looks muffled (see .cafe-bub.muffled in style.css);
+// when the words are lost (C14) lost words become wavy scribbles and the whole bubble darkens and blurs by how much is lost (.lossy).
 // Data comes from hearing-data.js; everything here is a pure function of (t, mode), so scrubbing works.
 // No clip.clarity / clip.words (an old clip): nothing is created and update() does nothing.
-import { bubbleText, bandBars, barStyle, muffled, dirLabel } from './hearing-data.js';
+import { bubbleView, hintLine, bandBars, barStyle, muffled, dirLabel } from './hearing-data.js';
 
 // Who owns which sound (same mapping as people.js).
 const OWNER = { talk_front: 'friend', talk_left: 'left', laugh_right: 'right', talk_behind: 'back', laugh_behind: 'walker1' };
@@ -33,7 +34,7 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
   const ids = clip && clip.clarity && clip.clarity.talkers
     ? Object.keys(clip.clarity.talkers).filter((id) => OWNER[id] && people.byId[OWNER[id]])
     : [];
-  if (!ids.length) return { update() {}, setVisible() {}, offscreen() { return false; } };
+  if (!ids.length) return { update() {}, setVisible() {}, setHint() {}, offscreen() { return false; } };
 
   const stage = root.querySelector('.cafe-stage');
   const overlay = document.createElement('div');
@@ -59,6 +60,39 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
     talkers[id] = { bub, lbl, txt, ic, ar, bars, text: null, mode: null, edge: false, off: false };
   }
 
+  // C14 switch hint: ONE bubble pinned to the left edge showing the left talker's line; it goes from crisp to scribble when the ear flips.
+  const hintEl = document.createElement('div');
+  hintEl.className = 'cafe-bub edge edge-l hint';
+  hintEl.hidden = true;
+  hintEl.innerHTML = '<span class="cafe-bub-l"></span><span class="cafe-bub-t"><span class="cafe-hint-a"></span><span class="cafe-hint-b"></span></span>';
+  hintEl.style.top = `${(EDGE_Y * 100).toFixed(1)}%`;
+  hintEl.style.left = `${EDGE_PAD}px`;
+  hintEl.style.transform = 'translate(0, -50%)';
+  overlay.appendChild(hintEl);
+  const hintA = hintEl.querySelector('.cafe-hint-a'), hintB = hintEl.querySelector('.cafe-hint-b');
+  let hintKey = '';
+
+  /** on: show the hint (switch beat); mode: 'two' crisp, 'mine' scribble. t: clip time (picks the line). */
+  function setHint(on, mode, t) {
+    const show = !!on && visible && ids.includes('talk_left');
+    if (hintEl.hidden === show) hintEl.hidden = !show;
+    if (!show) { hintKey = ''; return; }
+    const line = hintLine(clip, 'talk_left', t);
+    const key = line.words.join(' ') + (line.speaking ? '|s' : '|i');
+    if (key !== hintKey) {
+      hintKey = key;
+      hintA.textContent = line.words.join(' ');
+      hintB.textContent = '';
+      line.words.forEach((w, i) => {
+        if (i) hintB.appendChild(document.createTextNode(' '));
+        const sp = document.createElement('span'); sp.className = 'cafe-scrib'; sp.textContent = w; hintB.appendChild(sp);
+      });
+      hintEl.querySelector('.cafe-bub-l').textContent = dirLabel(-90);
+      hintEl.classList.toggle('idle', !line.speaking);
+    }
+    hintEl.classList.toggle('mine', mode === 'mine');
+  }
+
   let visible = true;
   const head = new THREE.Vector3(), v = new THREE.Vector3(), lp = new THREE.Vector3();
 
@@ -70,7 +104,8 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
     for (const id of ids) {
       const tk = talkers[id];
       const bars = visible ? bandBars(clip, id, mode, t) : null;
-      const text = visible ? bubbleText(clip, id, mode, t) : '';
+      const view = visible ? bubbleView(clip, id, mode, t) : { words: [], lost: 0 };
+      const text = view.words.map((w) => (w.scribble ? '~' : '') + w.text).join(' ');
       if (!bars && !text) { hideBub(tk); continue; }
       const c = people.byId[OWNER[id]];
       c.head.getWorldPosition(head);
@@ -89,7 +124,17 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
       const e = off ? 1 : 1 - smooth(0, HAND_OVER * w, Math.min(px, w - px));
       const isEdge = e >= 0.5;
 
-      if (text !== tk.text) { tk.text = text; tk.txt.textContent = text; }
+      if (text !== tk.text) {
+        tk.text = text;
+        tk.txt.textContent = '';
+        view.words.forEach((w, i) => { // C14: a word lost in My ear is a wavy line, its letters hidden (style.css .cafe-scrib)
+          if (i) tk.txt.appendChild(document.createTextNode(' '));
+          if (w.scribble) { const s = document.createElement('span'); s.className = 'cafe-scrib'; s.textContent = w.text; tk.txt.appendChild(s); }
+          else tk.txt.appendChild(document.createTextNode(w.text));
+        });
+      }
+      tk.bub.classList.toggle('lossy', view.lost > 0);
+      tk.bub.style.setProperty('--lost', view.lost.toFixed(2));
       const mf = muffled(clip, id, mode, t);
       tk.bub.classList.toggle('muffled', mf);
       tk.bub.classList.toggle('nobody', !text);
@@ -146,5 +191,5 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
     return !!tk && !tk.bub.hidden && tk.off;
   }
 
-  return { update, setVisible, offscreen };
+  return { update, setVisible, setHint, offscreen };
 }

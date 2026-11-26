@@ -299,6 +299,45 @@ section.cafe-hero { position:relative; height:100vh; height:100dvh; min-height:4
   background-size:3px 3px, 3px 3px; background-position:0 0, 1px 1.5px; border-color:#5d4e42; }
 .cafe-bub.muffled .cafe-bub-t { filter:blur(.7px); }
 .cafe-bub.muffled .cafe-bub-ic { display:block; position:absolute; right:-9px; top:-11px; padding:2px; background:#f6e9c8; border:2px solid #2a1d14; line-height:0; }
+/* C14: My ear and the words are lost: lost words are wavy lines (letters hidden), the bubble darkens and blurs with --lost (0..1) */
+.cafe-scrib { color:transparent; text-decoration:underline wavy #2a1d14; text-decoration-thickness:2px; text-underline-offset:3px; filter:blur(.6px); }
+.cafe-bub.lossy { --bg:#b8ab90; --ink:#5a4c40;
+  filter:brightness(calc(1 - .5 * var(--lost, 0))) blur(calc(1.4px * var(--lost, 0))); }
+.cafe-bub.lossy .cafe-bub-t { filter:blur(calc(.9px * var(--lost, 0))); }
+/* C14: sound marks the my-ear model cannot place (guess misses): dark and blurry; hits stay crisp */
+.cafe-mark.miss { filter:blur(2px) brightness(.5); opacity:.8; }
+.cafe-mark-chip.miss { filter:blur(1px) brightness(.7); }
+/* C14: ear meters (earmeter.js), story mode only */
+.cafe-em { position:absolute; right:16px; bottom:18px; z-index:3; display:flex; gap:14px; padding:8px 12px; border-radius:14px; background:rgba(20,16,13,.82);
+  color:#ffb347; pointer-events:none; }
+.cafe-em[hidden] { display:none; }
+.cafe-em-g { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:92px; }
+.cafe-em-top { position:relative; display:flex; align-items:flex-end; gap:5px; height:30px; }
+.cafe-em-x { z-index:1; }
+.cafe-em-g.em-r .cafe-em-top { flex-direction:row-reverse; }
+.cafe-em-top svg:first-child { align-self:center; flex:none; }
+.cafe-em-bars { display:flex; align-items:flex-end; gap:3px; height:28px; }
+.cafe-em-bars i { display:block; width:7px; height:3px; background:#ffb347; border-radius:1px; transition:height 90ms linear; }
+.cafe-em-g.dropping .cafe-em-bars i { transition:height .6s ease-in; }
+.cafe-em-n { font:700 14px/1.1 system-ui, sans-serif; color:#f4e9d4; white-space:nowrap; }
+.cafe-em-x { display:none; position:absolute; left:1px; top:3px; width:24px; height:24px; }
+.cafe-em-g.cut svg:first-child { opacity:.55; }
+.cafe-em-g.cut { color:#8a7d6b; }
+.cafe-em-g.cut .cafe-em-bars i { background:#6b6055; }
+.cafe-em-g.cut .cafe-em-n { color:#ff9a85; }
+.cafe-em-g.cut .cafe-em-x { display:block; }
+@media (prefers-reduced-motion: reduce) { .cafe-em-bars i, .cafe-em-g.dropping .cafe-em-bars i { transition:none; } }
+@media (max-width: 600px) { .cafe-em { right:auto; left:50%; bottom:auto; top:8px; transform:translateX(-50%); gap:10px; padding:6px 10px; } .cafe-em-g { min-width:84px; } }
+/* C14 switch hint: the left talker's line, crisp in two ears, scribbled and dark in my ear (one bubble on the left edge, shown in the switch beat) */
+.cafe-bub.hint { max-width:min(240px, 45vw); transition:filter .6s ease, background-color .6s ease; }
+.cafe-bub.hint .cafe-bub-t { display:grid; }
+.cafe-hint-a, .cafe-hint-b { grid-area:1 / 1; transition:opacity .6s ease; }
+.cafe-hint-b { opacity:0; }
+.cafe-bub.hint.idle .cafe-hint-a { opacity:.6; }
+.cafe-bub.hint.mine { --bg:#b8ab90; --ink:#5a4c40; filter:brightness(.62) blur(1.1px); }
+.cafe-bub.hint.mine .cafe-hint-a { opacity:0; }
+.cafe-bub.hint.mine .cafe-hint-b { opacity:1; }
+@media (prefers-reduced-motion: reduce) { .cafe-bub.hint, .cafe-hint-a, .cafe-hint-b { transition:none; } }
 .cafe-bub.swap { animation:cafe-bub-swap 150ms ease-out; }
 @keyframes cafe-bub-swap { from { opacity:.15; filter:blur(2px); } to { opacity:1; filter:none; } }
 @media (prefers-reduced-motion: reduce) { .cafe-bub.swap { animation:none; } }
