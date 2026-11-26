@@ -1,7 +1,25 @@
 // One AudioBuffer, one clock. time() is derived from ctx.currentTime, so scrubbing and
 // the visuals can follow it. Ear switch: 'two' = L->L, R->R; 'mine' = right channel to both ears.
+//
+// Story-walk additions (everything above and below that existed before behaves as it did):
+//   createAudio(url, { loop, loopLen, ctx, gain })
+//     ctx   an existing AudioContext to share (e.g. the cafe's, see api.context()); default: a new one.
+//     gain  starting master gain, 0..1 (default 1, so the cafe page is unchanged).
+//   api.fadeTo(v, ms)  master GainNode (sits between the ear mixer and the destination) glides to v
+//                      (clamped 0..1), about 95% of the way after ms. Safe to call every frame: each
+//                      call restarts from the current value. ms <= 0 jumps. Works before the context exists.
+//   api.gain()         the master gain last asked for (the target, not the mid-fade value).
+//   api.context()      the AudioContext (created on demand) so a second clip can share it.
+//   createStreetAudio(url, { ctx, gain })  a second looping clip (seamless loop over the whole buffer)
+//                      with its own master gain, ear switch, play, pause, seek, time and fadeTo. Pass the cafe
+//                      audio's context: createStreetAudio(u, { ctx: cafe.context(), gain: 0 }).
+//                      Browsers need a user gesture: call play() on both inside the same click.
 
 const RAMP_S = 0.02; // gain ramp time constant base (about 20 ms)
+
+function clamp01(v) {
+  return Math.min(Math.max(Number.isFinite(v) ? v : 0, 0), 1);
+}
 
 export function createAudio(url, opts = {}) {
   const loopLen = opts.loop ? (opts.loopLen || 0) : 0; // seconds; 0 = play once and stop at the end
@@ -15,6 +33,8 @@ export function createAudio(url, opts = {}) {
   let pausedAt = 0;
   let isPlaying = false;
   let earMode = 'two';
+  let master = null; // master GainNode between merge and destination
+  let masterTarget = clamp01(opts.gain === undefined ? 1 : opts.gain);
   const endCbs = [];
 
   const api = { duration: 0 };
@@ -22,7 +42,7 @@ export function createAudio(url, opts = {}) {
   function ensureCtx() {
     if (ctx) return ctx;
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
-    ctx = new AC();
+    ctx = opts.ctx || new AC();
     split = ctx.createChannelSplitter(2);
     merge = ctx.createChannelMerger(2);
     gLL = ctx.createGain();
@@ -31,9 +51,22 @@ export function createAudio(url, opts = {}) {
     split.connect(gLL, 0); gLL.connect(merge, 0, 0);
     split.connect(gRR, 1); gRR.connect(merge, 0, 1);
     split.connect(gRL, 1); gRL.connect(merge, 0, 0);
-    merge.connect(ctx.destination);
+    master = ctx.createGain();
+    master.gain.value = masterTarget;
+    merge.connect(master);
+    master.connect(ctx.destination);
     applyEar(true);
     return ctx;
+  }
+
+  function fadeTo(v, ms) {
+    masterTarget = clamp01(v);
+    if (!master) return; // applied when the context is created
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    if (!(ms > 0)) { master.gain.value = masterTarget; return; }
+    master.gain.setValueAtTime(master.gain.value, now);
+    master.gain.setTargetAtTime(masterTarget, now, ms / 3000);
   }
 
   function applyEar(immediate) {
@@ -104,6 +137,9 @@ export function createAudio(url, opts = {}) {
   }
 
   api.ready = ready;
+  api.fadeTo = fadeTo;
+  api.gain = () => masterTarget;
+  api.context = () => ensureCtx();
   api.play = function play() {
     if (!buffer) return;
     ensureCtx();
@@ -147,4 +183,9 @@ export function createAudio(url, opts = {}) {
     if (typeof cb === 'function') endCbs.push(cb);
   };
   return api;
+}
+
+// Second looping clip for the street: same graph as createAudio, looping over the whole buffer.
+export function createStreetAudio(url, opts = {}) {
+  return createAudio(url, { ...opts, loop: true, loopLen: Infinity });
 }

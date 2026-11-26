@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "clip": "street",
+  "duration_s": 20.0,
+  "loop_xfade_s": 1.5,
+  "listener": "standing on the cafe's near pavement, facing along the street",
+  "head": {
+    "hrtf": "HUTUBS pp8",
+    "dry": true,
+    "distance": "1/r, closest point of a path = 1"
+  },
+  "azimuth": "+ left, 0 ahead, 180 behind (degrees)",
+  "level": {
+    "rms_dbfs": -33.37,
+    "cafe_rms_dbfs": -27.37,
+    "peak_dbfs": -9.16,
+    "below_cafe_db": 6.0
+  },
+  "mp3_bytes": 358008,
+  "sources": [
+    {
+      "id": "car_1",
+      "label": "Car passing, right to left",
+      "kind": "car",
+      "clip": "207118",
+      "t0": 2.0,
+      "t1": 6.5,
+      "gain_db": 0.0,
+      "el_deg": 0.0,
+      "moving": true,
+      "from": {
+        "az_deg": -67.4,
+        "dist_m": 13.0
+      },
+      "to": {
+        "az_deg": 67.4,
+        "dist_m": 13.0
+      },
+      "license": "CC0"
+    },
+    {
+      "id": "pigeon",
+      "label": "Pigeon, behind on my left",
+      "kind": "bird",
+      "clip": "319512",
+      "t0": 5.0,
+      "t1": 8.5,
+      "gain_db": -10.0,
+      "el_deg": 20.0,
+      "moving": false,
+      "from": {
+        "az_deg": 150.0,
+        "dist_m": 3.0
+      },
+      "to": {
+        "az_deg": 150.0,
+        "dist_m": 3.0
+      },
+      "license": "CC0"
+    },
+    {
+      "id": "steps",
+      "label": "Footsteps of a passer-by, coming from ahead on the pavement",
+      "kind": "steps",
+      "clip": "384100",
+      "t0": 8.5,
+      "t1": 13.5,
+      "gain_db": -6.0,
+      "el_deg": 0.0,
+      "moving": true,
+      "from": {
+        "az_deg": 14.0,
+        "dist_m": 6.18
+      },
+      "to": {
+        "az_deg": 166.0,
+        "dist_m": 6.18
+      },
+      "license": "CC-BY-3.0"
+    },
+    {
+      "id": "car_2",
+      "label": "Car passing, left to right",
+      "kind": "car",
+      "clip": "17926",
+      "t0": 14.0,
+      "t1": 18.0,
+      "gain_db": 0.0,
+      "el_deg": 0.0,
+      "moving": true,
+      "from": {
+        "az_deg": 67.4,
+        "dist_m": 13.0
+      },
+      "to": {
+        "az_deg": -67.4,
+        "dist_m": 13.0
+      },
+      "license": "CC0"
+    }
+  ],
+  "bed": {
+    "clip": "378258",
+    "dirs": 8,
+    "seed": 11,
+    "license": "CC0"
+  },
+  "credits": [
+    {
+      "id": "207118",
+      "title": "CarPass.aiff",
+      "uploader": "ahill86",
+      "license": "CC0",
+      "url": "https://freesound.org/s/207118/"
+    },
+    {
+      "id": "319512",
+      "title": "pigeon.wav",
+      "uploader": "squashy555",
+      "license": "CC0",
+      "url": "https://freesound.org/s/319512/"
+    },
+    {
+      "id": "384100",
+      "title": "steps man 2",
+      "uploader": "Jay_You",
+      "license": "CC-BY-3.0",
+      "url": "https://freesound.org/s/384100/"
+    },
+    {
+      "id": "17926",
+      "title": "passing car.wav",
+      "uploader": "cognito perceptu",
+      "license": "CC0",
+      "url": "https://freesound.org/s/17926/"
+    },
+    {
+      "id": "378258",
+      "title": "riverside traffic ambient noise.wav",
+      "uploader": "13GPanska_Kubinova_Karolina",
+      "license": "CC0",
+      "url": "https://freesound.org/s/378258/"
+    }
+  ]
+}
