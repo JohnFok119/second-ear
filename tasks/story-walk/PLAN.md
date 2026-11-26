@@ -105,9 +105,9 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - [x] **story-walk-C14 Hear the switch.** Ear meters (left/right bars, left goes flat with a cross in my ear); words he cannot
   hear scribbled/blurred; sound boxes darken/blur in my ear. *Done when:* stills two ears vs my ear at the left talker.
 - [x] **story-walk-C15 Fixes 2026-11-25.** Hand no longer clips the phone or cup; leave goes back along street A, no snap.
-- [ ] **story-walk-C16 Hands, right way round.** One right hand holds the phone (fingertips on the left edge, thumb from the
+- [x] **story-walk-C16 Hands, right way round.** One right hand holds the phone (fingertips on the left edge, thumb from the
   right scrolls); cup and wave hands are right hands seen by their owner; handedness in `check_hand.mjs`; close-up stills.
-- [ ] **story-walk-C17 Plays on its own + head-relative labels.** `wait` moves on by itself after a few seconds (silent until a
+- [x] **story-walk-C17 Plays on its own + head-relative labels.** `wait` moves on by itself after a few seconds (silent until a
   click, clear "turn sound on"); every direction word (bubbles, mark chips, captions) follows the head; browser assertions.
 - [ ] **story-walk-C18 Text box + write-up redesign.** Waits for Johnny's references (2026-11-26).
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
