@@ -2,6 +2,7 @@
 
 Needs the dev server on http://127.0.0.1:8777/ (serves web/); starts one if it is down.
 Runs Chrome once with --dump-dom to read the page title (ready errors=N), then once for the PNG.
+--size p390 is a true 390x844 CSS layout (scripts/cdp_shot.mjs, DevTools device metrics): headless --window-size will not lay out narrower than 500 px.
 Usage: uv run python scripts/capture_pixel_cafe.py --size desktop --cam seat --out docs/research/pixel-cafe/x.png
        --page index loads index.html?focus=1#showcase (only the showcase section; headless cannot shoot a scrolled page) instead (no capture params; reads data-cafe-errors from the mount).
        --nowebgl forces the still-image fallback path (cafe.html only).
@@ -9,6 +10,7 @@ Usage: uv run python scripts/capture_pixel_cafe.py --size desktop --cam seat --o
 """
 import argparse
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -88,6 +90,23 @@ def main() -> int:
 
     server = ensure_server()
     try:
+        if a.size == "p390" and not a.stats and a.page == "cafe":
+            node = shutil.which("node")
+            if node is None:
+                print("p390 needs node (scripts/cdp_shot.mjs)")
+                return 1
+            r = subprocess.run([node, str(ROOT / "scripts" / "cdp_shot.mjs"), url, str(out), str(w), str(h)],
+                               check=False, capture_output=True, text=True, timeout=240, cwd=ROOT)
+            sys.stdout.write(r.stdout)
+            m = re.search(r"ready errors=(\d+)", r.stdout)
+            if r.returncode != 0 or not m:
+                sys.stderr.write(r.stderr)
+                print("not ready")
+                return 1
+            n = int(m.group(1))
+            print(f"errors={n}")
+            print(f"wrote {out}")
+            return 1 if n > 0 else 0
         # a fresh profile every run, so a cached copy of an edited module is never served
         prof = tempfile.mkdtemp(prefix="cafe-cap-")
         FL = [*FLAGS, f"--user-data-dir={prof}"]

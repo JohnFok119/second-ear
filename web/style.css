@@ -391,4 +391,5 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
   .story-bar { padding:0 6px 6px; gap:4px; }
   .story-ctrls { flex-wrap:nowrap; gap:4px; padding:4px; }
   .story-btn { min-height:44px; min-width:0; padding:4px 10px; flex:0 1 auto; white-space:nowrap; }
+  .story-mode .cafe-mark-chip { transform:translateY(calc(-50% - 120px)); } /* edge chips ride above the story line (it sits at 30% from the bottom) */
 }
