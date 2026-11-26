@@ -27,8 +27,8 @@ report(FADE_MS === 150, `FADE_MS ${FADE_MS} (150)`);
 const rules = {
   street: [[0, 0, 1], [5, 0, 1], [10, 0, 1]],
   wait: [[0, 0, 1], [5, 0, 1], [20, 0, 1]],
-  enter: [[0, 0.45, 1], [2.5, 0.725, 0], [5, 1, 0]],
-  'sit-two': [[0, 1, 0], [12.5, 1, 0], [25, 1, 0]],
+  enter: [[0, 0.45, 1], [3.5, 0.725, 0], [7, 1, 0]],
+  'sit-two': [[0, 1, 0], [11.5, 1, 0], [23, 1, 0]],
   switch: [[0, 1, 0], [1.5, 1, 0], [3, 1, 0]],
   'sit-mine': [[0, 1, 0], [7.5, 1, 0], [15, 1, 0]],
   coffee: [[0, 0.7, 0], [6, 0.7, 0], [12, 0.7, 0]],
@@ -43,7 +43,7 @@ for (const [id, pts] of Object.entries(rules)) {
 }
 
 // street leaves in the first 1.5 s of enter; leave brings it in only from half way
-report(is('enter', 0.75, 0.45 + 0.55 * 0.15, 0.5) && is('enter', 1.5, 0.45 + 0.55 * 0.3, 0), 'enter: street ramps 1 to 0 over the first 1.5 s');
+report(is('enter', 0.75, 0.45 + 0.55 * (0.75 / 7), 0.5) && is('enter', 1.5, 0.45 + 0.55 * (1.5 / 7), 0), 'enter: street ramps 1 to 0 over the first 1.5 s');
 report(is('leave', 1.5, 0.75, 0) && is('leave', 4.5, 0.25, 0.4), 'leave: cafe 1 to 0 over the beat, street 0 to 0.8 from 50%');
 report(is('end', 30, 0, 0.3) && is('end', 100, 0, 0.3), 'end: street holds 0.3 after local 20 s');
 

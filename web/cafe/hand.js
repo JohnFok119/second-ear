@@ -1,4 +1,6 @@
-// The first-person hand for the `wait` beat: a right hand holding a phone, lower right of the view, thumb scrolling a
+// The first-person hand of the story walk. Modes (setMode): 'phone' (the wait beat), 'wave' (the enter beat: an open hand
+// raised, waving back at the friend), 'cup' (the coffee beat: a takeaway cup held low on the right), 'none'.
+// The phone mode: a right hand holding a phone, lower right of the view, thumb scrolling a
 // feed. Original art in the café people's round style (capsules and spheres, same skin tones); the screen is an
 // abstract scrolling feed of coloured blocks, no real app. Parented to the camera, so it follows every look.
 // update(dt) is the only thing that moves it (its own small clock), so a still capture shows a fixed, natural pose.
@@ -86,18 +88,110 @@ export function createPhoneHand(THREE, camera, opts = {}) {
   hand.add(arm);
   phone.add(hand);
 
+  // ---------- wave: an open right hand raised, palm to the front, pivoting at the wrist ----------
+  const waveG = new THREE.Group();   // placed low right; its pivot is the wrist
+  const wavePivot = new THREE.Group();
+  waveG.add(wavePivot);
+  {
+    const palmW = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), skinLit);
+    palmW.scale.set(1.0, 1.1, 0.5);
+    palmW.position.set(0, 0.07, 0);
+    wavePivot.add(palmW);
+    const fingerAng = [0.34, 0.12, -0.1, -0.3]; // fanned: index to little finger
+    fingerAng.forEach((a, i) => {
+      const fx = 0.027 - i * 0.018;
+      const len = i === 0 || i === 3 ? 0.04 : 0.05;
+      const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, len, 3, 8), skinLit);
+      f.position.set(fx + Math.sin(a) * 0.05, 0.12 + Math.cos(a) * len * 0.8, 0);
+      f.rotation.z = -a;
+      wavePivot.add(f);
+    });
+    const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.0115, 0.032, 3, 8), skinLit);
+    th.position.set(0.052, 0.085, 0.004);
+    th.rotation.z = -0.95;
+    wavePivot.add(th);
+    const wr = new THREE.Mesh(new THREE.CapsuleGeometry(0.027, 0.06, 4, 10), skinShade);
+    wr.position.set(0, 0.0, -0.004);
+    wavePivot.add(wr);
+    const sl = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.5, 4, 10), sleeveMat);
+    sl.position.set(0, -0.3, -0.01);
+    wavePivot.add(sl);
+  }
+  waveG.position.set(0.2, -0.2, -0.4);
+  waveG.scale.setScalar(0.9);
+  group.add(waveG);
+
+  // ---------- cup: a takeaway cup (white, a green band, a brown lid) in a closed hand ----------
+  const cupG = new THREE.Group();
+  {
+    const cupMat = tone(0xf3ead6), bandMat = tone(0x2f6b62), lidMat = tone(0x7a4426), lidTop = tone(0x93593a);
+    const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.034, 0.12, 14), cupMat);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0425, 0.0385, 0.04, 14), bandMat);
+    band.position.y = -0.005;
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.016, 14), lidMat);
+    lid.position.y = 0.068;
+    const lidCap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.012, 14), lidTop);
+    lidCap.position.y = 0.08;
+    cupG.add(cb, band, lid, lidCap);
+    for (let i = 0; i < 4; i++) { // fingers round the cup, tips on the front
+      const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105, 0.02, 3, 8), skinLit);
+      f.position.set(-0.03 + i * 0.02, -0.02 - 0.012 * i, 0.04);
+      f.rotation.z = Math.PI / 2 + 0.3;
+      cupG.add(f);
+    }
+    const palmC = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), skinShade);
+    palmC.scale.set(1.0, 1.0, 0.6);
+    palmC.position.set(0.012, -0.04, -0.03);
+    cupG.add(palmC);
+    const thC = new THREE.Mesh(new THREE.CapsuleGeometry(0.0115, 0.03, 3, 8), skinLit);
+    thC.position.set(0.045, 0.0, 0.03);
+    thC.rotation.z = -0.5;
+    cupG.add(thC);
+    const wrC = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.09, 4, 10), skinShade);
+    wrC.position.set(0.045, -0.13, -0.045);
+    wrC.rotation.z = 0.35;
+    cupG.add(wrC);
+    const slC = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.4, 4, 10), sleeveMat);
+    slC.position.set(0.085, -0.34, -0.06);
+    slC.rotation.z = 0.35;
+    cupG.add(slC);
+  }
+  cupG.position.set(0.17, -0.14, -0.4);
+  cupG.scale.setScalar(0.95);
+  cupG.rotation.set(-0.18, 0.25, -0.08);
+  group.add(cupG);
+
   // the phone is held low on the right, its top tipped away and turned a little toward the face
   phone.position.set(0.15, -0.19, -0.4);
   phone.rotation.set(-0.42, -0.2, 0.1);
   group.add(phone);
   camera.add(group);
   // keep the hand inside a narrow (portrait) view: 30% of the half-width at the phone's distance, never further than 0.15 m
-  let lastAspect = 0, lastFov = 0;
+  let lastAspect = 0, lastFov = 0, xs = 1;
+  const waveX = waveG.position.x, cupX = cupG.position.x;
   function layout() {
     if (camera.aspect === lastAspect && camera.fov === lastFov) return;
     lastAspect = camera.aspect; lastFov = camera.fov;
     const halfW = 0.4 * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
     phone.position.x = Math.min(0.15, 0.3 * halfW);
+    xs = Math.min(1, (0.3 * halfW) / 0.15);
+    waveG.position.x = waveX * xs; cupG.position.x = cupX * xs;
+  }
+
+  // ---------- wave and cup: pure functions of s (seconds into the act), so a still shows a fixed pose ----------
+  let mode = 'none';
+  function posePhoneless(m, s, hold) {
+    if (m === 'wave') {
+      const len = 1.5;
+      const amt = hold ? 1 : smooth(s / 0.3) * (1 - smooth((s - (len - 0.3)) / 0.3));
+      waveG.position.y = -0.2 - 0.3 * (1 - amt);                          // rises from below the view
+      wavePivot.rotation.z = hold ? -0.12 : -0.12 + 0.34 * Math.sin(2 * Math.PI * 2.6 * s);
+      wavePivot.rotation.y = hold ? 0 : 0.12 * Math.sin(2 * Math.PI * 2.6 * s + 1);
+    } else if (m === 'cup') {
+      const k = hold ? 1 : smooth(s / 0.55);
+      cupG.position.y = -0.14 - 0.3 * (1 - k);                            // lifts into view from below
+      cupG.rotation.z = -0.08 + (hold ? 0 : 0.03 * Math.sin(s * 1.7));
+    }
   }
 
   // ---------- motion: a flick of the thumb every 2.4 s; the feed follows it, easing out ----------
@@ -121,11 +215,24 @@ export function createPhoneHand(THREE, camera, opts = {}) {
   }
   pose();
 
+  const setMode = (m, s = 0, hold = false) => {
+    mode = m;
+    group.visible = m !== 'none';
+    phone.visible = m === 'phone';
+    waveG.visible = m === 'wave';
+    cupG.visible = m === 'cup';
+    if (m === 'none') return;
+    layout();
+    posePhoneless(m, s, hold);
+  };
+
   return {
     group,
-    setVisible(on) { group.visible = !!on; if (on) layout(); },
+    setMode,
+    get mode() { return mode; },
+    setVisible(on) { setMode(on ? 'phone' : 'none'); },
     update(dt = 0) {
-      if (!group.visible) return;
+      if (!group.visible || mode !== 'phone') return;
       layout();
       if (dt <= 0) return;
       clock += dt;

@@ -15,6 +15,7 @@ import { soundAt, FADE_MS } from './storysound.js';
 import { createMarks } from './marks.js';
 import { createStoryCam } from './storycam.js';
 import { createPhoneHand } from './hand.js';
+import { friendWaveAt, baristaAt, handAt } from './acts.js';
 import { createStoryUI } from './storyui.js';
 import { BEAT_TIME } from './path.js';
 
@@ -270,7 +271,11 @@ export async function mountCafe(root, opts = {}) {
         world.update(t);
         if (storyOn) outdoor.update(tv); // the street keeps the visual clock
         else outdoor.update(t);
-        people.update(t, camera);
+        // story hand acts (acts.js): pure functions of the beat's local time; reduced motion holds the raised hand and the cup
+        const sb = storyOn ? BEATS[story.i] : null;
+        const withTarget = (w, pos) => (w ? { ...w, target: { x: pos.x, z: pos.z } } : w); // where the visitor is on the enter path
+        const holdActs = !!sb && reduced && !still && sb.cam === 'walk';
+        people.update(t, camera, sb ? { friendWave: sb.id === 'enter' ? withTarget(friendWaveAt(story.local, holdActs), storycam.pathPose(story).pos) : null, barista: sb.id === 'coffee' && !holdActs ? baristaAt(story.local) : null } : null);
         if (storyOn) {
           hearing.setVisible(BEATS[story.i].marks); // sound marks only from the café door onward
           if (clipTimeAt(story) === null) { // street and door: the walkers would stand outside, so they stay out of the shot
@@ -281,7 +286,7 @@ export async function mountCafe(root, opts = {}) {
         else if (storyOn && storycam) {
           // reduced motion: walking beats show their end pose, so beats change by cut
           const cs = reduced && !still && BEATS[story.i].cam === 'walk' ? { ...story, local: BEAT_TIME[BEATS[story.i].id] } : story;
-          if (gl3.hand) { gl3.hand.setVisible(BEATS[story.i].id === 'wait'); gl3.hand.update(storyDt); }
+          if (gl3.hand) { const h = handAt(sb.id, story.local, holdActs); gl3.hand.setMode(h.mode, h.s, h.hold); gl3.hand.update(storyDt); }
           storycam.update(cs, storyDt); storyDt = 0;
           if (still && yawDeg && BEATS[story.i].cam === 'seat') firstPerson.setYaw(yawDeg); // ?yaw= also turns the seated story still
         }

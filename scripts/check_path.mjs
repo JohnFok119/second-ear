@@ -155,7 +155,7 @@ report(near(P.poseAt('wait', 0.5).pos, P.poseAt('enter', 0).pos, 0.02), 'wait jo
 report(near(P.poseAt('leave', 1).pos, P.poseAt('end', 0).pos, 0.02), 'leave u=1 joins the start of end');
 report(near(P.poseAt('sit-two', 0).pos, seatP), 'seat beats are the seat pose');
 report(P.WAYPOINTS.doorOutside.z < L.ROOM.z0 && P.WAYPOINTS.exitStreet.x < L.ROOM.x0, 'doorOutside is in front of the door, exitStreet is on street B (not street A)');
-report(Object.keys(P.BEAT_TIME).length === S.BEATS.length && P.BEAT_TIME.enter === 5 && P.BEAT_TIME.coffee === 12, 'BEAT_TIME covers every beat and matches story.js lengths');
+report(Object.keys(P.BEAT_TIME).length === S.BEATS.length && P.BEAT_TIME.enter === 7 && P.BEAT_TIME.coffee === 12, 'BEAT_TIME covers every beat and matches story.js lengths');
 
 console.log(fails ? 'FAIL' : 'PASS');
 process.exit(fails ? 1 : 0);

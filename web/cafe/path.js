@@ -27,7 +27,7 @@ export const WAYPOINTS = {
   doorOutside: { x: -2.4, z: -5.15 },     // outside, about 2 m back from the door, near the kerb side of the sidewalk; the wait beat stands here
   doorInside: { x: -2.75, z: -2.65 },      // just inside the door, left of the coat rack
   seat: { x: 0, y: EYE_SEAT, z: 0 },
-  counter: { x: 3.25, z: 3.12 },          // in front of the counter, between the stools, facing +Z
+  counter: { x: 3.25, z: 3.0 },           // in front of the counter, between the stools, facing +Z
   exitStreet: { x: -4.85, z: -3.6 },      // the near sidewalk of street B (along the café's left wall), walking +Z
 };
 export const SEAT_POSE = { pos: { x: 0, y: EYE_SEAT, z: 0 }, look: lookDown({ x: 0, y: EYE_SEAT, z: 0 }) };
@@ -136,7 +136,7 @@ const look = (x, y, z) => ({ x, y, z });
 const DOOR_LOOK = look(-3.4, 1.0, -3.5);   // where the wait beat looks: half toward the door, half along the street, down at the phone in hand
 const FRIEND_LOOK = look(0, 1.05, -1.5);
 const SEAT_LOOK = lookDown(SEAT_POSE.pos);
-const COUNTER_LOOK = look(3.4, 1.35, 4.1);  // the counter and the barista
+const COUNTER_LOOK = look(3.3, 1.12, 4.1);  // the barista, chest and cup (about 1.1 m away, so his head does not fill the view)
 
 const P = (x, z, y, lk) => ({ x, z, ...(y === undefined ? {} : { y }), ...(lk ? { look: lk } : {}) });
 const W = WAYPOINTS;
@@ -160,8 +160,8 @@ const SPECS = {
   street: (side) => ({ legs: [{ pts: streetPts(side), t0: 0, t1: BEAT_TIME.street, prof: RAMP(0.15, 0.2), la: 3.0 }] }),
   enter: () => ({
     legs: [{
-      pts: [P(W.doorOutside.x, W.doorOutside.z, EYE_WALK, DOOR_LOOK), P(-2.55, -4.3), P(GATE.x, -3.5), P(GATE.x, GATE.z), ...roomPts().map((p, i) => (i === 0 ? { ...p, look: FRIEND_LOOK } : p))],
-      t0: 0.5, t1: 5.0, prof: [[0, 0], [0.08, 1], [0.92, 1], [1, 0]], // starts at once: the way in is 2 m longer than from the door step
+      pts: [P(W.doorOutside.x, W.doorOutside.z, EYE_WALK, DOOR_LOOK), P(-2.55, -4.3), P(GATE.x, -3.5), P(GATE.x, GATE.z, undefined, FRIEND_LOOK), ...roomPts().map((p, i) => (i === 0 ? { ...p, look: FRIEND_LOOK } : p))],
+      t0: 1.2, t1: 6.7, prof: [[0, 0], [0.1, 1], [0.9, 1], [1, 0]], // waits aside while walker 1 goes in (door open from clip t 1.0), then walks at 1.3 m/s at most
     }],
   }),
   coffee: () => ({

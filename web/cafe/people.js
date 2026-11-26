@@ -2,6 +2,7 @@
 // Everything is a pure function of the audio time t (no Math.random, no accumulated state),
 // so scrubbing to any t gives the same picture.
 import { azToXZ, activeAt } from './geo.js';
+import { FRIEND_WAVE, waveAmount } from './acts.js';
 import { seats, makePath, walkerKeys, walkerSeat, backTable } from './layout.js';
 
 const HEAD_R = 0.17;
@@ -180,7 +181,22 @@ export function createCharacterFactory(THREE) {
       arms[1].add(lid);
     }
 
-    return { root, rig, torso, head, arms, legs, legsStand, legsSeat, setFace, seed, spec };
+    // optional cup the barista holds out on the coffee beat (hidden until a hand-over; see acts.js)
+    let handCup = null;
+    if (spec.handCup) {
+      handCup = new THREE.Group();
+      const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.039, 0.11, 10), lambert(0xf3ead6));
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.043, 0.04, 10), lambert(0x2f6b62));
+      band.position.y = -0.005;
+      const cl = new THREE.Mesh(new THREE.CylinderGeometry(0.053, 0.053, 0.02, 10), lambert(0x7a4426));
+      cl.position.y = 0.065;
+      handCup.add(cb, band, cl);
+      handCup.position.set(0, -0.27, 0);
+      handCup.visible = false;
+      arms[1].add(handCup);
+    }
+
+    return { root, rig, torso, head, arms, legs, legsStand, legsSeat, setFace, seed, spec, handCup };
   }
   return { makeCharacter, lambert };
 }
@@ -233,7 +249,7 @@ export function buildPeople(THREE, scene, clip) {
     { id: 'back', seat: 'back', skin: 0xc68642, shirt: 0xc9785a, hair: 0x2c1c10, hairStyle: 'short', seed: 4 },
     { id: 'walker1', skin: 0xf4d3b6, shirt: 0x3f9a8e, hair: 0xc8793a, hairStyle: 'bun', seed: 5 },
     { id: 'walker2', skin: 0x6b4129, shirt: 0xe0903a, hair: 0x201812, hairStyle: 'cap', capColor: 0x8a5a3b, cup: true, seed: 6 },
-    { id: 'barista', skin: 0xe8b894, shirt: 0xefe2c0, hair: 0x5a2f1a, hairStyle: 'short', apron: 0x2f6b62, seed: 7 },
+    { id: 'barista', skin: 0xe8b894, shirt: 0xefe2c0, hair: 0x5a2f1a, hairStyle: 'short', apron: 0x2f6b62, handCup: true, seed: 7 },
   ];
   for (const d of defs) {
     const c = makeCharacter(d);
@@ -346,7 +362,10 @@ export function buildPeople(THREE, scene, clip) {
 
   // ---------- per-frame pose, a pure function of t ----------
   const tmpV = new THREE.Vector3();
-  function update(t, camera = null) {
+  // acts (optional, from cafe.js on the story walk): { friendWave: { s, hold, turn, target: {x, z} } | null, barista: { turn, reach, cup } | null }.
+  // Both are pure functions of a beat's local time (acts.js); without them, or outside their window, nothing changes.
+  const BARISTA_FACE = Math.atan2(3.25 - cast.barista.pos.x, 3.0 - cast.barista.pos.z); // toward the visitor at the counter
+  function update(t, camera = null, acts = null) {
     const act = activeAt(clip.sources, t);
     const state = {};
     for (const s of act) {
@@ -468,11 +487,35 @@ export function buildPeople(THREE, scene, clip) {
       if (d.id === 'walker1' && sit > 0.01) {
         armL = lerpAngle(armL, seatedArm, sit); armR = lerpAngle(armR, seatedArm, sit);
       }
+      let armLz = 0.12;
+      const fw = d.id === 'friend' && acts && acts.friendWave;
+      if (fw) { // the friend raises an arm and waves at the visitor
+        const amt = fw.s < 0 || fw.s > FRIEND_WAVE.len ? 0 : waveAmount(fw.s, FRIEND_WAVE.len, fw.hold);
+        if (fw.turn > 0 && fw.target) { // turns (body about 65%, head the rest) toward the visitor coming in
+          const want = Math.atan2(fw.target.x - x, fw.target.z - z);
+          const delta = lerpAngle(0, want - yaw, 1);
+          c.root.rotation.y = yaw + 0.65 * delta * fw.turn;
+          yawSway += 0.35 * delta * fw.turn;
+        }
+        armL += (-2.75 - armL) * amt;
+        armLz += amt * (0.75 + (fw.hold ? 0 : 0.3 * Math.sin(2 * Math.PI * 2.6 * fw.s)));
+        eyes = 'l'; mouth = 'c';
+      }
+      const bh = c.kind === 'barista' && acts && acts.barista;
+      if (bh) { // turns to the visitor at the counter, reaches out with a cup
+        c.root.rotation.y = lerpAngle(yaw, BARISTA_FACE, bh.turn);
+        armR += (-1.5 - armR) * bh.reach;
+        mouth = 'o';
+      }
       c.head.position.y = headY;
       c.head.rotation.set(tilt, yawSway, roll);
       c.setFace(eyes, mouth);
-      c.arms[0].rotation.set(armL, 0, 0.12);
+      c.arms[0].rotation.set(armL, 0, armLz);
       c.arms[1].rotation.set(armR, 0, -0.12);
+      if (c.handCup) {
+        c.handCup.visible = !!(bh && bh.cup);
+        c.handCup.rotation.x = -armR; // upright whatever the arm does
+      }
 
       // sound indicator
       const ind = c.ind;

@@ -71,7 +71,7 @@ built unattended by a fresh session.** Review page (history of the questions): `
   click / wheel / keys / swipe, no page scroll, reduced motion, phone. *Done when:* stills of all beats, desktop
   and 390 px.
 - [ ] **Checkpoint A (milestone, not a stop).** Media-review page with the stills of every beat; ping Johnny.
-- [ ] **story-walk-C7 Wave + coffee.** Friend waves, first-person hand waves back, sit; later stand, counter,
+- [x] **story-walk-C7 Wave + coffee.** Friend waves, first-person hand waves back, sit; later stand, counter,
   barista hands over a cup, back. *Done when:* screenshots of the wave and at the counter; path check passes.
 - [ ] **story-walk-C8 Ending.** Walk off along the other street, end card (result line, links), "Walk in again".
   *Done when:* screenshots; restart lands on the walk-in beat.

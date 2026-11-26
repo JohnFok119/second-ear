@@ -25,8 +25,8 @@ One table in `web/cafe/story.js`, pure data plus pure functions (node-checkable,
 |---|---|---|---|---|---|---|
 | 0 | `street` | 10 s, starts on load | down the street to the café door | two | street clip (a car passing, footsteps, the city) once the visitor has clicked; silent before that; no sound marks | "I'm deaf in my left ear. Come with me." |
 | 1 | `wait` | waits for "Continue" (skipped if already clicked) | standing at the door; a first-person hand scrolls a phone on a loop | two | street clip keeps looping (if clicked) | "Continue" button; "Headphones help." |
-| 2 | `enter` | 5 s | door to the seat; the friend waves, the visitor's hand waves back, sit | two | café clip from t = 0; sound marks begin | "A café is a lot of sound at once." |
-| 3 | `sit-two` | 25 s (to t = 30) | seat, free look | two | t 5 to 30 | "With two ears you know where each sound is." |
+| 2 | `enter` | 7 s | door to the seat; the friend waves, the visitor's hand waves back, sit | two | café clip from t = 0; sound marks begin | "A café is a lot of sound at once." |
+| 3 | `sit-two` | 23 s (to t = 30) | seat, free look | two | t 7 to 30 | "With two ears you know where each sound is." |
 | 4 | `switch` | 3 s | seat | two to mine | t 0 to 3 | "Now my ear." |
 | 5 | `sit-mine` | 15 s (to t = 18) | seat, free look | mine | t 3 to 18 | "I hear a voice. I can't make out the words." (from the clarity data) |
 | 6 | `coffee` | 12 s | seat, counter, seat | mine | t 18 to 30 | "Someone calls my order. I don't know from where." |

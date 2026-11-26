@@ -7,8 +7,8 @@ export const CLIP_LEN = 30;
 export const BEATS = [
   { id: 'street',    len: 10,   cam: 'walk',  ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false, line: "I'm deaf in my left ear. Come with me." },
   { id: 'wait',      len: null, cam: 'stand', ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false, line: 'Headphones help.' },
-  { id: 'enter',     len: 5,    cam: 'walk',  ear: 'two',    sound: 'cafe',      clipStart: 0,    marks: true,  stay: false, line: 'A café is a lot of sound at once.' },
-  { id: 'sit-two',   len: 25,   cam: 'seat',  ear: 'two',    sound: 'cafe',      clipStart: 5,    marks: true,  stay: true,  line: 'With two ears you know where each sound is.' },
+  { id: 'enter',     len: 7,    cam: 'walk',  ear: 'two',    sound: 'cafe',      clipStart: 0,    marks: true,  stay: false, line: 'A café is a lot of sound at once.' },
+  { id: 'sit-two',   len: 23,   cam: 'seat',  ear: 'two',    sound: 'cafe',      clipStart: 7,    marks: true,  stay: true,  line: 'With two ears you know where each sound is.' },
   { id: 'switch',    len: 3,    cam: 'seat',  ear: 'switch', sound: 'cafe',      clipStart: 0,    marks: true,  stay: false, line: 'Now my ear.' },
   { id: 'sit-mine',  len: 15,   cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 3,    marks: true,  stay: true,  line: "I hear a voice. I can't make out the words." },
   { id: 'coffee',    len: 12,   cam: 'walk',  ear: 'mine',   sound: 'cafe',      clipStart: 18,   marks: true,  stay: false, line: "Someone calls my order. I don't know from where." },
