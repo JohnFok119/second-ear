@@ -6,7 +6,7 @@
 // Reduced motion: no ripple animation, static dots (style.css). A clip without models: nothing is created.
 // Data: marks-data.js (pure). Look: .cafe-mark* in style.css.
 import { marksAt, markPosition, MARK_DEFAULT_DIST } from './marks-data.js';
-import { dirLabel } from './hearing-data.js';
+import { liveDir } from './hearing-data.js';
 import { EDGE_PAD } from './hearing.js';
 
 const CHIP_Y = 0.6;   // edge chips start at 60% of the stage height; the bubble edge chips sit near 33%
@@ -76,7 +76,7 @@ export function createMarks(THREE, root, camera, clip, sceneData) {
       const q = project(markPosition(g.az, g.el, d), w, h);
       if (!q.off) { dots.push({ q, g }); continue; }
       const left = q.behind ? q.lx <= 0 : q.x < w / 2;
-      const label = dirLabel(Math.atan2(q.lx, -q.lz) * 180 / Math.PI);
+      const label = liveDir(q.lx, q.lz, !q.behind && (q.x < 0 || q.x > w) ? (left ? 'l' : 'r') : null); // head-relative, from the live camera
       const key = `${left ? 'l' : 'r'}|${label}`;
       const c = chips.get(key);
       if (c) { c.n++; c.miss = c.miss && !g.hit; } else chips.set(key, { left, label, n: 1, miss: !g.hit });

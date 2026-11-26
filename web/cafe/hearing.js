@@ -6,7 +6,7 @@
 // when the words are lost (C14) lost words become wavy scribbles and the whole bubble darkens and blurs by how much is lost (.lossy).
 // Data comes from hearing-data.js; everything here is a pure function of (t, mode), so scrubbing works.
 // No clip.clarity / clip.words (an old clip): nothing is created and update() does nothing.
-import { bubbleView, hintLine, bandBars, barStyle, muffled, dirLabel } from './hearing-data.js';
+import { bubbleView, hintLine, bandBars, barStyle, muffled, liveDir } from './hearing-data.js';
 
 // Who owns which sound (same mapping as people.js).
 const OWNER = { talk_front: 'friend', talk_left: 'left', laugh_right: 'right', talk_behind: 'back', laugh_behind: 'walker1' };
@@ -46,6 +46,7 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
   for (const id of ids) {
     const bub = document.createElement('div');
     bub.className = 'cafe-bub';
+    bub.dataset.talker = id;
     bub.hidden = true;
     const mk = (tag, cls) => { const e = document.createElement(tag); e.className = cls; bub.appendChild(e); return e; };
     const lbl = mk('span', 'cafe-bub-l');
@@ -87,9 +88,20 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
         if (i) hintB.appendChild(document.createTextNode(' '));
         const sp = document.createElement('span'); sp.className = 'cafe-scrib'; sp.textContent = w; hintB.appendChild(sp);
       });
-      hintEl.querySelector('.cafe-bub-l').textContent = dirLabel(-90);
       hintEl.classList.toggle('idle', !line.speaking);
     }
+    // C17: the label and the pinned side follow where the left talker is from the live head, not a fixed "on your left"
+    camera.updateMatrixWorld();
+    people.byId[OWNER.talk_left].head.getWorldPosition(head);
+    lp.set(head.x, head.y + 0.42, head.z).applyMatrix4(camera.matrixWorldInverse);
+    const onLeft = lp.x <= 0;
+    const word = liveDir(lp.x, lp.z);
+    const lblEl = hintEl.querySelector('.cafe-bub-l');
+    if (lblEl.textContent !== word) lblEl.textContent = word;
+    hintEl.classList.toggle('edge-l', onLeft);
+    hintEl.classList.toggle('edge-r', !onLeft);
+    hintEl.style.left = onLeft ? `${EDGE_PAD}px` : 'auto';
+    hintEl.style.right = onLeft ? 'auto' : `${EDGE_PAD}px`;
     hintEl.classList.toggle('mine', mode === 'mine');
   }
 
@@ -163,7 +175,7 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
       tk.bub.classList.toggle('edge-l', isEdge && left);
       tk.bub.classList.toggle('edge-r', isEdge && !left);
       if (isEdge) {
-        tk.lbl.textContent = dirLabel(Math.atan2(lp.x, -lp.z) * 180 / Math.PI);
+        tk.lbl.textContent = liveDir(lp.x, lp.z, !behind && (px < 0 || px > w) ? (left ? 'l' : 'r') : null); // head-relative, from the live camera
         // never cover the centre third on a normal screen; on a phone up to 45% of the width
         const cap = w < 600 ? 0.45 * w : Math.max(90, w / 3 - EDGE_PAD - 4);
         tk.bub.style.maxWidth = `${cap.toFixed(0)}px`;

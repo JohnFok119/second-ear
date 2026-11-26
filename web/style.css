@@ -418,6 +418,7 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
   font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
 .story-btn[hidden] { display:none; }
 .story-btn[aria-pressed=true] { background:#ffb347; color:#1b1613; }
+.story-btn.story-sound-invite { background:#ffb347; color:#1b1613; min-width:150px; font-size:16px; }
 .story-btn:disabled { opacity:.55; cursor:default; border-color:#8a7d6b; }
 .story-ui :focus-visible { outline:3px solid #6ec6ff; outline-offset:2px; }
 /* end card: the one result line, two links, Walk in again (shown on the end beat after a short walk) */

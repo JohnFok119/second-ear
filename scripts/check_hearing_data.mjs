@@ -49,5 +49,33 @@ const hollow = H.barStyle(-60, 0.1), solid = H.barStyle(-35, 0.9), mid = H.barSt
 ok(hollow.fill === 0 && solid.fill === 1 && mid.fill > 0 && mid.fill < 1, 'barStyle fill: hollow / solid / blended');
 ok(solid.height > hollow.height && hollow.height <= 0.2, 'barStyle height: buried bars stay short');
 
+// C17: direction words follow the head. Camera space: +x right, -z ahead; head yaw + = turn left (firstperson.js).
+const scene = JSON.parse(readFileSync(path.join(root, 'web/scenes/coffee_shop_v5.json'), 'utf8'));
+const { azToXZ } = await import(pathToFileURL(path.join(root, 'web/cafe/geo.js')).href);
+const camSpace = (p, yawDeg) => { // a floor point seen from the seat with the head turned yawDeg
+  const a = (yawDeg * Math.PI) / 180, fwd = { x: -Math.sin(a), z: -Math.cos(a) }, right = { x: Math.cos(a), z: -Math.sin(a) };
+  return { lx: p.x * right.x + p.z * right.z, lz: -(p.x * fwd.x + p.z * fwd.z) };
+};
+const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
+let bad = [], n = 0;
+for (const s of scene.sources) {
+  for (const yaw of [0, 90, 180, 270]) {
+    const { lx, lz } = camSpace(azToXZ(s.az_deg, s.dist_m), yaw);
+    const want = H.dirLabel(-wrap(s.az_deg - yaw)); // source az minus head yaw, + left -> dirLabel wants - left
+    const got = H.liveDir(lx, lz);
+    n++;
+    if (got !== want) bad.push(`${s.id}@yaw${yaw}: ${got} != ${want}`);
+  }
+}
+ok(bad.length === 0, `liveDir = dirLabel(source az - head yaw) for ${n} source/yaw pairs${bad.length ? ' :: ' + bad.slice(0, 4).join('; ') : ''}`);
+const left = scene.sources.find((s) => s.id === 'talk_left');
+const wantLeft = { 0: 'on your left', 90: 'ahead', 180: 'on your right', 270: 'behind you' };
+ok([0, 90, 180, 270].every((y) => { const c = camSpace(azToXZ(left.az_deg, left.dist_m), y); return H.liveDir(c.lx, c.lz) === wantLeft[y]; }), 'left talker: on your left / ahead / on your right / behind you at yaw 0 / 90 / 180 / 270');
+ok(H.liveDir(0.3, -1, 'l') === 'on your left' && H.liveDir(0.3, -1, 'r') === 'on your right' && H.liveDir(0.3, -1) === 'ahead' && H.liveDir(0, 3, 'r') === 'behind you', 'liveDir offSide: an edge label never says ahead (it says its side) and only replaces ahead');
+const lbl = (l, y) => { const s = scene.sources.find((x) => x.label === l); const c = camSpace(azToXZ(s.az_deg, s.dist_m), y); return H.captionLabel(l, c.lx, c.lz); };
+ok(lbl('Talking, on my left', 0) === 'Talking, on your left' && lbl('Talking, on my left', 90) === 'Talking, ahead' && lbl('Talking, on my left', 180) === 'Talking, on your right' && lbl('Talking, on my left', 270) === 'Talking, behind you', 'captionLabel: seat-fixed "on my left" becomes the live direction');
+ok(H.captionLabel('Coffee grinder', 1, -1) === 'Coffee grinder' && H.captionLabel('Door opens', -1, 1) === 'Door opens', 'captionLabel: a label with no direction in it stays as written');
+ok(scene.sources.every((s) => !s.label.includes(', ') || /^[^,]+, [^,]+$/.test(s.label)), 'every source label is "Name" or "Name, where": one comma, a clean split');
+
 console.log(fails ? 'FAIL' : 'PASS');
 process.exit(fails ? 1 : 0);

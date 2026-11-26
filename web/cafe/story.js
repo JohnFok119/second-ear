@@ -7,7 +7,7 @@ export const CLIP_LEN = 74;
 
 export const BEATS = [
   { id: 'street',    len: 10,   cam: 'walk',  ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false, line: "I'm deaf in my left ear. Come with me." },
-  { id: 'wait',      len: null, cam: 'stand', ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false, line: 'Headphones help.' },
+  { id: 'wait',      len: 4,    cam: 'stand', ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false, line: 'Headphones help.' },
   { id: 'enter',     len: 7,    cam: 'walk',  ear: 'two',    sound: 'cafe',      clipStart: 0,    marks: true,  stay: false, line: 'A café is a lot of sound at once.' },
   { id: 'sit-two',   len: 23,   cam: 'seat',  ear: 'two',    sound: 'cafe',      clipStart: 7,    marks: true,  stay: true,  line: 'With two ears you know where each sound is.' },
   { id: 'switch',    len: 3,    cam: 'seat',  ear: 'switch', sound: 'cafe',      clipStart: 30,   marks: true,  stay: false, line: 'Now my ear.' },
@@ -26,7 +26,7 @@ export function beatIndex(id) {
   return i;
 }
 
-// Sum of all timed beats; the wait beat is not timed, so `clicked` does not change the sum.
+// Sum of all timed beats (the wait beat is a timed 4 s, so an untouched walk carries on by itself at the door; `clicked` does not change the sum).
 export function untouchedLength() {
   return BEATS.reduce((s, b) => s + (b.len ?? 0), 0);
 }
@@ -49,7 +49,7 @@ function after(i, clicked) {
   return j;
 }
 
-// Advance the story clock by dt seconds. Paused: nothing moves. A beat with len null holds forever.
+// Advance the story clock by dt seconds. Paused: nothing moves. A beat with len null (the end) holds forever.
 // When stay is on and the beat allows it, a finished beat wraps local back to 0 (local %= len) instead of
 // ending, so clip seeks keyed to local stay sane while the clip loops. Stay on any other beat is ignored.
 export function tick(state, dt) {

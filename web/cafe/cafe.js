@@ -9,7 +9,8 @@ import { buildPeople } from './people.js';
 import { activeAt } from './geo.js';
 import { createAudio, createStreetAudio } from './audio.js';
 import { createHearing } from './hearing.js';
-import { wordsLost, NOTE_TEXT, LOOK_LEFT_TEXT } from './hearing-data.js';
+import { wordsLost, NOTE_TEXT, LOOK_LEFT_TEXT, liveDir, captionLabel } from './hearing-data.js';
+import { markPosition } from './marks-data.js';
 import { createFirstPerson } from './firstperson.js';
 import { BEATS, initialState, tick as storyTick, act as storyAct, clipTimeAt, beatIndex, earAt } from './story.js';
 import { soundAt, FADE_MS } from './storysound.js';
@@ -239,7 +240,7 @@ export async function mountCafe(root, opts = {}) {
       const overview = createOverview(THREE, camera, renderer.domElement, clip, sceneData);
       scene.add(overview.group);
       gl3 = { THREE, renderer, scene, camera, world, outdoor, people, hearing, pass, firstPerson, overview, setRoofHidden, storycam, marks, meter };
-      if (storyOn) { scene.add(camera); gl3.hand = createPhoneHand(THREE, camera); } // first-person hand and phone, shown on the wait beat (hand.js)
+      if (storyOn) { scene.add(camera); gl3.hand = createPhoneHand(THREE, camera); if (still && q.get('handclock')) gl3.hand.setClock(parseFloat(q.get('handclock')) || 0); } // first-person hand and phone, shown on the wait beat (hand.js)
       renderer.domElement.setAttribute('aria-hidden', 'true');
       if (camMode === 'free' && startMode !== 'overview') {
         const nums = (k, d) => (q.get(k) ? q.get(k).split(',').map(Number) : d);
@@ -318,6 +319,7 @@ export async function mountCafe(root, opts = {}) {
         }
         if (marks) marks.update(t, earNow, mode !== 'overview' && BEATS[story.i].marks && earAt(story) !== 'none'); // story sound marks
         updateLook();
+        syncCaption(); // the direction words follow the head, so the caption is re-checked every frame (cheap: it only writes when the text changes)
         pass.render(scene, camera);
       } catch (e) {
         console.error(e);
@@ -386,11 +388,24 @@ export async function mountCafe(root, opts = {}) {
       const next = !!off && !lookSeen;
       if (next !== lookHint) { lookHint = next; lastCaptionKey = null; syncCaption(); }
     }
+    // C17: the direction word in a source label ("Talking, on my left" is written for a head facing straight ahead) follows
+    // the live head: camera space of the source's room position. Not in the overview or a fixed camera, nor without 3D: labels as written.
+    const liveCamera = () => (gl3 && !fellBack && mode === 'seat' && !fixedCam ? gl3.camera : null);
+    function camSpaceOf(cam, s) {
+      const p = markPosition(s.az_deg, s.el_deg || 0, s.dist_m);
+      const l = cam.worldToLocal(cam.position.clone().set(p.x, p.y, p.z));
+      return { lx: l.x, lz: l.z };
+    }
     const syncCaption = () => {
+      const cam = liveCamera();
+      if (cam) cam.updateMatrixWorld();
       // a voice whose words are lost for My ear gets a note after its label (clarity from the clip)
       const labels = [...new Set(activeAt(sceneData.sources, t).map((s) => {
-        let l = s.kind === 'voice' && wordsLost(clip, s.id, earNow, t) ? s.label + NOTE_TEXT : s.label;
-        if (s.id === 'talk_left' && lookHint) l += LOOK_LEFT_TEXT;
+        const c = cam ? camSpaceOf(cam, s) : null;
+        const base = c ? captionLabel(s.label, c.lx, c.lz) : s.label;
+        let l = s.kind === 'voice' && wordsLost(clip, s.id, earNow, t) ? base + NOTE_TEXT : base;
+        // "(look left)" only while that talker really is on the head's left; any other side is already in the phrase
+        if (s.id === 'talk_left' && lookHint && (!c || liveDir(c.lx, c.lz) === 'on your left')) l += LOOK_LEFT_TEXT;
         return l;
       }))];
       const key = labels.join('|');

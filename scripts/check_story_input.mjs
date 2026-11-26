@@ -115,11 +115,12 @@ async function run() {
   report(BEAT_IDS[c.i] === 'enter', `click on empty stage from street lands on enter (got ${BEAT_IDS[c.i]})`);
 
   // 3. wait beat: Continue
-  await act({ type: 'jump', id: 'wait' });
+  await parkAt('wait'); // frozen: the wait beat now ends by itself after 4 s (see 8b)
   const cr = await waitRect('.story-continue');
   report(!!cr && cr.w > 0, 'on wait: Continue button visible');
   if (cr) await clickSel('.story-continue');
   report((await waitBeat('enter')) === 'enter', `Continue leads to enter (got ${await beat()})`);
+  await unpark();
 
   // 3b. dot click jumps
   await parkAt('street'); await unpark(); // dots exist; jump by clicking the dot for sit-two (4th dot, wait has none)
@@ -266,6 +267,79 @@ async function run() {
     report(info.hit.length === 0, `phone ${id}: story line does not overlap edge chips${info.hit.length ? ' :: ' + info.hit.join('; ') : ''}`);
   }
 
+  // 8b. the walk carries on by itself: untouched and unclicked, the story passes wait and reaches enter, then sit-two
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await cdp.send('Page.navigate', { url: URL });
+  await sleep(500);
+  await waitFor(() => ev(`!!(window.__cafe && window.__cafe.story && document.querySelector('.story-ui') && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300);
+  const seen = [];
+  let inviteOnWait = null, sawContinue = false, clickedEarly = false;
+  const tStart = Date.now();
+  while (Date.now() - tStart < 40000) {
+    const s = await st();
+    const id = BEAT_IDS[s.i];
+    if (seen[seen.length - 1] !== id) seen.push(id);
+    if (s.clicked) clickedEarly = true;
+    if (id === 'wait' && inviteOnWait === null) {
+      inviteOnWait = await ev(`(() => { const b = document.querySelector('.story-sound'); const r = b.getBoundingClientRect(); return { text: b.textContent, shown: r.width > 0 && !b.hidden, filled: getComputedStyle(b).backgroundColor }; })()`);
+      sawContinue = !!(await rectOf('.story-continue'));
+    }
+    if (id === 'sit-two') break;
+    await sleep(100);
+  }
+  report(seen.join() === 'street,wait,enter,sit-two', `untouched and unclicked: street, wait, enter, sit-two by itself, no click (saw ${seen.join(',')})`);
+  report(!clickedEarly, 'the walk went on without setting clicked (no click, no sound)');
+  report(!!inviteOnWait && inviteOnWait.shown && inviteOnWait.text === 'Turn sound on' && /255, 179, 71/.test(inviteOnWait.filled), `unclicked on wait: the Sound button reads "Turn sound on" in the filled accent style (${JSON.stringify(inviteOnWait)})`);
+  report(sawContinue, 'unclicked on wait: Continue is still there');
+  const inviteLater = await ev(`document.querySelector('.story-sound').textContent`);
+  report(inviteLater === 'Turn sound on', `still unclicked on sit-two: the control still invites (${inviteLater})`);
+  await clickSel('.story-sound');
+  await waitFor(async () => (await st()).clicked, 4000, 40);
+  await sleep(600);
+  const afterInvite = await ev(`(() => { const b = document.querySelector('.story-sound'); return { text: b.textContent, invite: b.classList.contains('story-sound-invite') }; })()`);
+  report((await st()).clicked && !afterInvite.invite && /^Sound: (on|off)$/.test(afterInvite.text), `after the click the control is the plain Sound chip (${afterInvite.text})`);
+
+  // 8c. direction words follow the head: left talker (az +90) speaking at sit-two u 0.3 (clip 13.9 s), head yaw 0 / 90 / 180 / 270
+  const WANT = { 0: 'on your left', 90: 'ahead', 180: 'on your right', 270: 'behind you' }; // source az 90 minus head yaw
+  const WANT_LAUGH = { 0: 'behind you', 90: 'on your left', 180: 'ahead', 270: 'behind you' }; // laugh_behind az 159.6
+  for (const yaw of [0, 90, 180, 270]) {
+    await cdp.send('Page.navigate', { url: URL + `&beat=sit-two&u=0.3&still=1&yaw=${yaw}` });
+    await sleep(500);
+    await waitFor(() => ev(`!!(window.__cafe && window.__cafe.camera && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300);
+    await sleep(500);
+    const r = await ev(`(async () => {
+      const md = await import('./cafe/marks-data.js'), hd = await import('./cafe/hearing-data.js');
+      const clip = await (await fetch('clips/cafe_v5.json')).json(), scene = await (await fetch('scenes/coffee_shop_v5.json')).json();
+      const cam = window.__cafe.camera; cam.updateMatrixWorld();
+      const stage = document.querySelector('.cafe-stage'), w = stage.clientWidth, h = stage.clientHeight;
+      const t = window.__cafe.getT(), V = cam.position.constructor;
+      const d = md.marksAt(clip, scene, t, 'two'), dist = new Map(d.truth.map((s) => [s.id, s.dist]));
+      const exp = new Map();
+      for (const g of d.guesses) { // marks.js rule: a guess that is off-screen or behind becomes an edge chip, labelled from the live camera
+        const p = md.markPosition(g.az, g.el, g.id !== null && dist.has(g.id) ? dist.get(g.id) : md.MARK_DEFAULT_DIST);
+        const l = cam.worldToLocal(new V(p.x, p.y, p.z)), n = new V(p.x, p.y, p.z).project(cam);
+        const x = (n.x * 0.5 + 0.5) * w, y = (-n.y * 0.5 + 0.5) * h, behind = l.z >= 0;
+        if (!(behind || x < 0 || x > w || y < 0 || y > h)) continue;
+        const left = behind ? l.x <= 0 : x < w / 2;
+        let word = hd.dirLabel(Math.atan2(l.x, -l.z) * 180 / Math.PI);
+        if (word === 'ahead' && !behind && (x < 0 || x > w)) word = left ? 'on your left' : 'on your right';
+        const k = (left ? 'l|' : 'r|') + word; exp.set(k, (exp.get(k) || 0) + 1);
+      }
+      const expChips = [...exp.entries()].map(([k, n]) => k.split('|')[1] + (n > 1 ? ' ×' + n : '')).sort();
+      const vis = (e) => e && !e.hidden && e.offsetParent !== null;
+      const bub = document.querySelector('.cafe-bub[data-talker="talk_left"]');
+      return { bubVisible: vis(bub), bubEdge: bub.classList.contains('edge'), bubLabel: bub.querySelector('.cafe-bub-l').textContent,
+        chips: [...document.querySelectorAll('.cafe-mark-chip')].filter(vis).map((c) => c.textContent.trim()).sort(), expChips,
+        caption: document.querySelector('.cafe-caption').textContent };
+    })()`);
+    const want = WANT[yaw];
+    report(r.bubVisible && (want === 'ahead' ? !r.bubEdge : r.bubEdge && r.bubLabel === want), `yaw ${yaw}: left talker bubble ${want === 'ahead' ? 'is on screen (ahead)' : `is pinned and says "${want}"`} (seen: ${r.bubEdge ? r.bubLabel : 'on screen'})`);
+    report(JSON.stringify(r.chips) === JSON.stringify(r.expChips), `yaw ${yaw}: mark chips ${JSON.stringify(r.chips)} match the live directions ${JSON.stringify(r.expChips)}`);
+    report(r.caption.includes(`Talking, ${want}`) && r.caption.includes(`Laugh, ${WANT_LAUGH[yaw]}`) && !/on my |in front|, behind(?! you)/.test(r.caption), `yaw ${yaw}: caption "${r.caption}" says Talking, ${want} / Laugh, ${WANT_LAUGH[yaw]}`);
+  }
+  await cdp.send('Page.navigate', { url: URL });
+
   // 9. sound in a real browser: index.html live story, Continue at the wait beat, then 20 s of café sound
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
@@ -279,7 +353,7 @@ async function run() {
   await waitBeat('enter');
   await sleep(1500);
   const aud = () => ev(`(() => { const a = window.__cafe.audio, s = window.__cafe.story; return { has: !!a, playing: !!(a && a.playing()), time: a ? a.time() : null, i: s.i, local: s.local }; })()`);
-  const clipStarts = [null, null, 0, 7, 30, 33, 48, 60, 68, null]; // story.js BEATS clipStart per beat
+  const clipStarts = [null, null, 0, 7, 30, 33, 48, 60, 68, null]; // story.js BEATS clipStart per beat (wait: a timed 4 s beat with no café clip)
   const CLIP_LEN = 74;
   let prev = null, maxDrift = 0, played = true, samples = 0, advanced = false;
   for (let k = 0; k < 20; k++) {

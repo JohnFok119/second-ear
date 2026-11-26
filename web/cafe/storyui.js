@@ -71,7 +71,12 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   pauseB.addEventListener('click', () => act({ type: getState().paused ? 'resume' : 'pause' }));
   stayB.addEventListener('click', () => act({ type: 'stay' }));
   earB.addEventListener('click', () => { if (BEATS[getState().i].cam === 'seat') setEar(getEar() === 'mine' ? 'two' : 'mine'); });
-  if (toggleSound) soundB.addEventListener('click', () => toggleSound());
+  // Before any click the browser keeps the page silent, so the Sound button is the one clear invitation: "Turn sound on".
+  // Pressing it is the visitor's first click (story.clicked) and starts the sound; afterwards it is the plain Sound: on / off chip.
+  if (toggleSound) soundB.addEventListener('click', () => {
+    if (!getState().clicked) { act({ type: 'click' }); if (!isSoundOn()) toggleSound(); return; }
+    toggleSound();
+  });
   else soundB.hidden = true;
 
   // ---------- render (only touches the DOM when something changed) ----------
@@ -94,7 +99,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     const ear = getEar();
     const snd = isSoundOn ? isSoundOn() : false;
     const endShown = b.id === 'end' && (reducedMotion || state.local >= END_CARD_S);
-    const key = [state.i, state.paused, state.stay, ear, snd, endShown].join('|');
+    const key = [state.i, state.paused, state.stay, ear, snd, endShown, state.clicked].join('|');
     if (key === lastKey) return;
     lastKey = key;
 
@@ -123,8 +128,10 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     earB.textContent = ear === 'mine' ? 'My ear' : 'Two ears';
     earB.setAttribute('aria-pressed', String(ear === 'mine'));
     earB.disabled = !seated;
-    soundB.textContent = snd ? 'Sound: on' : 'Sound: off';
+    const invite = !state.clicked && !snd; // nothing has been clicked yet: invite the visitor to turn the sound on
+    soundB.textContent = invite ? 'Turn sound on' : snd ? 'Sound: on' : 'Sound: off';
     soundB.setAttribute('aria-pressed', String(snd));
+    soundB.classList.toggle('story-sound-invite', invite);
   }
 
   // ---------- inputs ----------

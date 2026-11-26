@@ -146,6 +146,32 @@ export function dirLabel(angleDeg) {
   return angleDeg < 0 ? 'on your left' : 'on your right';
 }
 
+// ---- C17: every direction word on screen follows where the head faces right now (live camera) ----
+/** Angle in degrees (negative = left, 0 = straight ahead, +-180 = behind) of a point at camera-space (lx, lz); camera space: +x right, -z ahead. */
+export function camAngle(lx, lz) {
+  return Math.atan2(lx, -lz) * 180 / Math.PI;
+}
+
+/**
+ * The direction word for a point at camera-space (lx, lz). offSide: 'l' | 'r' when the point is off-screen sideways, so a
+ * pinned edge label never says 'ahead' for something you cannot see (it says the side it is pinned to); null otherwise.
+ */
+export function liveDir(lx, lz, offSide = null) {
+  const w = dirLabel(camAngle(lx, lz));
+  if (w === 'ahead' && offSide) return offSide === 'l' ? 'on your left' : 'on your right';
+  return w;
+}
+
+/**
+ * A caption phrase for a scene source label. Labels read "Name, where" with a seat-fixed "where" written for a head facing
+ * straight ahead ("Talking, on my left"); the name before the first comma is kept and the live direction replaces the rest.
+ * A label with no comma (a door, the grinder) has no direction in it and stays as it is.
+ */
+export function captionLabel(label, lx, lz) {
+  const i = label.indexOf(', ');
+  return i < 0 ? label : `${label.slice(0, i)}, ${liveDir(lx, lz)}`;
+}
+
 /** One bar for the bubble strip: height 0..1 (level), fill 0..1 (0 = hollow outline, 1 = solid amber). */
 export function barStyle(level, aud) {
   const u = Math.min(1, Math.max(0, (level - BAR_DB_LO) / (BAR_DB_HI - BAR_DB_LO)));
