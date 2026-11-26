@@ -73,7 +73,7 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - [x] **Checkpoint A (milestone, not a stop).** Media-review page with the stills of every beat; ping Johnny. Page: `.lavish/story-walk/checkpoint-a/index.html` (Lavish session 7f4e6818a5aa54cd), pinged 2026-11-25.
 - [x] **story-walk-C7 Wave + coffee.** Friend waves, first-person hand waves back, sit; later stand, counter,
   barista hands over a cup, back. *Done when:* screenshots of the wave and at the counter; path check passes.
-- [ ] **story-walk-C8 Ending.** Walk off along the other street, end card (result line, links), "Walk in again".
+- [x] **story-walk-C8 Ending.** Walk off along the other street, end card (result line, links), "Walk in again".
   *Done when:* screenshots; restart lands on the walk-in beat.
 - [ ] **story-walk-C9 The page is the walk.** `index.html` is the stage only; old sections and the earlier viewer
   move to `web/details.html` (linked from the end card); tests, fallback and `web/README.md` updated.

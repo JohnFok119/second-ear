@@ -71,7 +71,7 @@ const ev = async (expr) => {
   if (r.exceptionDetails) throw new Error('evaluate failed: ' + expr + ' :: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
   return r.result.value;
 };
-const st = () => ev('(() => { const s = window.__cafe.story; return { i: s.i, id: window.__beats ? window.__beats[s.i] : s.i, local: s.local, clicked: s.clicked, paused: s.paused, stay: s.stay }; })()');
+const st = () => ev('(() => { const s = window.__cafe.story; return { i: s.i, id: window.__beats ? window.__beats[s.i] : s.i, local: s.local, clicked: s.clicked, paused: s.paused, stay: s.stay, side: s.side }; })()');
 const BEAT_IDS = ['street', 'wait', 'enter', 'sit-two', 'switch', 'sit-mine', 'coffee', 'sit-again', 'leave', 'end'];
 const beat = async () => BEAT_IDS[(await st()).i];
 const act = (a) => ev(`window.__cafe.storyAct(${JSON.stringify(a)})`);
@@ -214,6 +214,39 @@ async function run() {
   const p2 = await st();
   report(!p2.paused && p2.local > p1.local, `Play resumes (local ${p1.local.toFixed(2)} -> ${p2.local.toFixed(2)})`);
 
+  // 7b. end card: appears after the walk delay, links, Walk in again
+  await parkAt('end');
+  const card0 = await rectOf('.story-end');
+  report(!card0, 'end: card is hidden at the start of the beat (before the delay)');
+  await act({ type: 'resume' });
+  await sleep(2600);
+  await act({ type: 'pause' }); await sleep(900);
+  const card1 = await rectOf('.story-end');
+  report(!!card1 && card1.w > 0, `end: card appears after the delay (local ${(await st()).local.toFixed(2)})`);
+  const line = await ev(`document.querySelector('.story-end-line').textContent`);
+  report(/52%/.test(line) && /12%/.test(line), `end: result line carries the clip numbers (${line})`);
+  const links = await ev(`Array.from(document.querySelectorAll('.story-end-links a')).map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel])`);
+  report(links.length === 2 && links[0][1] === 'details.html' && links[1][1] === 'https://github.com/JohnFok119/second-ear' && links[1][2] === '_blank' && /noopener/.test(links[1][3]), `end: links have the right hrefs (${JSON.stringify(links)})`);
+  const storyLine = await ev(`getComputedStyle(document.querySelector('.story-line')).display === 'none' || !document.querySelector('.story-line').textContent`);
+  report(storyLine, 'end: the story line is hidden');
+  report(!!(await rectOf('.story-pause')) && (await ev(`document.querySelectorAll('.story-dot').length`)) > 0, 'end: dots and Pause stay');
+  // a click on a link must not advance or restart (cancel the navigation so the page stays)
+  await ev(`document.querySelectorAll('.story-end-links a').forEach((a) => a.addEventListener('click', (e) => e.preventDefault())); true`);
+  const before = await st();
+  await clickSel('.story-end-links a'); await sleep(300);
+  const afterLink = await st();
+  report(BEAT_IDS[afterLink.i] === 'end' && afterLink.side === before.side, `end: a click on a link does not advance or restart (beat=${BEAT_IDS[afterLink.i]} side=${afterLink.side})`);
+  // Walk in again
+  await act({ type: 'resume' });
+  await clickSel('.story-again'); await sleep(300);
+  const r0 = await st();
+  report(BEAT_IDS[r0.i] === 'street' && r0.side === 'exit' && r0.clicked === true, `Walk in again -> street, side exit, clicked (beat=${BEAT_IDS[r0.i]} side=${r0.side} clicked=${r0.clicked})`);
+  report(!(await rectOf('.story-end')), 'Walk in again: the end card is gone');
+  await ev(`window.__cafe.story.local = 9.9; true`);
+  await sleep(700);
+  report((await beat()) === 'enter', `after the street beat the wait is skipped and the walk goes to enter (got ${await beat()})`);
+  await act({ type: 'pause' });
+
   // 8. phone
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
@@ -233,16 +266,17 @@ async function run() {
 
   for (const id of BEAT_IDS) {
     await parkAt(id);
-    await sleep(700); // the story line fades in after 280 ms
+    if (id === 'end') await ev(`window.__cafe.story.local = 2; true`); // past the card delay
+    await sleep(900); // the story line fades in after 280 ms, the end card after 600 ms
     const info = await ev(`(() => {
       const W = innerWidth, H = innerHeight, bad = [], small = [];
       const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
-      for (const e of document.querySelectorAll('.story-line, .story-wait, .story-wait-note, .story-continue, .story-dots, .story-dot, .story-btn, .story-ctrls, .story-bar')) {
+      for (const e of document.querySelectorAll('.story-line, .story-end, .story-end-line, .story-end-links, .story-end-links a, .story-again, .story-wait, .story-wait-note, .story-continue, .story-dots, .story-dot, .story-btn, .story-ctrls, .story-bar')) {
         if (!vis(e)) continue;
         const r = e.getBoundingClientRect();
         if (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5) bad.push(e.className + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
       }
-      for (const e of document.querySelectorAll('.story-line, .story-wait-note, .story-continue, .story-btn')) {
+      for (const e of document.querySelectorAll('.story-line, .story-end-line, .story-end-links a, .story-again, .story-wait-note, .story-continue, .story-btn')) {
         if (vis(e) && parseFloat(getComputedStyle(e).fontSize) < 14) small.push(e.className + ' ' + getComputedStyle(e).fontSize);
       }
       const line = document.querySelector('.story-line'), wait = document.querySelector('.story-wait');

@@ -8,6 +8,11 @@ const WHEEL_MS = 600;   // one wheel step per 600 ms
 const SWIPE_PX = 40;    // a touch swipe must travel at least this far, clearly vertical
 const TAP_PX = 10;      // a press that moves less than this is a tap
 const FADE_MS = 280;
+const END_CARD_S = 1.5;  // the end card fades in after this many seconds of walking away (shown at once under reduced motion)
+// The one result line: numbers from web/clips/cafe_v4.json (recall20: two-ear 0.518, one-ear 0.117), as in ARCHITECTURE.md "Sound marks".
+const RESULT_LINE = 'In this café, the two-ear model found 52% of the sounds. With one ear, 12%.';
+const REPO_URL = 'https://github.com/JohnFok119/second-ear';
+const WRITEUP_URL = 'details.html';
 
 // What each dot does, for screen readers (the beat's purpose, taken from the beat table's own names).
 const PURPOSE = {
@@ -29,6 +34,11 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
       <button type="button" class="story-continue">Continue</button>
       <p class="story-wait-note"></p>
     </div>
+    <div class="story-end" hidden>
+      <p class="story-end-line">${RESULT_LINE}</p>
+      <p class="story-end-links"><a href="${WRITEUP_URL}">The write-up</a><a href="${REPO_URL}" target="_blank" rel="noopener">The code</a></p>
+      <button type="button" class="story-again">Walk in again</button>
+    </div>
     <div class="story-bar">
       <div class="story-dots" role="group" aria-label="Story beats"></div>
       <div class="story-ctrls">
@@ -41,6 +51,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   stage.appendChild(ui);
   const $ = (s) => ui.querySelector(s);
   const line = $('.story-line'), wait = $('.story-wait'), cont = $('.story-continue'), waitNote = $('.story-wait-note');
+  const endCard = $('.story-end'), againB = $('.story-again');
   const dotsBox = $('.story-dots'), pauseB = $('.story-pause'), stayB = $('.story-stay'), earB = $('.story-ear'), soundB = $('.story-sound');
 
   const dots = [];
@@ -55,6 +66,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     dots.push({ el: d, i });
   });
 
+  againB.addEventListener('click', () => act({ type: 'restart' }));
   cont.addEventListener('click', () => act({ type: 'continue' }));
   pauseB.addEventListener('click', () => act({ type: getState().paused ? 'resume' : 'pause' }));
   stayB.addEventListener('click', () => act({ type: 'stay' }));
@@ -81,12 +93,16 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     const seated = b.cam === 'seat';
     const ear = getEar();
     const snd = isSoundOn ? isSoundOn() : false;
-    const key = [state.i, state.paused, state.stay, ear, snd].join('|');
+    const endShown = b.id === 'end' && (reducedMotion || state.local >= END_CARD_S);
+    const key = [state.i, state.paused, state.stay, ear, snd, endShown].join('|');
     if (key === lastKey) return;
     lastKey = key;
 
     setLine(isWait ? null : b.line);
     wait.hidden = !isWait;
+    if (endShown && endCard.hidden) { endCard.hidden = false; void endCard.offsetWidth; }
+    endCard.classList.toggle('on', endShown);
+    if (!endShown) endCard.hidden = true;
     if (isWait) waitNote.textContent = b.line || 'Headphones help.';
     root.classList.toggle('story-wait-on', isWait);
     root.classList.toggle('story-look', state.i === FIRST_SEATED);

@@ -476,7 +476,7 @@ export async function mountCafe(root, opts = {}) {
         else if (a.type === 'resume') { story = storyAct(story, a); resumeAll(); }
         else {
           story = storyAct(story, a);
-          if ((a.type === 'continue' || a.type === 'jump') && audio && !soundTouched && !story.paused) startSound(); // a button press is the gesture
+          if ((a.type === 'continue' || a.type === 'jump' || a.type === 'restart') && audio && !soundTouched && !story.paused) startSound(); // a button press is the gesture
         }
         storyUi.update(story);
       };
