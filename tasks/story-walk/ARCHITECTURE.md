@@ -25,7 +25,7 @@ One table in `web/cafe/story.js`, pure data plus pure functions (node-checkable,
 | # | id | Default length | Camera | Ear | Sound | Story line (draft, Johnny edits) |
 |---|---|---|---|---|---|---|
 | 0 | `street` | 10 s, starts on load | down the street to the café door | two | street clip (a car passing, footsteps, the city) once the visitor has clicked; silent before that; no sound marks | "I'm deaf in my left ear. Come with me." |
-| 1 | `wait` | waits for "Continue" (skipped if already clicked) | standing at the door; a first-person hand scrolls a phone on a loop | two | street clip keeps looping (if clicked) | "Continue" button; "Headphones help." |
+| 1 | `wait` | 4 s, then moves on by itself (Johnny 2026-11-26); "Continue" jumps at once | standing at the door; a first-person right hand scrolls a phone on a loop | two | street clip keeps looping (if clicked) | "Turn sound on" filled button until the first click; "Headphones help." |
 | 2 | `enter` | 7 s | door to the seat; the friend waves, the visitor's hand waves back, sit | two | café clip from t = 0; sound marks begin | "A café is a lot of sound at once." |
 | 3 | `sit-two` | 23 s (to t = 30) | seat, free look | two | t 7 to 30 | "With two ears you know where each sound is." |
 | 4 | `switch` | 3 s | seat | two to mine | t 30 to 33 | "Now my ear." |
@@ -35,7 +35,7 @@ One table in `web/cafe/story.js`, pure data plus pure functions (node-checkable,
 | 8 | `leave` | 6 s | seat to the door, then back along the street we came (Johnny 2026-11-25) | mine, fading out | t 68 to 74, fades | none |
 | 9 | `end` | waits | outside, walking away slowly | none | off | one result line, links, "Walk in again" |
 
-From the click at the door, the walk takes about 74 s untouched; with the walk-up, about 84 s (target 60 to 90 s). With `cafe_v5` the left talker says one
+Untouched, the whole walk takes 88 s: 10 s walk-up, 4 s at the door, 74 s of café clip (target 60 to 90 s). With `cafe_v5` the left talker says one
 sentence with two ears (t 12.3 to 18.7, beat 3) and a different sentence with my ear (t 36.2 to 42.5, beat 5); the
 friend in front keeps talking with fresh lines and is quiet while the left talker speaks.
 
@@ -45,7 +45,8 @@ debounced to one step per 600 ms. "Stay" holds a seated beat (3, 5, 7) for as lo
 the clip loops that beat's stretch. "Walk in again" restarts with the same walk-up along street A (Johnny, 2026-11-25:
 leave the way we came).
 
-Sound needs a user gesture, so the walk-up is silent until the visitor clicks anything; the page opens already walking (Johnny, 2026-11-25: no start screen), and at the door it waits with the phone until "Continue", which also starts the sound.
+Sound needs a user gesture, so the walk-up is silent until the visitor clicks anything; the page opens already walking (Johnny, 2026-11-25: no start screen), and at the door it stands with the phone for 4 s and then walks in by itself (Johnny, 2026-11-26: the walk carries on without a click). Until the first click the Sound button reads "Turn sound on"; a visitor who never clicks sees the whole walk silent. "Continue" skips the wait and starts the sound.
+Direction words in the caption chip and the switch hint are computed from the live camera, so they change when the visitor turns their head (Johnny, 2026-11-26).
 With `prefers-reduced-motion` nothing auto-plays and beats change by cut, not by glide.
 
 ## Outside (Johnny: "make the outside environment pretty")
