@@ -84,3 +84,6 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [ ] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).
+  *State 2026-11-25:* recording (`docs/research/story-walk/final/walk-*.mp4`), final stills, media-review page
+  (`.lavish/story-walk/final/index.html`, Lavish session 0fdfc9cac4abe3bd) and README done; pytest 301 green.
+  **Pull request parked** on BLOCKED.md Q1 (main unprotected): branch not pushed. Tick when the PR is open.
