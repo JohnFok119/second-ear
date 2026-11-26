@@ -48,7 +48,7 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - Checkpoint A does not stop the run (he approved the whole build while away). The page is built and pinged.
 
 ## Chunks
-- [ ] **story-walk-C1 Beat table.** `web/cafe/story.js` (pure) + `scripts/check_story.mjs` + pytest wrapper.
+- [x] **story-walk-C1 Beat table.** `web/cafe/story.js` (pure) + `scripts/check_story.mjs` + pytest wrapper.
   *Done when:* check passes; untouched length is 60 to 90 s; every jump lands on a beat start.
 - [ ] **story-walk-C2 Camera path.** `path.js` (pure) + `scripts/check_path.mjs`, `storycam.js`, wired on
   `cafe.html?story=1` with `?beat=&u=&still=1`. *Done when:* no path sample inside a wall, table or person;
