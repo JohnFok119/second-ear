@@ -11,7 +11,8 @@ built unattended by a fresh session.** Review page (history of the questions): `
   has not restated it for this run.)
 - downloads: CC0 3D model packs from kenney.nl, quaternius.com, poly.pizza only (licence checked per file,
   standing decision 2026-11-15); sound only from clips already in `data/fsd50k`; nothing else
-- cloud: not for this run; no Colab; no GPU (no model runs in this build: story-walk-C10 is not in the run)
+- cloud: not for this run; no Colab. GPU: headless Chrome rendering for captures (Johnny via the Admiral, 2026-11-25) and
+  inference of the two existing models on the new longer café clip (Johnny, 2026-11-25, story-walk-C13); no training; lease per PROTOCOL.md
 - stop when: story-walk-C1 to C9 and C12 ticked AND `uv run pytest -q` passes AND `docs/research/story-walk/`
   holds a desktop and a 390 px still of every beat
 - caps: 3 attempts per failing check, then park it in `BLOCKED.md` (this folder) and move on; lookout burn limit applies
@@ -39,6 +40,15 @@ built unattended by a fresh session.** Review page (history of the questions): `
 
 ## Captain, 2026-11-25 (aboard)
 - Mute every headless Chrome run (`--mute-audio`): he was hearing the café through his speakers while listening to music.
+
+- Feedback on the build (aboard, 2026-11-25): "looks pretty good right now". (1) The first-person hand clips through the phone and
+  the coffee cup. (2) At the switch to my ear he cannot tell what changes in what we hear; the visual indicator says too little.
+  (3) The person in front repeats their audio (the 30 s clip loops); wants something better. (4) Leaving snaps to the sidewalk
+  and street B is not built: **go back the way we came** (street A). This replaces "walk off along the other street".
+
+- Answers (aboard, 2026-11-25): (2) ear meters + before/after on the voice: words he cannot hear are scribbled/blurred,
+  and the sound boxes darken/blur with my ear. He asked whether it works dynamically while walking in the café and outside.
+  (3) a longer café clip (about 75 s) so nobody repeats; both models re-run on it.
 
 ## First Mate defaults for the questions Johnny left unanswered (he can overrule any of them)
 - Story lines: the drafts in `ARCHITECTURE.md` stand until he edits them.
@@ -81,6 +91,12 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - [x] **story-walk-C9 The page is the walk.** `index.html` is the stage only; old sections and the earlier viewer
   move to `web/details.html` (linked from the end card); tests, fallback and `web/README.md` updated.
   *Done when:* pytest green, no dead imports, `details.html` loads with no console errors.
+- [ ] **story-walk-C13 Longer café clip.** About 75 s, fresh LibriSpeech speech (on disk), nobody repeats; both models
+  re-run (inference only); words + clarity; story clip times run straight through (no seek). *Done when:* checks green,
+  stills of the left talker in both ear modes.
+- [ ] **story-walk-C14 Hear the switch.** Ear meters (left/right bars, left goes flat with a cross in my ear); words he cannot
+  hear scribbled/blurred; sound boxes darken/blur in my ear. *Done when:* stills two ears vs my ear at the left talker.
+- [ ] **story-walk-C15 Fixes 2026-11-25.** Hand no longer clips the phone or cup; leave goes back along street A, no snap.
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [ ] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).
