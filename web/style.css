@@ -302,6 +302,27 @@ section.cafe-hero { position:relative; height:100vh; height:100dvh; min-height:4
 .cafe-bub.swap { animation:cafe-bub-swap 150ms ease-out; }
 @keyframes cafe-bub-swap { from { opacity:.15; filter:blur(2px); } to { opacity:1; filter:none; } }
 @media (prefers-reduced-motion: reduce) { .cafe-bub.swap { animation:none; } }
+/* sound marks over the café canvas (marks.js): amber ripples for two ears, cooler grey for my ear, faint rings for the true places */
+.cafe-mark-layer { position:absolute; inset:0; overflow:hidden; pointer-events:none; --mk:#ffb347; --mk-d:#c9801c; }
+.cafe-mark-layer.mine { --mk:#a9b8c0; --mk-d:#6f7f88; }
+.cafe-mark-layer[hidden], .cafe-mark[hidden], .cafe-mark-truth[hidden], .cafe-mark-chip[hidden] { display:none; }
+.cafe-mark { position:absolute; width:0; height:0; --s:30px; }
+.cafe-mark-d { position:absolute; left:calc(var(--s) * -0.18); top:calc(var(--s) * -0.18); width:calc(var(--s) * 0.36); height:calc(var(--s) * 0.36);
+  border-radius:50%; background:var(--mk); border:2px solid #2a1d14; box-sizing:border-box; }
+.cafe-mark-r { position:absolute; left:calc(var(--s) * -0.5); top:calc(var(--s) * -0.5); width:var(--s); height:var(--s); box-sizing:border-box;
+  border-radius:50%; border:3px solid var(--mk); box-shadow:0 0 0 1px rgba(20,16,13,.5); opacity:.8; animation:cafe-mark-ripple 1.6s ease-out infinite; }
+.cafe-mark-r.r2 { animation-delay:.8s; }
+@keyframes cafe-mark-ripple { from { transform:scale(.4); opacity:.85; } to { transform:scale(1.9); opacity:0; } }
+.cafe-mark-truth { position:absolute; width:34px; height:34px; margin:-17px 0 0 -17px; box-sizing:border-box; border-radius:50%;
+  border:1px solid rgba(255,224,120,.55); }
+.cafe-mark-chip { position:absolute; display:flex; align-items:center; gap:6px; transform:translateY(-50%); padding:3px 8px;
+  background:rgba(20,16,13,.78); color:var(--mk); border:2px solid var(--mk-d); border-radius:2px;
+  font:700 12px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; }
+.cafe-mark-ar { display:block; width:0; height:0; border:6px solid transparent; }
+.cafe-mark-chip.edge-l .cafe-mark-ar { border-right-color:var(--mk); border-left-width:0; }
+.cafe-mark-chip.edge-r .cafe-mark-ar { border-left-color:var(--mk); border-right-width:0; order:2; }
+.cafe-mark-chip.edge-r .cafe-mark-l { order:1; }
+@media (prefers-reduced-motion: reduce) { .cafe-mark-r { animation:none; opacity:.55; transform:scale(1.1); } .cafe-mark-r.r2 { display:none; } }
 .cafe-legend p { margin:4px 0; }
 .cafe-live { font-weight:600; }
 .cafe-key { list-style:none; margin:6px 0 4px; padding:0; display:flex; flex-wrap:wrap; gap:6px 18px; }

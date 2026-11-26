@@ -61,10 +61,10 @@ built unattended by a fresh session.** Review page (history of the questions): `
   and street view, desktop and phone settings). *Done when:* screenshots of the walk-up (3 points along the
   street), the wait at the door and the end, desktop and 390 px; no console errors; frame time within 1.5x of
   today's overview.
-- [ ] **story-walk-C4 Sound.** "Continue" or any click starts the sound (browsers block it before a click, so the
+- [x] **story-walk-C4 Sound.** "Continue" or any click starts the sound (browsers block it before a click, so the
   walk-up is silent until then); street clip (two-ear render from clips on disk, credits), fades, story-driven
   ear switch, seek on jumps. *Done when:* tests pass; ear and gain at each beat checked in a node test.
-- [ ] **story-walk-C5 Sound marks (option B).** `marks.js` + data half + node check; marks from
+- [x] **story-walk-C5 Sound marks (option B).** `marks.js` + data half + node check; marks from
   `models.binaural.frames` / `models.right.frames`, steadied about 0.3 s; true places as faint rings; edge arrows
   off screen. *Done when:* screenshots, two ears and my ear, at the left talker.
 - [ ] **story-walk-C6 Story lines + controls.** One short line per beat, beat dots, Pause, Stay, Continue,

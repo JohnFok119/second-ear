@@ -10,7 +10,7 @@ import { bubbleText, bandBars, barStyle, muffled, dirLabel } from './hearing-dat
 // Who owns which sound (same mapping as people.js).
 const OWNER = { talk_front: 'friend', talk_left: 'left', laugh_right: 'right', talk_behind: 'back', laugh_behind: 'walker1' };
 
-const EDGE_PAD = 22; // px between the screen edge and a pinned bubble (room for the arrow)
+export const EDGE_PAD = 22; // px between the screen edge and a pinned bubble (room for the arrow)
 const EDGE_Y = 1 / 3; // pinned bubbles sit at about one third of the stage height
 const HAND_OVER = 0.12; // share of the stage width over which an on-screen bubble drifts to its edge pose
 const BAR_PX = 22; // height of the bar strip

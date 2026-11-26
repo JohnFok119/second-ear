@@ -6,11 +6,13 @@
 import { createPixelPass } from './pixel.js';
 import { buildPeople } from './people.js';
 import { activeAt } from './geo.js';
-import { createAudio } from './audio.js';
+import { createAudio, createStreetAudio } from './audio.js';
 import { createHearing } from './hearing.js';
 import { wordsLost, NOTE_TEXT, LOOK_LEFT_TEXT } from './hearing-data.js';
 import { createFirstPerson } from './firstperson.js';
-import { BEATS, initialState, tick as storyTick, act as storyAct, clipTimeAt, beatIndex } from './story.js';
+import { BEATS, initialState, tick as storyTick, act as storyAct, clipTimeAt, beatIndex, earAt } from './story.js';
+import { soundAt, FADE_MS } from './storysound.js';
+import { createMarks } from './marks.js';
 import { createStoryCam } from './storycam.js';
 import { BEAT_TIME } from './path.js';
 
@@ -200,6 +202,7 @@ export async function mountCafe(root, opts = {}) {
       const pass = createPixelPass(THREE, renderer, { height: 320 });
       const camera = new THREE.PerspectiveCamera(70, 1.6, 0.1, 400);
       const hearing = createHearing(THREE, root, scene, camera, clip, sceneData, people); // word bubbles + floor bars
+      const marks = storyOn ? createMarks(THREE, root, camera, clip, sceneData) : null; // story sound marks (marks.js)
       const firstPerson = createFirstPerson(camera, renderer.domElement);
       const storycam = storyOn ? createStoryCam(camera, firstPerson, world) : null;
       // parts that block the view from above: ceiling, beams, outside, back-wall upper cabinets
@@ -212,7 +215,7 @@ export async function mountCafe(root, opts = {}) {
       };
       const overview = createOverview(THREE, camera, renderer.domElement, clip, sceneData);
       scene.add(overview.group);
-      gl3 = { THREE, renderer, scene, camera, world, outdoor, people, hearing, pass, firstPerson, overview, setRoofHidden, storycam };
+      gl3 = { THREE, renderer, scene, camera, world, outdoor, people, hearing, pass, firstPerson, overview, setRoofHidden, storycam, marks };
       renderer.domElement.setAttribute('aria-hidden', 'true');
       if (camMode === 'free' && startMode !== 'overview') {
         const nums = (k, d) => (q.get(k) ? q.get(k).split(',').map(Number) : d);
@@ -242,6 +245,8 @@ export async function mountCafe(root, opts = {}) {
 
     // never touch audio in still (capture) mode
     const audio = still ? null : createAudio('clips/cafe_v4.mp3', { loop: true, loopLen: DUR });
+    // story sound: the street loop shares the café AudioContext and starts silent (storysound.js sets its level)
+    const streetAudio = storyOn && audio ? createStreetAudio('clips/street.mp3', { ctx: audio.context(), gain: 0 }) : null;
 
     function resize() {
       if (!gl3) return;
@@ -257,7 +262,7 @@ export async function mountCafe(root, opts = {}) {
     function draw() {
       if (!gl3) return;
       try {
-        const { world, outdoor, people, hearing, overview, firstPerson, pass, scene, camera, storycam } = gl3;
+        const { world, outdoor, people, hearing, overview, firstPerson, pass, scene, camera, storycam, marks } = gl3;
         world.update(t);
         if (storyOn) outdoor.update(tv); // the street keeps the visual clock
         else outdoor.update(t);
@@ -269,9 +274,13 @@ export async function mountCafe(root, opts = {}) {
           }
         }
         if (mode === 'overview') { overview.update(t); outdoor.updateView(camera); syncLive(); }
-        else if (storyOn && storycam) { storycam.update(story, storyDt); storyDt = 0; }
+        else if (storyOn && storycam) {
+          storycam.update(story, storyDt); storyDt = 0;
+          if (still && yawDeg && BEATS[story.i].cam === 'seat') firstPerson.setYaw(yawDeg); // ?yaw= also turns the seated story still
+        }
         else if (!fixedCam) firstPerson.update();
         hearing.update(t, earNow);
+        if (marks) marks.update(t, earNow, mode !== 'overview' && BEATS[story.i].marks && earAt(story) !== 'none'); // story sound marks
         updateLook();
         pass.render(scene, camera);
       } catch (e) {
@@ -376,9 +385,12 @@ export async function mountCafe(root, opts = {}) {
     async function startSound() {
       if (!audio) return;
       try { await audio.ready; } catch (e) { console.error(e); return; }
+      let streetOk = !!streetAudio;
+      if (streetAudio) { try { await streetAudio.ready; } catch (e) { streetOk = false; console.warn('cafe: street clip not available', e); } }
       tick();
       audio.seek(t);
       audio.play(); // resumes the AudioContext; this runs inside the tap that called us
+      if (streetOk) streetAudio.play(); // story: both clips start in the same gesture, levels come from storySync()
       soundOn = true; soundTouched = true; running = true;
       setLabels(); kick();
       window.dispatchEvent(new CustomEvent('secondear:play', { detail: 'cafe' }));
@@ -386,6 +398,7 @@ export async function mountCafe(root, opts = {}) {
     function silence() { // sound off, the scene keeps going on the silent clock
       tick();
       if (audio && audio.playing()) audio.pause();
+      if (streetAudio && streetAudio.playing()) streetAudio.pause();
       soundOn = false;
       restartVisual();
       setLabels();
@@ -393,6 +406,7 @@ export async function mountCafe(root, opts = {}) {
     function pauseAll() {
       tick();
       if (audio && audio.playing()) audio.pause();
+      if (streetAudio && streetAudio.playing()) streetAudio.pause();
       running = false;
       setLabels();
     }
@@ -412,9 +426,45 @@ export async function mountCafe(root, opts = {}) {
           : 'Two ears: both sides play normally. Headphones work best.';
       }
       if (audio) audio.setEar(mine ? 'mine' : 'two');
+      if (streetAudio) streetAudio.setEar(mine ? 'mine' : 'two');
     };
     setEar(earParam);
     const onEar = (m) => { setEar(m); syncCaption(); if (!still) draw(); };
+
+    // ---------- story sound (?story=1): levels, ear and clip seeks follow the beat (storysound.js) ----------
+    let lastStoryEar = null, seekHold = false;
+    const clipDrift = (want) => { const d = Math.abs(audio.time() - want) % DUR; return Math.min(d, DUR - d); };
+    function storySync() {
+      if (!storyOn) return;
+      const g = soundAt(story);
+      if (g.ear !== lastStoryEar) { // a story-driven change (beat change, the switch beat); a visitor flip in between is left alone
+        lastStoryEar = g.ear;
+        if (g.ear !== 'none' && g.ear !== earNow) { setEar(g.ear); syncCaption(); }
+      }
+      if (!audio) return;
+      if (streetAudio) streetAudio.fadeTo(g.street, 120);
+      const want = clipTimeAt(story);
+      // a café beat whose clip time the audio is not at (beat change, or Stay wrapping the beat but not the clip): seek behind a fade
+      if (audio.playing() && want !== null && !seekHold && clipDrift(want) > 0.25) {
+        seekHold = true;
+        audio.fadeTo(0, FADE_MS);
+        setTimeout(() => {
+          const c = clipTimeAt(story);
+          if (c !== null && audio.playing()) audio.seek(c);
+          seekHold = false;
+        }, FADE_MS);
+      }
+      if (!seekHold) audio.fadeTo(g.cafe, 120);
+    }
+    if (storyOn && audio) { // any click, tap or key on the stage is the gesture that starts both clips
+      const gesture = (e) => {
+        if (e.target && e.target.closest && e.target.closest('button, input, a, summary')) return; // those have their own handlers
+        if (!story.clicked) story = storyAct(story, { type: 'click' });
+        if (!soundTouched) startSound();
+      };
+      stage.addEventListener('pointerdown', gesture);
+      window.addEventListener('keydown', gesture);
+    }
 
     if (slider) {
       slider.addEventListener('input', () => {
@@ -442,6 +492,7 @@ export async function mountCafe(root, opts = {}) {
       gl3.renderer.domElement.addEventListener('keydown', hide);
     }
     if (storyOn) { tv = t; t = storyClip(); }
+    storySync(); // story: the beat's ear (a still of sit-mine hears as my ear)
     sync(); syncCaption(); setLabels();
     draw();
 
@@ -477,6 +528,7 @@ export async function mountCafe(root, opts = {}) {
       if (storyOn) {
         const dt = lastFrameAt === null ? 0 : Math.min(0.1, (now - lastFrameAt) / 1000);
         if (running) { story = storyTick(story, dt); storyDt += dt; }
+        storySync();
       }
       lastFrameAt = now;
       tick(); sync(); syncCaption();
