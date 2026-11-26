@@ -75,7 +75,7 @@ built unattended by a fresh session.** Review page (history of the questions): `
   barista hands over a cup, back. *Done when:* screenshots of the wave and at the counter; path check passes.
 - [x] **story-walk-C8 Ending.** Walk off along the other street, end card (result line, links), "Walk in again".
   *Done when:* screenshots; restart lands on the walk-in beat.
-- [ ] **story-walk-C9 The page is the walk.** `index.html` is the stage only; old sections and the earlier viewer
+- [x] **story-walk-C9 The page is the walk.** `index.html` is the stage only; old sections and the earlier viewer
   move to `web/details.html` (linked from the end card); tests, fallback and `web/README.md` updated.
   *Done when:* pytest green, no dead imports, `details.html` loads with no console errors.
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.

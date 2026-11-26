@@ -6,7 +6,7 @@ Run locally from the repo root:
 
     uv run python -m http.server -d web 8000
 
-then open http://localhost:8000 and use headphones. Do not open `index.html` as a `file://` URL
+then open http://localhost:8000 and use headphones. Do not open `index.html` or `details.html` as a `file://` URL
 (the browser blocks loading the JSON files).
 
 Data for the advanced (earlier) viewer:
@@ -22,38 +22,74 @@ URL parameters of the advanced viewer (for screenshots and tests), all optional:
 `?cam=orbit|chair&t=<seconds>&ears=both|left|right&play=0`. They set the state on load; the page
 never autoplays (audio needs a click), so `play=0` is the default behaviour.
 
-## Story page layout
+## Pages
 
-`index.html` is one scrolling page with three sections: `#problem` (text, human numbers, a
-"hear it with my ear" player and a drag-the-sound toy; code in `problem.js`), `#showcase` (the pixel
-café, now the full-screen hero at the very top) and `#how` (pipeline diagram, ML work cards, model card). Numbers that will change after
-retraining sit in `data-pending="c5"` elements with an "updated soon" tag. The "Hear it with my ear"
-player needs headphones and simply silences the left channel; it is a simulation, not a model of real
-hearing.
+| page | what it is |
+|---|---|
+| `index.html` | the story walk: one full-screen stage (`<section class="cafe-hero" id="showcase">` holding `<div id="cafe-root">`, 100vh then 100dvh, `html, body { overflow: hidden }` on this page only). It opens already walking, with no start screen. `cafe/site.js` mounts it with `mountCafe(root, { story: true })`. A `<noscript>` line links to the write-up. |
+| `details.html` | the write-up and the earlier viewer, moved here from the old `index.html` word for word: `header.hero`, `#problem` (human numbers, the "hear it with my ear" player and the drag-the-sound toy, `problem.js`), `#advanced-view` (the `<details id="advanced">` earlier viewer, `advanced.js` loads `main.js` and friends only when it is opened or with `?advanced=1`) and `#how` (pipeline diagram, ML work cards, model card). The first line is a link back to the walk ("Walk through the café"). The café is not mounted here. |
+| `cafe.html` | the standalone dev and capture page for the same mount (see below) |
+
+The walk's end card links to `details.html` as "The write-up" and to the GitHub repository as "The code".
+Numbers that will change after retraining sit in `data-pending="c5"` elements with an "updated soon" tag. The
+"Hear it with my ear" player needs headphones and simply silences the left channel; it is a simulation, not a
+model of real hearing. `advanced.js` also takes `?focus=1`, which hides everything but the advanced viewer
+section for headless screenshots.
+
+## The story walk
+
+`cafe/cafe.js` runs the walk when it is mounted with `{ story: true }` (or `?story=1` on `cafe.html`, for stills):
+the beat table in `story.js` (street, wait, enter, sit-two, switch, sit-mine, coffee, sit-again, leave, end) drives
+the camera, the café and street sound, the marks and the screen layer. The screen layer is the story line, beat
+dots, Pause, Stay, the ear chip and Sound; click, wheel, keys and swipe move between beats (tap or swipe on a phone;
+no sideways scroll at 390 px, 14 px minimum text). On the end beat a card shows the one result line (two-ear 52%,
+one-ear 12% on this clip, from `clips/cafe_v4.json`), the two links and "Walk in again".
+
+Story modules in `cafe/` (all plain ES modules):
+
+| file | job |
+|---|---|
+| `story.js` | the beat table and the pure state machine (clock, jump, Stay, click) |
+| `path.js` | the camera path: named waypoints and `poseAt(beatId, u)` in room metres |
+| `storycam.js` | puts the camera on the path for walking beats and hands seated beats to `firstperson.js` |
+| `storysound.js` | the per-beat sound table: café and street levels and which ear |
+| `marks-data.js` | the pure data of the sound marks: the model's guesses steadied over about 0.3 s, plus the true places |
+| `marks.js` | draws the marks over the café: ripples, edge arrow chips, faint true rings |
+| `storyui.js` | the screen layer and inputs; also the no-WebGL numbered steps (`createStorySteps`) |
+| `hand.js` | the first-person hand: phone, wave, cup |
+| `acts.js` | the timed hand acts: the friend's wave, the wave back, the cup hand-over |
+
+**No WebGL** (or `?nowebgl=1` on `index.html`, or a renderer error): the walk cannot run, so the page shows the
+still image (`assets/cafe/fallback.jpg`), the story lines as a numbered list of steps, the end card's result line
+and the two links, and the café controls underneath (Play, time, Listen as with the ear switch, Sound), which keep
+the audio working.
+
+Honesty notes (computed from the model's output, which exists for the seat only):
+- The café sound is computed for the seat only. On the walk in and during the coffee beat the same mix plays,
+  turned down, and it is approximate.
+- Marks while walking stay at their room positions (door to seat, coffee), which is an approximation.
+- The street has sound but no marks; the model was not run on the street clip.
 
 ## Showcase: the pixel café
 
-**Landing hero.** The café is the first thing on `index.html`: `<section class="cafe-hero" id="showcase">` is
-100vh/100dvh, and the title, caption, controls (Play, scrubber, View, Listen as, Sound) and a "scroll for how it
-works" cue are overlaid on it (dark palette, 14 px minimum, two rows under 1000 px). It starts silent and alive
-on load, driven by a visual clock (`performance.now`, looping 0..30 s); the first tap on Play or Sound starts the
-audio at the current time and from then `audio.time()` is the clock. The audio loops seamlessly (`loop: true` in
-`createAudio`), so scene, bubbles and captions loop with it. With `prefers-reduced-motion` nothing auto-runs:
-the still frame is shown with Play. The seat view turns a full 360 degrees (arrow keys too; pitch stays at 35
-degrees); edge bubbles say "behind you" for a talker at your back.
+**Landing stage.** The café (the walk) is all of `index.html`. The plain café, without the story, is what
+`mountCafe(root)` builds when no story option is given (this is `cafe.html` without `story=1`). Its title, caption,
+controls (Play, scrubber, View, Listen as, Sound) are overlaid on the scene (dark palette, 14 px minimum, two rows
+under 1000 px). It starts silent and alive on load, driven by a visual clock (`performance.now`, looping 0..30 s);
+the first tap on Play or Sound starts the audio at the current time and from then `audio.time()` is the clock. The
+audio loops seamlessly (`loop: true` in `createAudio`), so scene, bubbles and captions loop with it. With
+`prefers-reduced-motion` nothing auto-runs: the still frame is shown with Play. The seat view turns a full 360
+degrees (arrow keys too; pitch stays at 35 degrees); edge bubbles say "behind you" for a talker at your back.
 
-`#showcase` (the hero) holds one mount, `<div id="cafe-root">`. `cafe/site.js` calls `mountCafe(root)` from
-`cafe/cafe.js`, which builds all its own DOM inside that root (every id and class starts with `cafe-`;
-styles are in `style.css` under `.cafe-root`). The `<details id="advanced">` (in its own section further down) still loads the
-earlier full viewer (`main.js` and friends) through `advanced.js`, only when opened or with `?advanced=1`;
-`?focus=1` (also in `advanced.js`) hides the sections below the hero for headless screenshots.
+`cafe.js` builds all its own DOM inside the root (every id and class starts with `cafe-`; styles are in
+`style.css` under `.cafe-root`).
 
 Modules in `cafe/` (plain ES modules, three.js from the importmap, no build step):
 
 | file | job |
 |---|---|
 | `cafe.js` | `mountCafe(root, opts)`: DOM, data, renderer, loop, clock, controls, fallback, `window.__cafe` |
-| `site.js` | mounts the café on `index.html` |
+| `site.js` | mounts the walk on `index.html` (`{ story: true }`) |
 | `world.js` | room and Kenney furniture from `assets/cafe/`, lights, door |
 | `pixel.js` | low-res render target, nearest-neighbour upscale, Bayer dither + warm palette |
 | `people.js` | round-head people at every source, pure function of the audio time |
@@ -76,12 +112,20 @@ Behaviour:
 - `window.__cafe.fps()` is the average frame rate over the last 2 s of rendered frames; add `?fps=1` to the
   page URL to show it in the corner of the café.
 
-`cafe.html` is the standalone dev page for the same mount. Only there, URL parameters are honoured:
+`cafe.html` is the standalone dev page for the same mount. Only there, URL parameters are honoured (on `index.html` only `nowebgl=1` and `fps=1` are read):
 `still=1` (draw one frame, set the title to `ready errors=N`), `t=<seconds>`, `cam=seat|top`, `yaw=<deg>`,
-`ear=two|mine`, `mode=overview` and `nowebgl=1` (force the fallback).
+`ear=two|mine`, `mode=overview`, `nowebgl=1` (force the fallback) and `story=1&beat=<id>&u=<0..1>&side=arrive|exit` (one beat of the walk).
 
 Scripts (need headless Chrome and the dev server on port 8777; they start one if it is down):
-- `scripts/capture_pixel_cafe.py`: screenshot with an error check; `--page index` shoots the real site's
-  showcase, `--nowebgl` the fallback. Output goes to `docs/research/pixel-cafe/`.
+- `scripts/capture_pixel_cafe.py`: screenshot with an error check; `--page index` shoots the walk (`index.html`),
+  `--page details` the top of `details.html`, `--nowebgl` the fallback, `--story --beat <id>` one beat. Output goes to `docs/research/pixel-cafe/` unless `--out` says otherwise.
 - `scripts/record_pixel_cafe.py`: the 30 s walkthrough as `docs/research/pixel-cafe/recording.gif`.
 - `scripts/check_overview_markers.mjs`: node check of the overview marker maths (`node scripts/check_overview_markers.mjs`).
+
+Checks (node; the browser ones need Chrome, the rest only node):
+- `scripts/check_story.mjs`: the beat table and state machine against `clips/cafe_v4.json`.
+- `scripts/check_path.mjs`: the camera path against the café layout, the street props and the walkers.
+- `scripts/check_story_sound.mjs`: the per-beat sound table against the beat table.
+- `scripts/check_marks.mjs`: the sound-marks data against `clips/cafe_v4.json`.
+- `scripts/check_story_input.mjs`: the walk in real headless Chrome (click, wheel, keys, Stay, Pause, swipe, end card, 390 px, 14 px floor, no console errors).
+- `scripts/check_details_page.mjs`: `details.html` (and `?advanced=1`) in real headless Chrome with no console errors.

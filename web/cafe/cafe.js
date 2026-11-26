@@ -1,7 +1,8 @@
 // Pixel café entry: builds its own DOM inside `root`, then wires room + pixel pass + seat camera +
 // audio clock + controls. Every id/class it uses starts with `cafe-` so it can live on index.html.
 // Capture params (t, still, cam, yaw, ear, mode, nowebgl, story, beat, u, side) are read only when opts.capture is true (cafe.html).
-// ?story=1 runs the story walk (story.js beats, storycam.js camera on path.js); without it the page is the plain café.
+// mountCafe(root, { story: true }) (index.html) runs the story walk (story.js beats, storycam.js camera on path.js); ?story=1 does the same in capture mode;
+// without either the page is the plain café. In the walk, ?nowebgl=1 also forces the fallback (still image + numbered story lines + audio).
 // No WebGL (or a renderer error): a still image replaces the canvas; audio, slider, ear switch, caption keep working.
 import { createPixelPass } from './pixel.js';
 import { buildPeople } from './people.js';
@@ -16,7 +17,7 @@ import { createMarks } from './marks.js';
 import { createStoryCam } from './storycam.js';
 import { createPhoneHand } from './hand.js';
 import { friendWaveAt, baristaAt, handAt } from './acts.js';
-import { createStoryUI } from './storyui.js';
+import { createStoryUI, createStorySteps } from './storyui.js';
 import { BEAT_TIME } from './path.js';
 
 const FALLBACK_SRC = 'assets/cafe/fallback.jpg';
@@ -106,14 +107,14 @@ export async function mountCafe(root, opts = {}) {
   const startMode = q.get('mode') === 'overview' ? 'overview' : 'seat';
   const yawDeg = parseFloat(q.get('yaw') || '0') || 0; // seat camera yaw, + = turn left
   const earParam = q.get('ear') === 'mine' ? 'mine' : 'two';
-  const forceNoGl = q.get('nowebgl') === '1';
+  const forceNoGl = q.get('nowebgl') === '1' || (!!opts.story && new URLSearchParams(location.search).get('nowebgl') === '1');
   const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const showFps = new URLSearchParams(location.search).get('fps') === '1';
   const DUR = 30;
   let earNow = earParam; // 'two' | 'mine', follows the Listen as toggle (also in ?still=1 captures, where there is no audio)
   let t = Math.min(DUR, Math.max(0, parseFloat(q.get('t') || '0') || 0));
   // ?story=1: the story clock drives the beat; t is the café clip time (held at 0 on the street), tv the visual clock for the street
-  const storyOn = q.get('story') === '1';
+  let storyOn = !!opts.story || q.get('story') === '1';
   let story = storyOn ? initialState() : null;
   let tv = t;
   let storyDt = 0; // seconds since the last drawn frame, for the camera blend (0 on redraws)
@@ -153,6 +154,8 @@ export async function mountCafe(root, opts = {}) {
   let gl3 = null;
   let mode = 'seat';
   let fellBack = false;
+  let storyUi = null;     // story screen layer (storyui.js), null outside the walk and after a fallback
+  let streetAudio = null; // the street loop, story walk only
 
   function enterFallback(reason) {
     if (fellBack) return;
@@ -175,6 +178,16 @@ export async function mountCafe(root, opts = {}) {
     if (modeRow) modeRow.hidden = true;
     if (legend) legend.hidden = true;
     root.dataset.cafeFallback = '1';
+  }
+
+  // No 3D: the walk cannot run, so the story lines become numbered steps under the still image (storyui.js); the plain café
+  // controls (Play, time, Listen as, Sound) carry the audio and the ear switch.
+  function leaveStory() {
+    if (!storyOn) return;
+    storyOn = false; story = null;
+    if (storyUi) { storyUi.destroy(); storyUi = null; }
+    if (streetAudio) { if (streetAudio.playing()) streetAudio.pause(); streetAudio = null; }
+    createStorySteps(root, stage);
   }
 
   // ---------- data ----------
@@ -247,11 +260,12 @@ export async function mountCafe(root, opts = {}) {
     } catch (e) {
       enterFallback(e);
     }
+    if (fellBack) leaveStory(); // the walk was asked for but the 3D failed
 
     // never touch audio in still (capture) mode
     const audio = still ? null : createAudio('clips/cafe_v4.mp3', { loop: true, loopLen: DUR });
     // story sound: the street loop shares the café AudioContext and starts silent (storysound.js sets its level)
-    const streetAudio = storyOn && audio ? createStreetAudio('clips/street.mp3', { ctx: audio.context(), gain: 0 }) : null;
+    streetAudio = storyOn && audio ? createStreetAudio('clips/street.mp3', { ctx: audio.context(), gain: 0 }) : null;
 
     function resize() {
       if (!gl3) return;
@@ -298,6 +312,7 @@ export async function mountCafe(root, opts = {}) {
       } catch (e) {
         console.error(e);
         enterFallback(e);
+        leaveStory();
       }
     }
     resize();
@@ -469,7 +484,6 @@ export async function mountCafe(root, opts = {}) {
       if (!seekHold) audio.fadeTo(g.cafe, 120);
     }
     // story screen layer (storyui.js): its buttons and inputs act on the story here; pause and play also stop and start the sound
-    let storyUi = null;
     if (storyOn) {
       const uiAct = (a) => {
         if (a.type === 'pause') { story = storyAct(story, a); pauseAll(); }
@@ -488,6 +502,7 @@ export async function mountCafe(root, opts = {}) {
     }
     if (storyOn && audio) { // any click, tap or key on the stage is the gesture that starts both clips
       const gesture = (e) => {
+        if (!storyOn) return;
         if (e.target && e.target.closest && e.target.closest('button, input, a, summary')) return; // those have their own handlers
         if (!story.clicked) story = storyAct(story, { type: 'click' });
         if (!soundTouched && !story.paused) startSound();

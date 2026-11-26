@@ -4,8 +4,9 @@ Needs the dev server on http://127.0.0.1:8777/ (serves web/); starts one if it i
 Runs Chrome once with --dump-dom to read the page title (ready errors=N), then once for the PNG.
 --size p390 is a true 390x844 CSS layout (scripts/cdp_shot.mjs, DevTools device metrics): headless --window-size will not lay out narrower than 500 px.
 Usage: uv run python scripts/capture_pixel_cafe.py --size desktop --cam seat --out docs/research/pixel-cafe/x.png
-       --page index loads index.html?focus=1#showcase (only the showcase section; headless cannot shoot a scrolled page) instead (no capture params; reads data-cafe-errors from the mount).
-       --nowebgl forces the still-image fallback path (cafe.html only).
+       --page index shoots index.html (the story walk, opens on the street beat; no capture params; reads data-cafe-errors from the mount);
+       --page details shoots the top of details.html (the write-up; errors are checked by scripts/check_details_page.mjs).
+       --nowebgl forces the still-image fallback path (cafe.html, or index.html with --page index: the walk's steps + audio fallback).
        --story --beat <id> --u <0..1> shoots one beat of the story walk (cafe.html?story=1&beat=..&u=..); --side exit arrives from street B.
 """
 import argparse
@@ -60,12 +61,12 @@ def main() -> int:
     ap.add_argument("--noroof", action="store_true", help="with --cam free: hide the ceiling")
     ap.add_argument("--yaw", type=float, default=0.0, help="seat camera yaw in degrees, + = turn left")
     ap.add_argument("--ear", default=None, choices=["two", "mine"], help="passed through as ?ear= (Listen as)")
-    ap.add_argument("--page", default="cafe", choices=["cafe", "index"], help="cafe.html (default) or the real site")
+    ap.add_argument("--page", default="cafe", choices=["cafe", "index", "details"], help="cafe.html (default), index.html (the walk) or details.html (the write-up)")
     ap.add_argument("--story", action="store_true", help="the story walk (cafe.html only); needs --beat")
     ap.add_argument("--beat", default=None, help="with --story: the beat id (street, wait, enter, sit-two, ...)")
     ap.add_argument("--u", type=float, default=0.0, help="with --story: how far through the beat, 0..1")
     ap.add_argument("--side", default=None, choices=["arrive", "exit"], help="with --story: arrive from street A (default) or street B")
-    ap.add_argument("--nowebgl", action="store_true", help="force the no-WebGL fallback (cafe.html only)")
+    ap.add_argument("--nowebgl", action="store_true", help="force the no-WebGL fallback (cafe.html or --page index)")
     ap.add_argument("--stats", action="store_true", help="print draw calls, triangles and ms per frame (no screenshot)")
     ap.add_argument("--size", default="desktop", choices=list(SIZES))
     ap.add_argument("--out", default=str(ROOT / "docs" / "research" / "pixel-cafe" / "shot.png"))
@@ -73,7 +74,9 @@ def main() -> int:
 
     w, h = SIZES[a.size]
     if a.page == "index":
-        url = f"http://127.0.0.1:{PORT}/index.html?focus=1#showcase"
+        url = f"http://127.0.0.1:{PORT}/index.html" + ("?nowebgl=1" if a.nowebgl else "")
+    elif a.page == "details":
+        url = f"http://127.0.0.1:{PORT}/details.html"
     else:
         query = (f"still=1&t={a.t}&cam={a.cam}" + (f"&mode={a.mode}" if a.mode else "")
                  + (f"&yaw={a.yaw}" if a.yaw else "") + (f"&ear={a.ear}" if a.ear else "") + ("&nowebgl=1" if a.nowebgl else "")
@@ -90,14 +93,17 @@ def main() -> int:
 
     server = ensure_server()
     try:
-        if a.size == "p390" and not a.stats and a.page == "cafe":
+        if (a.size == "p390" or a.page != "cafe") and not a.stats:
             node = shutil.which("node")
             if node is None:
                 print("p390 needs node (scripts/cdp_shot.mjs)")
                 return 1
-            r = subprocess.run([node, str(ROOT / "scripts" / "cdp_shot.mjs"), url, str(out), str(w), str(h)],
+            r = subprocess.run([node, str(ROOT / "scripts" / "cdp_shot.mjs"), url, str(out), str(w), str(h), *(["desktop"] if a.size != "p390" else [])],
                                check=False, capture_output=True, text=True, timeout=240, cwd=ROOT)
             sys.stdout.write(r.stdout)
+            if a.page == "details":
+                print(f"wrote {out} (details.html: console errors are checked by scripts/check_details_page.mjs)")
+                return 0 if r.returncode == 0 else 1
             m = re.search(r"ready errors=(\d+)", r.stdout)
             if r.returncode != 0 or not m:
                 sys.stderr.write(r.stderr)

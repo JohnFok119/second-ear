@@ -131,35 +131,75 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   const own = (e) => e.target && e.target.closest && e.target.closest('button, input, a, summary, select, textarea');
   let downAt = null, lastWheel = -1e9;
 
-  stage.addEventListener('pointerdown', (e) => {
+  const onDown = (e) => {
     if (own(e) || (e.pointerType === 'mouse' && e.button !== 0)) { downAt = null; return; }
     downAt = { x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType === 'touch' };
-  });
-  stage.addEventListener('pointerup', (e) => {
+  };
+  const onUp = (e) => {
     if (!downAt || e.pointerId !== downAt.id) return;
     const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y, touch = downAt.touch;
     downAt = null;
     const adx = Math.abs(dx), ady = Math.abs(dy);
     if (touch && ady >= SWIPE_PX && ady > 2 * adx) act({ type: dy < 0 ? 'next' : 'prev' }); // clearly vertical; a sideways or diagonal drag is look-around
     else if (adx < TAP_PX && ady < TAP_PX) act({ type: 'next' });                             // a tap on empty stage
-  });
-  stage.addEventListener('pointercancel', () => { downAt = null; });
-
-  stage.addEventListener('wheel', (e) => {
+  };
+  const onCancel = () => { downAt = null; };
+  const onWheel = (e) => {
     e.preventDefault();
     if (Math.abs(e.deltaY) < 4) return;
     const now = performance.now();
     if (now - lastWheel < WHEEL_MS) return;
     lastWheel = now;
     act({ type: e.deltaY > 0 ? 'next' : 'prev' });
-  }, { passive: false });
-
-  window.addEventListener('keydown', (e) => {
+  };
+  const onKey = (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     if (own(e)) return;
     if (e.key === 'ArrowRight' || e.key === ' ' || e.code === 'Space') { e.preventDefault(); act({ type: 'next' }); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); act({ type: 'prev' }); }
-  });
+  };
+  stage.addEventListener('pointerdown', onDown);
+  stage.addEventListener('pointerup', onUp);
+  stage.addEventListener('pointercancel', onCancel);
+  stage.addEventListener('wheel', onWheel, { passive: false });
+  window.addEventListener('keydown', onKey);
 
-  return { update };
+  // the walk is abandoned (the 3D failed after the layer was built): take the layer and its inputs away
+  function destroy() {
+    stage.removeEventListener('pointerdown', onDown);
+    stage.removeEventListener('pointerup', onUp);
+    stage.removeEventListener('pointercancel', onCancel);
+    stage.removeEventListener('wheel', onWheel);
+    window.removeEventListener('keydown', onKey);
+    clearTimeout(lineTimer);
+    ui.remove();
+    root.classList.remove('story-mode', 'story-wait-on', 'story-look', 'story-quiet');
+    document.documentElement.classList.remove('story-lock');
+  }
+
+  return { update, destroy };
+}
+
+// No-WebGL fallback of the walk: the story lines as numbered steps, then the result line and the two links.
+// Sits between the still image and the café controls (Play, time, Listen as, Sound), which keep the audio and the ear switch.
+export function createStorySteps(root, stage) {
+  root.classList.add('cafe-steps-mode');
+  const panel = document.createElement('div');
+  panel.className = 'story-steps';
+  const ol = document.createElement('ol');
+  ol.className = 'story-steps-list';
+  for (const b of BEATS) {
+    if (!b.line) continue;
+    const li = document.createElement('li');
+    li.textContent = b.line;
+    ol.appendChild(li);
+  }
+  panel.appendChild(ol);
+  const end = document.createElement('div');
+  end.className = 'story-steps-end';
+  end.innerHTML = `<p class="story-end-line">${RESULT_LINE}</p>
+    <p class="story-end-links"><a href="${WRITEUP_URL}">The write-up</a><a href="${REPO_URL}" target="_blank" rel="noopener">The code</a></p>`;
+  panel.appendChild(end);
+  stage.insertBefore(panel, stage.querySelector('.cafe-bottom'));
+  return panel;
 }
