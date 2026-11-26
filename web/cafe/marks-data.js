@@ -1,0 +1,72 @@
+// Pure data for the sound marks (option B): what the model guessed, steadied over a short window, and where the true sources are.
+// No DOM, no three.js. The render half (screen edges, drawing) lives elsewhere; scripts/check_marks.mjs checks this file.
+// ear 'two' = models.binaural (both ears), 'mine' = models.right (my ear only).
+import { HIT_DEG, angleDeg, frameAt, markerData } from './markers.js';
+import { EAR_Y, azToXZ } from './geo.js';
+
+export const MARK_DEFAULT_DIST = 2.0; // metres, for a guess with no matched truth distance
+const D2R = Math.PI / 180;
+
+/** Circular mean of azimuths in degrees, in (-180, 180]. */
+function meanAz(azs) {
+  let s = 0, c = 0;
+  for (const a of azs) { s += Math.sin(a * D2R); c += Math.cos(a * D2R); }
+  return Math.atan2(s, c) / D2R;
+}
+
+/**
+ * Guesses at frame f steadied over windowS: cluster the guesses of the last n frames (n = round(windowS*fps), fewer at the clip start)
+ * by angle (within HIT_DEG of the cluster's first guess, newest frame first), keep clusters seen in at least half of those frames.
+ * Returns [{az, el, weight}], weight = share of window frames the cluster was seen in (0..1), at most the raw max per frame in the window.
+ */
+export function steadyGuesses(frames, f, fps, windowS = 0.3) {
+  const n = Math.max(1, Math.round(windowS * fps));
+  const lo = Math.max(0, f - n + 1), hi = Math.min(frames.length - 1, f);
+  if (hi < lo) return [];
+  const nEff = hi - lo + 1;
+  const clusters = []; // { seed, members:[{az, el}], seen:Set(frame) }
+  let rawMax = 0;
+  for (let k = hi; k >= lo; k--) {
+    const fr = frames[k] || [];
+    rawMax = Math.max(rawMax, fr.length);
+    for (const [az, el] of fr) {
+      const g = { az, el };
+      let cl = clusters.find((c) => angleDeg(c.seed, g) <= HIT_DEG);
+      if (!cl) { cl = { seed: g, members: [], seen: new Set() }; clusters.push(cl); }
+      cl.members.push(g);
+      cl.seen.add(k);
+    }
+  }
+  const out = clusters
+    .filter((c) => c.seen.size * 2 >= nEff)
+    .map((c) => ({
+      az: meanAz(c.members.map((m) => m.az)),
+      el: c.members.reduce((s, m) => s + m.el, 0) / c.members.length,
+      weight: c.seen.size / nEff,
+    }))
+    .sort((a, b) => b.weight - a.weight || a.az - b.az || a.el - b.el);
+  return out.slice(0, rawMax);
+}
+
+/** { guesses:[{az, el, weight, hit, id|null}], truth:[{id, az, el, dist}] } at time t. ear: 'two' | 'mine'. */
+export function marksAt(clip, scene, t, ear) {
+  const md = markerData(clip, scene, t);
+  const model = clip.models[ear === 'two' ? 'binaural' : 'right'];
+  const hitDeg = clip.hit_deg ?? HIT_DEG;
+  const steady = steadyGuesses((model && model.frames) || [], frameAt(clip, t), clip.fps);
+  const guesses = steady.map((g) => {
+    let best = null, bestA = Infinity;
+    for (const s of md.truth) {
+      const a = angleDeg(g, s);
+      if (a <= hitDeg && a < bestA) { best = s; bestA = a; }
+    }
+    return { az: g.az, el: g.el, weight: g.weight, hit: best !== null, id: best ? best.id : null };
+  });
+  return { guesses, truth: md.truth.map(({ id, az, el, dist }) => ({ id, az, el, dist })) };
+}
+
+/** World position in metres of a direction (az + left, el up) at distance dist. Seat at origin, ear height EAR_Y, facing -Z. */
+export function markPosition(az, el, dist = MARK_DEFAULT_DIST) {
+  const { x, z } = azToXZ(az, dist * Math.cos(el * D2R));
+  return { x, y: EAR_Y + dist * Math.sin(el * D2R), z };
+}
