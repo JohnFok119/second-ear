@@ -1,0 +1,149 @@
+// Story-mode screen layer (tasks/story-walk/ARCHITECTURE.md, "Page"): one short story line per beat, beat dots,
+// Pause, Stay, the ear chip, Sound, and the inputs (click / wheel / keys / swipe). No three.js; cafe.js hands in
+// the callbacks. Reduced motion (prefers-reduced-motion: reduce): the story line cuts instead of fading.
+import { BEATS } from './story.js';
+
+const WAIT_ID = 'wait';
+const WHEEL_MS = 600;   // one wheel step per 600 ms
+const SWIPE_PX = 40;    // a touch swipe must travel at least this far, clearly vertical
+const TAP_PX = 10;      // a press that moves less than this is a tap
+const FADE_MS = 280;
+
+// What each dot does, for screen readers (the beat's purpose, taken from the beat table's own names).
+const PURPOSE = {
+  'street': 'The street', 'enter': 'Walk in', 'sit-two': 'Two ears', 'switch': 'Switch ears',
+  'sit-mine': 'My ear', 'coffee': 'Coffee', 'sit-again': 'Sit again', 'leave': 'Leave', 'end': 'The end',
+};
+const FIRST_SEATED = BEATS.findIndex((b) => b.cam === 'seat');
+
+export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound, isSoundOn, reducedMotion }) {
+  const stage = root.querySelector('.cafe-stage') || root;
+  root.classList.add('story-mode');
+  document.documentElement.classList.add('story-lock');
+
+  const ui = document.createElement('div');
+  ui.className = 'story-ui';
+  ui.innerHTML = `
+    <p class="story-line" aria-live="polite"></p>
+    <div class="story-wait" hidden>
+      <button type="button" class="story-continue">Continue</button>
+      <p class="story-wait-note"></p>
+    </div>
+    <div class="story-bar">
+      <div class="story-dots" role="group" aria-label="Story beats"></div>
+      <div class="story-ctrls">
+        <button type="button" class="story-btn story-pause">Pause</button>
+        <button type="button" class="story-btn story-stay" aria-pressed="false" hidden>Stay</button>
+        <button type="button" class="story-btn story-ear" aria-pressed="false">Two ears</button>
+        <button type="button" class="story-btn story-sound" aria-pressed="false">Sound: off</button>
+      </div>
+    </div>`;
+  stage.appendChild(ui);
+  const $ = (s) => ui.querySelector(s);
+  const line = $('.story-line'), wait = $('.story-wait'), cont = $('.story-continue'), waitNote = $('.story-wait-note');
+  const dotsBox = $('.story-dots'), pauseB = $('.story-pause'), stayB = $('.story-stay'), earB = $('.story-ear'), soundB = $('.story-sound');
+
+  const dots = [];
+  BEATS.forEach((b, i) => {
+    if (b.id === WAIT_ID) return;
+    const d = document.createElement('button');
+    d.type = 'button';
+    d.className = 'story-dot';
+    d.setAttribute('aria-label', PURPOSE[b.id] || b.id);
+    d.addEventListener('click', () => act({ type: 'jump', id: b.id }));
+    dotsBox.appendChild(d);
+    dots.push({ el: d, i });
+  });
+
+  cont.addEventListener('click', () => act({ type: 'continue' }));
+  pauseB.addEventListener('click', () => act({ type: getState().paused ? 'resume' : 'pause' }));
+  stayB.addEventListener('click', () => act({ type: 'stay' }));
+  earB.addEventListener('click', () => { if (BEATS[getState().i].cam === 'seat') setEar(getEar() === 'mine' ? 'two' : 'mine'); });
+  if (toggleSound) soundB.addEventListener('click', () => toggleSound());
+  else soundB.hidden = true;
+
+  // ---------- render (only touches the DOM when something changed) ----------
+  let shownLine, lineTimer = 0, lastKey = '';
+  function setLine(text) {
+    if (shownLine === text) return;
+    const first = shownLine === undefined;
+    shownLine = text;
+    clearTimeout(lineTimer);
+    const apply = () => { line.textContent = text || ''; line.classList.toggle('on', !!text); };
+    if (first || reducedMotion) { apply(); return; }
+    line.classList.remove('on');
+    lineTimer = setTimeout(apply, FADE_MS);
+  }
+
+  function update(state) {
+    const b = BEATS[state.i];
+    const isWait = b.id === WAIT_ID;
+    const seated = b.cam === 'seat';
+    const ear = getEar();
+    const snd = isSoundOn ? isSoundOn() : false;
+    const key = [state.i, state.paused, state.stay, ear, snd].join('|');
+    if (key === lastKey) return;
+    lastKey = key;
+
+    setLine(isWait ? null : b.line);
+    wait.hidden = !isWait;
+    if (isWait) waitNote.textContent = b.line || 'Headphones help.';
+    root.classList.toggle('story-wait-on', isWait);
+    root.classList.toggle('story-look', state.i === FIRST_SEATED);
+    root.classList.toggle('story-quiet', !b.marks); // street, door and end: no café sound, so no café caption
+
+    let cur = 0;
+    dots.forEach((d, n) => { if (d.i <= state.i) cur = n; });
+    dots.forEach((d, n) => {
+      d.el.classList.toggle('on', n === cur);
+      if (n === cur) d.el.setAttribute('aria-current', 'step'); else d.el.removeAttribute('aria-current');
+    });
+
+    pauseB.textContent = state.paused ? 'Play' : 'Pause';
+    stayB.hidden = !b.stay;
+    stayB.textContent = state.stay ? 'Move on' : 'Stay';
+    stayB.setAttribute('aria-pressed', String(!!state.stay));
+    stayB.setAttribute('aria-label', state.stay ? 'Staying here. Move on' : 'Stay here');
+    earB.textContent = ear === 'mine' ? 'My ear' : 'Two ears';
+    earB.setAttribute('aria-pressed', String(ear === 'mine'));
+    earB.disabled = !seated;
+    soundB.textContent = snd ? 'Sound: on' : 'Sound: off';
+    soundB.setAttribute('aria-pressed', String(snd));
+  }
+
+  // ---------- inputs ----------
+  const own = (e) => e.target && e.target.closest && e.target.closest('button, input, a, summary, select, textarea');
+  let downAt = null, lastWheel = -1e9;
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (own(e) || (e.pointerType === 'mouse' && e.button !== 0)) { downAt = null; return; }
+    downAt = { x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType === 'touch' };
+  });
+  stage.addEventListener('pointerup', (e) => {
+    if (!downAt || e.pointerId !== downAt.id) return;
+    const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y, touch = downAt.touch;
+    downAt = null;
+    const adx = Math.abs(dx), ady = Math.abs(dy);
+    if (touch && ady >= SWIPE_PX && ady > 2 * adx) act({ type: dy < 0 ? 'next' : 'prev' }); // clearly vertical; a sideways or diagonal drag is look-around
+    else if (adx < TAP_PX && ady < TAP_PX) act({ type: 'next' });                             // a tap on empty stage
+  });
+  stage.addEventListener('pointercancel', () => { downAt = null; });
+
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (Math.abs(e.deltaY) < 4) return;
+    const now = performance.now();
+    if (now - lastWheel < WHEEL_MS) return;
+    lastWheel = now;
+    act({ type: e.deltaY > 0 ? 'next' : 'prev' });
+  }, { passive: false });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (own(e)) return;
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.code === 'Space') { e.preventDefault(); act({ type: 'next' }); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); act({ type: 'prev' }); }
+  });
+
+  return { update };
+}

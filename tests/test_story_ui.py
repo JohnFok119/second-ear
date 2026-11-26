@@ -1,0 +1,31 @@
+"""Story-mode screen layer (web/cafe/storyui.js) and its hooks in cafe.js; the old café strings must survive."""
+from pathlib import Path
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+
+
+def _read(*parts: str) -> str:
+    return WEB.joinpath(*parts).read_text(encoding="utf-8")
+
+
+def test_storyui_has_the_story_strings():
+    src = _read("cafe", "storyui.js")
+    for needle in ("createStoryUI", "Continue", "Headphones help.", "WHEEL_MS = 600", "prefers-reduced-motion",
+                   "passive: false", "story-dot", "aria-label", "Move on", "Two ears", "My ear"):
+        assert needle in src, needle
+    assert "Headphones help." in _read("cafe", "story.js")  # the line itself comes from the beat table
+
+
+def test_cafe_js_hooks_the_story_ui():
+    src = _read("cafe", "cafe.js")
+    for needle in ("createStoryUI", "storyUi.update", "prefers-reduced-motion"):
+        assert needle in src, needle
+
+
+def test_story_css_block_and_old_strings():
+    css = _read("style.css")
+    for needle in ("story mode", ".story-mode", ".story-line", ".story-dot", "touch-action:none", "@media (max-width: 600px)"):
+        assert needle in css, needle
+    js = _read("cafe", "cafe.js")
+    for old in ("Second Ear", "Drag to look around", "Computer-made café", "Listen as:", "View:", "Sit in my seat", "See from above"):
+        assert old in js, old

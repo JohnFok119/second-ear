@@ -345,3 +345,50 @@ section.cafe-hero { position:relative; height:100vh; height:100dvh; min-height:4
   .cafe-ear-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } /* still announced, not drawn */
   .cafe-hint { white-space:normal; width:max-content; max-width:92%; text-align:center; }
 }
+
+/* ===== story mode (?story=1): the story line, beat dots and controls (web/cafe/storyui.js) ===== */
+html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:none; height:100%; }
+.story-mode .cafe-stage { touch-action:none; user-select:none; -webkit-user-select:none; }
+.story-mode .cafe-intro, .story-mode .cafe-bar, .story-mode .cafe-cue { display:none; } /* title box, slider, View and Listen-as rows, footer line */
+.story-mode .cafe-hint { display:none; }
+.story-mode.story-look .cafe-hint { display:block; bottom:auto; top:-64px; }
+.story-mode .cafe-bottom { bottom:112px; padding-bottom:0; }
+.story-mode.story-quiet .cafe-caption { display:none; }
+.story-ui { position:absolute; inset:0; z-index:3; pointer-events:none; }
+.story-ui > * { pointer-events:auto; }
+.cafe-stage .story-line { position:absolute; left:50%; bottom:27%; transform:translateX(-50%); width:min(760px, calc(100% - 32px)); margin:0; padding:10px 20px;
+  border-radius:14px; background:rgba(20,16,13,.78); text-align:center; font-size:clamp(20px, 2.6vw, 30px); font-weight:700; line-height:1.3;
+  color:#f4e9d4; opacity:0; transition:opacity .28s ease; pointer-events:none !important; }
+.story-line.on { opacity:1; }
+.story-line:empty { display:none; }
+.story-wait { position:absolute; left:50%; bottom:27%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:10px;
+  padding:16px 24px; border-radius:16px; background:rgba(20,16,13,.78); }
+.story-wait[hidden] { display:none; }
+.story-continue { min-height:56px; min-width:200px; padding:10px 36px; border:3px solid #ffb347; border-radius:32px; background:#ffb347; color:#1b1613;
+  font:inherit; font-size:24px; font-weight:800; cursor:pointer; }
+.cafe-stage .story-wait-note { margin:0; font-size:18px; font-weight:600; color:#f4e9d4; }
+.story-bar { position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column; align-items:center; gap:6px; padding:0 12px 10px; pointer-events:none !important; }
+.story-bar > * { pointer-events:auto; }
+.story-dots { display:flex; gap:2px; padding:0 6px; border-radius:20px; background:rgba(20,16,13,.72); }
+.story-dot { position:relative; width:28px; height:28px; padding:0; border:0; background:transparent; cursor:pointer; }
+.story-dot::before { content:''; position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; box-sizing:border-box;
+  border-radius:50%; border:2px solid #d9cbb3; background:transparent; }
+.story-dot.on::before { width:14px; height:14px; margin:-7px 0 0 -7px; border-color:#ffb347; background:#ffb347; }
+.story-ctrls { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:6px 8px; border-radius:14px; background:rgba(20,16,13,.82); }
+.story-btn { min-height:40px; min-width:84px; padding:4px 16px; border:2px solid #ffb347; border-radius:26px; background:transparent; color:#f4e9d4;
+  font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+.story-btn[hidden] { display:none; }
+.story-btn[aria-pressed=true] { background:#ffb347; color:#1b1613; }
+.story-btn:disabled { opacity:.55; cursor:default; border-color:#8a7d6b; }
+.story-ui :focus-visible { outline:3px solid #6ec6ff; outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) { .story-line { transition:none; } }
+@media (max-width: 600px) {
+  .story-mode .cafe-bottom { bottom:106px; padding:0 8px; }
+  .story-mode.story-look .cafe-hint { top:-56px; }
+  .cafe-stage .story-line { bottom:30%; padding:8px 14px; font-size:20px; }
+  .story-wait { bottom:30%; padding:12px 16px; }
+  .story-continue { min-width:180px; font-size:22px; }
+  .story-bar { padding:0 6px 6px; gap:4px; }
+  .story-ctrls { flex-wrap:nowrap; gap:4px; padding:4px; }
+  .story-btn { min-height:44px; min-width:0; padding:4px 10px; flex:0 1 auto; white-space:nowrap; }
+}

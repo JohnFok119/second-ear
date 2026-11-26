@@ -14,6 +14,8 @@ import { BEATS, initialState, tick as storyTick, act as storyAct, clipTimeAt, be
 import { soundAt, FADE_MS } from './storysound.js';
 import { createMarks } from './marks.js';
 import { createStoryCam } from './storycam.js';
+import { createPhoneHand } from './hand.js';
+import { createStoryUI } from './storyui.js';
 import { BEAT_TIME } from './path.js';
 
 const FALLBACK_SRC = 'assets/cafe/fallback.jpg';
@@ -120,6 +122,7 @@ export async function mountCafe(root, opts = {}) {
     const u = Math.min(1, Math.max(0, parseFloat(q.get('u') || '0') || 0));
     story = { ...initialState(), i, clicked: b.id !== 'wait', side: q.get('side') === 'exit' ? 'exit' : 'arrive', local: u * (b.len ?? (b.id === 'end' ? BEAT_TIME.end : 10)) };
   }
+  if (storyOn && reduced && !still) story = { ...story, paused: true }; // reduced motion: the story waits for the visitor
   const storyClip = () => (story ? clipTimeAt(story) ?? 0 : null); // café clip time of the story's beat (0 when it has none)
 
   // ---------- DOM (all inside root) ----------
@@ -216,6 +219,7 @@ export async function mountCafe(root, opts = {}) {
       const overview = createOverview(THREE, camera, renderer.domElement, clip, sceneData);
       scene.add(overview.group);
       gl3 = { THREE, renderer, scene, camera, world, outdoor, people, hearing, pass, firstPerson, overview, setRoofHidden, storycam, marks };
+      if (storyOn) { scene.add(camera); gl3.hand = createPhoneHand(THREE, camera); } // first-person hand and phone, shown on the wait beat (hand.js)
       renderer.domElement.setAttribute('aria-hidden', 'true');
       if (camMode === 'free' && startMode !== 'overview') {
         const nums = (k, d) => (q.get(k) ? q.get(k).split(',').map(Number) : d);
@@ -275,7 +279,10 @@ export async function mountCafe(root, opts = {}) {
         }
         if (mode === 'overview') { overview.update(t); outdoor.updateView(camera); syncLive(); }
         else if (storyOn && storycam) {
-          storycam.update(story, storyDt); storyDt = 0;
+          // reduced motion: walking beats show their end pose, so beats change by cut
+          const cs = reduced && !still && BEATS[story.i].cam === 'walk' ? { ...story, local: BEAT_TIME[BEATS[story.i].id] } : story;
+          if (gl3.hand) { gl3.hand.setVisible(BEATS[story.i].id === 'wait'); gl3.hand.update(storyDt); }
+          storycam.update(cs, storyDt); storyDt = 0;
           if (still && yawDeg && BEATS[story.i].cam === 'seat') firstPerson.setYaw(yawDeg); // ?yaw= also turns the seated story still
         }
         else if (!fixedCam) firstPerson.update();
@@ -456,11 +463,29 @@ export async function mountCafe(root, opts = {}) {
       }
       if (!seekHold) audio.fadeTo(g.cafe, 120);
     }
+    // story screen layer (storyui.js): its buttons and inputs act on the story here; pause and play also stop and start the sound
+    let storyUi = null;
+    if (storyOn) {
+      const uiAct = (a) => {
+        if (a.type === 'pause') { story = storyAct(story, a); pauseAll(); }
+        else if (a.type === 'resume') { story = storyAct(story, a); resumeAll(); }
+        else {
+          story = storyAct(story, a);
+          if ((a.type === 'continue' || a.type === 'jump') && audio && !soundTouched && !story.paused) startSound(); // a button press is the gesture
+        }
+        storyUi.update(story);
+      };
+      storyUi = createStoryUI(root, {
+        act: uiAct, getState: () => story, getEar: () => earNow, setEar: onEar, reducedMotion: reduced,
+        toggleSound: audio ? () => { if (soundOn) silence(); else startSound(); } : null,
+        isSoundOn: () => soundOn,
+      });
+    }
     if (storyOn && audio) { // any click, tap or key on the stage is the gesture that starts both clips
       const gesture = (e) => {
         if (e.target && e.target.closest && e.target.closest('button, input, a, summary')) return; // those have their own handlers
         if (!story.clicked) story = storyAct(story, { type: 'click' });
-        if (!soundTouched) startSound();
+        if (!soundTouched && !story.paused) startSound();
       };
       stage.addEventListener('pointerdown', gesture);
       window.addEventListener('keydown', gesture);
@@ -493,6 +518,7 @@ export async function mountCafe(root, opts = {}) {
     }
     if (storyOn) { tv = t; t = storyClip(); }
     storySync(); // story: the beat's ear (a still of sit-mine hears as my ear)
+    if (storyUi) storyUi.update(story);
     sync(); syncCaption(); setLabels();
     draw();
 
@@ -529,6 +555,7 @@ export async function mountCafe(root, opts = {}) {
         const dt = lastFrameAt === null ? 0 : Math.min(0.1, (now - lastFrameAt) / 1000);
         if (running) { story = storyTick(story, dt); storyDt += dt; }
         storySync();
+        if (storyUi) storyUi.update(story);
       }
       lastFrameAt = now;
       tick(); sync(); syncCaption();
