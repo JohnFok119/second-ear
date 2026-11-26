@@ -12,7 +12,8 @@ listed under "Removed".
 
 - **Story clock `s`** (new): seconds since the walk began. Drives the beat, the camera, the ear mode, the story
   line. Runs on `performance.now`, pauses with Pause and with "Stay".
-- **Clip clock `t`** (exists): time inside the 30 s café clip (`audio.time()`), looping. People, bubbles, bars
+- **Clip clock `t`** (exists): time inside the 74 s café clip `cafe_v5` (`audio.time()`; Johnny 2026-11-25: nobody repeats), which runs
+  straight through the walk from `enter` to `leave`. People, bubbles, bars
   and captions stay pure functions of `t`, unchanged.
 - The story never bends `t` while a beat plays. On a jump to another beat the clip seeks to that beat's
   `clipStart` behind a 150 ms fade, so the same things happen in every visit.
@@ -27,21 +28,22 @@ One table in `web/cafe/story.js`, pure data plus pure functions (node-checkable,
 | 1 | `wait` | waits for "Continue" (skipped if already clicked) | standing at the door; a first-person hand scrolls a phone on a loop | two | street clip keeps looping (if clicked) | "Continue" button; "Headphones help." |
 | 2 | `enter` | 7 s | door to the seat; the friend waves, the visitor's hand waves back, sit | two | café clip from t = 0; sound marks begin | "A café is a lot of sound at once." |
 | 3 | `sit-two` | 23 s (to t = 30) | seat, free look | two | t 7 to 30 | "With two ears you know where each sound is." |
-| 4 | `switch` | 3 s | seat | two to mine | t 0 to 3 | "Now my ear." |
-| 5 | `sit-mine` | 15 s (to t = 18) | seat, free look | mine | t 3 to 18 | "I hear a voice. I can't make out the words." (from the clarity data) |
-| 6 | `coffee` | 12 s | seat, counter, seat | mine | t 18 to 30 | "Someone calls my order. I don't know from where." |
-| 7 | `sit-again` | 8 s | seat, free look | mine | t 0 to 8 | none |
-| 8 | `leave` | 6 s | seat to the door, then off along the other street | mine, fading out | fades | none |
+| 4 | `switch` | 3 s | seat | two to mine | t 30 to 33 | "Now my ear." |
+| 5 | `sit-mine` | 15 s | seat, free look | mine | t 33 to 48 | "I hear a voice. I can't make out the words." (from the clarity data) |
+| 6 | `coffee` | 12 s | seat, counter, seat | mine | t 48 to 60 | "Someone calls my order. I don't know from where." |
+| 7 | `sit-again` | 8 s | seat, free look | mine | t 60 to 68 | none |
+| 8 | `leave` | 6 s | seat to the door, then back along the street we came (Johnny 2026-11-25) | mine, fading out | t 68 to 74, fades | none |
 | 9 | `end` | waits | outside, walking away slowly | none | off | one result line, links, "Walk in again" |
 
-From the click at the door, the walk takes about 74 s untouched; with the walk-up, about 84 s (target 60 to 90 s). Why these lengths: the left talker speaks at
-t = 11.5 to 17.9. The visitor hears that sentence once with two ears (beat 3) and the same sentence again with
-one ear (beat 5), while the front talker (t = 0 to 11) stays clear in both. That contrast is the point.
+From the click at the door, the walk takes about 74 s untouched; with the walk-up, about 84 s (target 60 to 90 s). With `cafe_v5` the left talker says one
+sentence with two ears (t 12.3 to 18.7, beat 3) and a different sentence with my ear (t 36.2 to 42.5, beat 5); the
+friend in front keeps talking with fresh lines and is quiet while the left talker speaks.
 
 Transitions: `next` (click on empty space, wheel down, swipe up, Right or Space) jumps to the start of the next
 beat; `prev` (wheel up, Left) to the start of the previous one; the beat dots jump anywhere. Wheel input is
 debounced to one step per 600 ms. "Stay" holds a seated beat (3, 5, 7) for as long as the visitor likes while
-the clip keeps looping. "Walk in again" restarts at the walk-in beat from the street beat 8 walked off along (Johnny, confirmed 2026-11-25).
+the clip loops that beat's stretch. "Walk in again" restarts with the same walk-up along street A (Johnny, 2026-11-25:
+leave the way we came).
 
 Sound needs a user gesture, so the walk-up is silent until the visitor clicks anything; the page opens already walking (Johnny, 2026-11-25: no start screen), and at the door it waits with the phone until "Continue", which also starts the sound.
 With `prefers-reduced-motion` nothing auto-plays and beats change by cut, not by glide.
@@ -88,8 +90,8 @@ Decided (Johnny, 2026-11-25): **option B**. For the record, the two options were
   No model on screen; the one-ear picture is an illustration.
 - **B, what the model hears (chosen):** marks = `models.binaural.frames` with two ears and
   `models.right.frames` with my ear, steadied over about 0.3 s; true positions as faint rings. Real data, a
-  fair model-against-model comparison. On the café clip the two-ear model finds 52% of sound-moments and the
-  one-ear model 12% (`web/clips/cafe_v4.json`), so some two-ear marks will miss.
+  fair model-against-model comparison. On the v5 café clip the two-ear model finds 68% of sound-moments and the
+  one-ear model 11% (`web/clips/cafe_v5.json`, recall within 20°; v4 was 52% and 12%), so some two-ear marks will miss.
 
 Model output exists for the seat only. While walking (door to seat, coffee) marks stay at their room positions,
 which is an approximation, noted in `web/README.md`; true extra listening spots are story-walk-C11.

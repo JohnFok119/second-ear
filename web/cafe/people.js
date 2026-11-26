@@ -289,8 +289,10 @@ export function buildPeople(THREE, scene, clip) {
   const w1SeatYaw = seatLook(walkerSeat.pos.x, walkerSeat.pos.z, btx, btz);
   const W1_SIT0 = w1End.t, W1_SIT1 = w1End.t + 0.7;
   // after the door (about 25.6 s) he turns right and walks away along the near sidewalk, past the shop window
-  const w2path = makePath([...wk.w2, { t: 27.6, x: -1.3, z: -4.9 }, { t: 31.5, x: 3.2, z: -5.0 }]);
-  const W2_END = 30.5;
+  // (times relative to the moment walker 2 leaves the counter, W2_T0: 18 s in the 30 s clip, 48 s in the 74 s one)
+  const W2_T0 = wk.w2[0].t;
+  const w2path = makePath([...wk.w2, { t: W2_T0 + 9.6, x: -1.3, z: -4.9 }, { t: W2_T0 + 13.5, x: 3.2, z: -5.0 }]);
+  const W2_END = W2_T0 + 12.5;
 
   // door indicator (no person)
   const doorInd = makeIndicator();
@@ -316,14 +318,16 @@ export function buildPeople(THREE, scene, clip) {
     const iv = clip.sources.filter((s) => s.id === id).flatMap((s) => s.intervals);
     return [Math.min(...iv.map((i) => i[0])), Math.max(...iv.map((i) => i[1]))];
   };
-  const [talkL0, talkL1] = span('talk_left');
+  // the left talker may speak in several windows (v5): a bump over each of them
+  const talkIv = clip.sources.filter((s) => s.id === 'talk_left').flatMap((s) => s.intervals);
+  const talkBump = (t, ramp = 0.4) => Math.max(0, ...talkIv.map(([a, b]) => bump(t, a, b, ramp)));
   const [laughR0, laughR1] = span('laugh_right');
   const bump = (t, a, b, ramp = 0.4) => smooth((t - a) / ramp) * (1 - smooth((t - b) / ramp)); // 0..1 inside [a, b]
   function companionPose(d, t) {
     const sd = d.seed;
     const out = { armL: -0.85, armR: -0.85, tilt: 0, yaw: 0, roll: 0, headDy: 0, lean: 0, rigDy: 0, laughing: false };
     // their partner talks (left) or laughs (right): listen, with slow nods
-    const partner = d.companion === 'left' ? bump(t, talkL0, talkL1) : bump(t, laughR0, laughR1, 0.25);
+    const partner = d.companion === 'left' ? talkBump(t) : bump(t, laughR0, laughR1, 0.25);
     const idle = 1 - partner;
     // a sip every 9 s (own phase), small gestures between
     const ph = ((t + sd * 1.7) % 9 + 9) % 9;
@@ -335,7 +339,7 @@ export function buildPeople(THREE, scene, clip) {
     out.yaw = 0.1 * idle * Math.sin(2 * Math.PI * 0.11 * t + sd);
     if (d.companion === 'left') {
       // slow nods and a small head tilt while the left person talks
-      const nod = bump(t, talkL0, talkL1, 0.6);
+      const nod = talkBump(t, 0.6);
       out.tilt += nod * (0.1 + 0.1 * Math.sin(2 * Math.PI * 0.45 * t));
       out.roll = nod * 0.06;
     } else {
@@ -401,10 +405,10 @@ export function buildPeople(THREE, scene, clip) {
         const a = w2path(t - 0.15), b = w2path(t + 0.15);
         const vx = b.x - a.x, vz = b.z - a.z;
         speed = Math.hypot(vx, vz) / 0.3;
-        const tH = clamp(t, 18.4, 30.2);
+        const tH = clamp(t, W2_T0 + 0.4, W2_T0 + 12.2);
         const ha = w2path(tH - 0.15), hb = w2path(tH + 0.15);
         const walkYaw = Math.atan2(hb.x - ha.x, hb.z - ha.z);
-        yaw = lerpAngle(0, walkYaw, smooth((t - 18.0) / 0.5)); // waits facing the counter (+Z)
+        yaw = lerpAngle(0, walkYaw, smooth((t - W2_T0) / 0.5)); // waits facing the counter (+Z)
       }
 
       c.root.visible = visible;

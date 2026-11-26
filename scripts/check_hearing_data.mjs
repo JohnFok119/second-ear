@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v4.json'), 'utf8'));
+const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v5.json'), 'utf8'));
 const H = await import(pathToFileURL(path.join(root, 'web/cafe/hearing-data.js')).href);
 
 let fails = 0;
@@ -30,7 +30,7 @@ console.log(`talk_front t=2.0 mine: ${f1}`);
 ok(f2 === f1 && f2.length > 0, 'talk_front t=2.0 should be equal in both modes and not empty');
 
 ok(H.bubbleText(clip, 'talk_left', 'two', 5.0) === '', 'talk_left silent at 5.0 must be empty');
-ok(H.bubbleText(clip, 'talk_front', 'mine', 20.0) === '', 'talk_front silent at 20.0 must be empty');
+ok(H.bubbleText(clip, 'talk_front', 'mine', 11.0) === '', 'talk_front silent at 11.0 must be empty');
 ok(H.bubbleText({ fps: 10 }, 'talk_front', 'two', 2.0) === '', 'clip without clarity must give empty text');
 ok(H.bubbleText(clip, 'talk_front', 'two', 2.0).split(' ').length <= 7, 'more than 7 words');
 

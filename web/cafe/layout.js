@@ -162,9 +162,9 @@ export function walkerKeys(clip) {
   const s2 = trackCentres(clip, 'walk_2');
   const last = s2[s2.length - 1];
   const w2 = chooseKeys(
-    [{ t: 18.0, x: gp.x + 0.5, z: 2.85 }, { t: 18.9, x: 3.5, z: 1.9 }],
+    [{ t: s2[0].t - 2.0, x: gp.x + 0.5, z: 2.85 }, { t: s2[0].t - 1.1, x: 3.5, z: 1.9 }], // leaves the counter 2 s before its first step segment centre
     s2,
-    [{ t: last.t + 0.6, x: DOOR_X, z: -3.3 }, { t: 26.25, x: DOOR_X, z: -4.1 }],
+    [{ t: last.t + 0.6, x: DOOR_X, z: -3.3 }, { t: s2[0].t + 6.25, x: DOOR_X, z: -4.1 }],
   );
   return { w1, w1End: w1[w1.length - 1], w1Count: s1.length, w2, w2Count: s2.length };
 }

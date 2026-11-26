@@ -173,12 +173,13 @@ def _plan(scene: dict, only: list[str] | None = None) -> ScenePlan:
             seen.append(s["track"])
         if only is not None and s["id"] not in only:
             continue
-        for on, off in s["intervals"]:
+        offsets = s.get("clip_offsets_s")  # optional: one clip offset per interval (v5)
+        for i, (on, off) in enumerate(s["intervals"]):
             clip = {
                 "fname": s["clip"]["fname"],
                 "class_idx": s["class"],
                 "duration_s": off - on,
-                "offset_s": s["clip_offset_s"],
+                "offset_s": offsets[i] if offsets else s["clip_offset_s"],
             }
             if "path" in s["clip"]:  # a prepared wav under data/ instead of an FSD50K clip
                 clip["path"] = s["clip"]["path"]
