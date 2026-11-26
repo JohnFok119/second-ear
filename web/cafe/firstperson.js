@@ -108,5 +108,11 @@ export function createFirstPerson(camera, dom, opts = {}) {
       apply();
     },
     getYaw() { return yaw; },
+    // jump back to the default look (yaw 0, default pitch): the story camera does this when it hands the seat back
+    reset() {
+      tYaw = yaw = 0;
+      tPitch = pitch = defaultPitch;
+      apply();
+    },
   };
 }

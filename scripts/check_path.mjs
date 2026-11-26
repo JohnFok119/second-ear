@@ -1,0 +1,159 @@
+// Checks the story camera path (web/cafe/path.js) against the café layout, the street props and the two walkers.
+// Prints PASS or FAIL lines, the worst clearance and the top speed per beat. Exit 1 on any FAIL.
+// Run: node scripts/check_path.mjs
+import { readFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v4.json'), 'utf8'));
+const imp = (f) => import(pathToFileURL(path.join(root, 'web/cafe', f)).href);
+const L = await imp('layout.js');
+const G = await imp('geo.js');
+const S = await imp('story.js');
+const P = await imp('path.js');
+
+let fails = 0;
+const report = (ok, msg) => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', msg); };
+
+// ---------- obstacles (copied from the files named; DO NOT invent props) ----------
+// outdoor.js:349-359 (sidewalk trees every 8.5 m, lamps every 13 m; `far` = 48 or 32 on a phone, loops stop at far - 6)
+const FAR = 48;
+const outdoorProps = [];
+const prop = (kind, x, z, pad) => outdoorProps.push({ kind, x, z, pad });
+for (let x = 4.2; x < FAR - 6; x += 8.5) prop('tree A', x, -5.2, 0.45);          // outdoor.js:349
+for (let x = -1.2; x < FAR - 6; x += 13) prop('lamp A', x, -5.45, 0.45);          // outdoor.js:350
+for (let z = 0.4; z < FAR - 6; z += 8.5) prop('tree B', -5.55, z, 0.45);          // outdoor.js:355
+for (let z = 4.8; z < FAR - 6; z += 13) prop('lamp B', -5.9, z, 0.45);            // outdoor.js:356
+prop('traffic light', -5.7, -5.15, 0.45);                                         // outdoor.js:362
+prop('planter', -4.2, -3.95, 0.45);                                               // outdoor.js:368
+prop('pot', -1.95, -3.85, 0.45);                                                  // outdoor.js:369
+prop('bush', -1.1, -3.85, 0.35);                                                  // outdoor.js:371
+prop('bush', 1.15, -3.85, 0.35);                                                  // outdoor.js:372
+prop('pot', 1.95, -3.85, 0.45);                                                   // outdoor.js:373
+prop('bush', 5.9, -3.85, 0.35);                                                   // outdoor.js:375
+prop('parasol', 3.4, -4.4, 0.45);                                                 // outdoor.js:378 (parasol and its table)
+prop('chair', 2.65, -4.4, 0.30);                                                  // outdoor.js:380 (eye height 1.6 m is above the chair)
+prop('chair', 4.15, -4.4, 0.30);                                                  // outdoor.js:381
+// world.js:247-249 counter front, :275 stools, :281 coat rack (dr + 0.45, Z0 + 0.4, dr = DOOR_X + DOOR_W / 2, DOOR_W 0.95)
+const COUNTER_FRONT = 3.49, STOOLS = [2.9, 3.6, 4.3].map((x) => ({ x, z: 2.6 }));
+const COAT_RACK = { x: L.DOOR_X + 0.95 / 2 + 0.45, z: L.ROOM.z0 + 0.4 };
+// kerbs (outdoor.js:6-9, 18-19): the near sidewalks are z >= -5.7 (street A) and x >= -6.1 (street B); keep 0.25 m off the kerb
+const KERB_Z = -5.7, KERB_X = -6.1;
+
+// ---------- walkers (layout.walkerKeys plus the legs people.js adds, people.js:265-276) ----------
+const wk = L.walkerKeys(clip);
+const w1road = L.makePath(wk.w1);
+const W1_FROM = { x: -1.7, z: -4.8 };                          // people.js:265
+const w1path = (t) => {
+  if (t >= wk.w1[0].t) return w1road(t);
+  const p = Math.min(1, Math.max(0, t / wk.w1[0].t));
+  const e = 0.5 * p + 0.5 * (1 - (1 - p) * (1 - p));
+  return { x: W1_FROM.x + (wk.w1[0].x - W1_FROM.x) * e, z: W1_FROM.z + (wk.w1[0].z - W1_FROM.z) * e };
+};
+const w2road = L.makePath([...wk.w2, { t: 27.6, x: -1.3, z: -4.9 }, { t: 31.5, x: 3.2, z: -5.0 }]); // people.js:276
+const w2path = (t) => w2road(t);
+const W2_END = 30.5;                                            // people.js:277 (hidden from then on)
+const gp = G.azToXZ(-129.5, 5.49);
+const barista = { x: gp.x - 0.95, z: 4.1 };                     // people.js:255
+
+// ---------- the check ----------
+const DOOR_HALF = 0.45;
+const inGap = (x, z) => Math.abs(x - L.DOOR_X) <= DOOR_HALF && z >= L.ROOM.z0 - 0.3 && z < L.ROOM.z0;
+const insideOk = (x, z) => L.inRoom(x, z) || inGap(x, z);
+const footprint = (x, z) => x > L.ROOM.x0 - 0.25 && x < L.ROOM.x1 + 0.25 && z > L.ROOM.z0 - 0.25 && z < L.ROOM.z1 + 0.25;
+const outsideOk = (x, z) => !footprint(x, z) && x >= KERB_X + 0.25 && z >= KERB_Z + 0.25;
+
+const clipStartOf = (id) => S.BEATS[S.beatIndex(id)].clipStart;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const nearSeat = (p) => Math.hypot(p.x - 0, p.z - 0) <= 0.8; // sitting down / standing up: skip listener + johnny table only
+
+const DT = 0.02;
+const results = [];
+for (const id of P.WALK_BEATS) {
+  for (const side of id === 'street' ? ['arrive', 'exit'] : ['arrive']) {
+    const T = P.BEAT_TIME[id];
+    const n = Math.round(T / DT);
+    const cs = clipStartOf(id);
+    const worst = { prop: [Infinity, ''], furn: [Infinity, ''], walker: [Infinity, ''], counter: [Infinity, ''] };
+    const note = (k, margin, what) => { if (margin < worst[k][0]) worst[k] = [margin, what]; };
+    let bad = [];
+    let maxV = 0, prev = null;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, ts = u * T;
+      const { pos } = P.poseAt(id, u, { side });
+      const here = `u=${u.toFixed(2)} (${pos.x.toFixed(2)}, ${pos.z.toFixed(2)})`;
+      // room / outside / door gap
+      const ins = insideOk(pos.x, pos.z);
+      if (!ins && !outsideOk(pos.x, pos.z)) bad.push(`out of bounds at ${here}`);
+      if (prev) {
+        const a = L.inRoom(prev.x, prev.z), b = L.inRoom(pos.x, pos.z);
+        if (a !== b && !(Math.abs(prev.x - L.DOOR_X) <= DOOR_HALF && Math.abs(pos.x - L.DOOR_X) <= DOOR_HALF && Math.min(prev.z, pos.z) < L.ROOM.z0 + 0.3)) {
+          bad.push(`crosses a wall at ${here}`);
+        }
+        const v = dist(prev, pos) / DT;
+        if (v > maxV) maxV = v;
+      }
+      prev = pos;
+      // props
+      for (const o of outdoorProps) note('prop', dist(pos, o) - o.pad, `${o.kind} (${o.x.toFixed(2)}, ${o.z.toFixed(2)}) ${here}`);
+      // furniture (only inside the room)
+      if (L.inRoom(pos.x, pos.z)) {
+        if (!L.clearAt(pos.x, pos.z) && !nearSeat(pos)) bad.push(`clearAt false at ${here}`);
+        const skip = nearSeat(pos);
+        const seatPts = [...Object.entries(L.seats).map(([k, s]) => [k, s.pos]), ['listener', L.listener]];
+        for (const [k, s] of seatPts) { if (!(skip && k === 'listener')) note('furn', dist(pos, s) - 0.7, `seat ${k} ${here}`); }
+        for (const [k, tb] of Object.entries(L.tables)) { if (!(skip && k === 'johnny')) note('furn', dist(pos, tb) - (tb.r + 0.32), `table ${k} ${here}`); }
+        for (const st of STOOLS) note('furn', dist(pos, st) - 0.45, `stool (${st.x}, ${st.z}) ${here}`);
+        note('furn', dist(pos, COAT_RACK) - 0.45, `coat rack ${here}`);
+        note('counter', (COUNTER_FRONT - 0.3) - pos.z, `counter front ${here}`);
+        note('furn', dist(pos, barista) - 0.6, `barista ${here}`);
+      }
+      // walkers at the matching clip time
+      if (cs !== null) {
+        const tc = cs + ts;
+        note('walker', dist(pos, w1path(tc)) - 0.6, `walker 1 at t=${tc.toFixed(2)} ${here}`);
+        if (tc < W2_END) note('walker', dist(pos, w2path(tc)) - 0.6, `walker 2 at t=${tc.toFixed(2)} ${here}`);
+        note('walker', dist(pos, wk.w1End) - 0.6, `walker 1 seat ${here}`);
+      }
+    }
+    const tag = `${id}${id === 'street' ? ` (${side})` : ''}`;
+    report(bad.length === 0, `${tag}: inside the room or on the sidewalk, no wall crossed, clearAt${bad.length ? ': ' + [...new Set(bad)].slice(0, 3).join('; ') : ''}`);
+    for (const k of ['prop', 'furn', 'counter', 'walker']) {
+      if (k === 'walker' && cs === null) continue;
+      if (worst[k][0] === Infinity) continue; // never inside the room: nothing to measure
+      report(worst[k][0] >= 0, `${tag}: ${k} clearance margin ${worst[k][0].toFixed(2)} m  [${worst[k][1]}]`);
+    }
+    report(maxV < 1.6, `${tag}: max speed ${maxV.toFixed(2)} m/s (< 1.6), path ${P.pathLength(id, side).toFixed(1)} m in ${T} s`);
+    results.push({ tag, maxV, worst });
+  }
+}
+
+// ---------- the poses at the joins ----------
+const near = (a, b, tol = 0.01) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= tol;
+const seatP = { x: 0, y: G.EAR_Y, z: 0 };
+report(P.EYE_SEAT === G.EAR_Y, `seat eye height ${P.EYE_SEAT} equals geo.EAR_Y ${G.EAR_Y} (the firstperson.js seat)`);
+const fp = readFileSync(path.join(root, 'web/cafe/firstperson.js'), 'utf8');
+const pitchM = fp.match(/opts\.pitch \?\? (-?\d+)/);
+report(!!pitchM && Number(pitchM[1]) === P.SEAT_PITCH_DEG, `seat pitch ${P.SEAT_PITCH_DEG} deg equals the firstperson.js default (${pitchM ? pitchM[1] : 'not found'})`);
+report(near(P.poseAt('enter', 1).pos, seatP), 'enter u=1 is exactly the seat pose (0, EAR_Y, 0)');
+{
+  const e = P.poseAt('enter', 1);
+  const dx = e.look.x - e.pos.x, dz = e.look.z - e.pos.z;
+  report(Math.abs(dx) < 1e-6 && dz < 0, `enter u=1 looks along -Z (dx ${dx.toExponential(1)}, dz ${dz.toFixed(2)})`);
+  report(e.look.y < e.pos.y, `enter u=1 pitch is the seat default, slightly down (${((Math.atan2(e.look.y - e.pos.y, -dz) * 180) / Math.PI).toFixed(1)} deg)`);
+}
+report(near(P.poseAt('coffee', 0).pos, seatP), 'coffee u=0 is the seat pose');
+report(near(P.poseAt('coffee', 1).pos, seatP), 'coffee u=1 is the seat pose');
+report(near(P.poseAt('leave', 0).pos, seatP), 'leave u=0 is the seat pose');
+for (const side of ['arrive', 'exit']) {
+  report(near(P.poseAt('street', 1, { side }).pos, P.poseAt('wait', 0.5).pos, 0.02), `street (${side}) u=1 joins the wait pose`);
+}
+report(near(P.poseAt('wait', 0.5).pos, P.poseAt('enter', 0).pos, 0.02), 'wait joins the start of enter');
+report(near(P.poseAt('leave', 1).pos, P.poseAt('end', 0).pos, 0.02), 'leave u=1 joins the start of end');
+report(near(P.poseAt('sit-two', 0).pos, seatP), 'seat beats are the seat pose');
+report(P.WAYPOINTS.doorOutside.z < L.ROOM.z0 && P.WAYPOINTS.exitStreet.x < L.ROOM.x0, 'doorOutside is in front of the door, exitStreet is on street B (not street A)');
+report(Object.keys(P.BEAT_TIME).length === S.BEATS.length && P.BEAT_TIME.enter === 5 && P.BEAT_TIME.coffee === 12, 'BEAT_TIME covers every beat and matches story.js lengths');
+
+console.log(fails ? 'FAIL' : 'PASS');
+process.exit(fails ? 1 : 0);

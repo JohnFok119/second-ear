@@ -5,6 +5,7 @@ Runs Chrome once with --dump-dom to read the page title (ready errors=N), then o
 Usage: uv run python scripts/capture_pixel_cafe.py --size desktop --cam seat --out docs/research/pixel-cafe/x.png
        --page index loads index.html?focus=1#showcase (only the showcase section; headless cannot shoot a scrolled page) instead (no capture params; reads data-cafe-errors from the mount).
        --nowebgl forces the still-image fallback path (cafe.html only).
+       --story --beat <id> --u <0..1> shoots one beat of the story walk (cafe.html?story=1&beat=..&u=..); --side exit arrives from street B.
 """
 import argparse
 import re
@@ -58,6 +59,10 @@ def main() -> int:
     ap.add_argument("--yaw", type=float, default=0.0, help="seat camera yaw in degrees, + = turn left")
     ap.add_argument("--ear", default=None, choices=["two", "mine"], help="passed through as ?ear= (Listen as)")
     ap.add_argument("--page", default="cafe", choices=["cafe", "index"], help="cafe.html (default) or the real site")
+    ap.add_argument("--story", action="store_true", help="the story walk (cafe.html only); needs --beat")
+    ap.add_argument("--beat", default=None, help="with --story: the beat id (street, wait, enter, sit-two, ...)")
+    ap.add_argument("--u", type=float, default=0.0, help="with --story: how far through the beat, 0..1")
+    ap.add_argument("--side", default=None, choices=["arrive", "exit"], help="with --story: arrive from street A (default) or street B")
     ap.add_argument("--nowebgl", action="store_true", help="force the no-WebGL fallback (cafe.html only)")
     ap.add_argument("--stats", action="store_true", help="print draw calls, triangles and ms per frame (no screenshot)")
     ap.add_argument("--size", default="desktop", choices=list(SIZES))
@@ -73,6 +78,10 @@ def main() -> int:
                  + ("&stats=1" if a.stats else "")
                  + (f"&pos={a.pos}" if a.pos else "") + (f"&look={a.look}" if a.look else "")
                  + (f"&fov={a.fov}" if a.fov else "") + ("&roof=0" if a.noroof else ""))
+        if a.story:
+            if not a.beat:
+                ap.error("--story needs --beat")
+            query += f"&story=1&beat={a.beat}&u={a.u}" + (f"&side={a.side}" if a.side else "")
         url = f"http://127.0.0.1:{PORT}/cafe.html?{query}"
     out = Path(a.out).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)

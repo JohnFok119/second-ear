@@ -331,10 +331,13 @@ export async function buildWorld(THREE, scene, sceneData = null) {
     }
     return v;
   }
+  // the story camera can hold the door open (0..1) where the scene does not cover a pass; the larger of the two wins
+  let doorHold = 0;
+  function setDoorHold(v) { doorHold = Math.min(1, Math.max(0, v || 0)); }
   function update(t) {
-    pivot.rotation.y = -MAX_SWING * doorOpenness(t); // swings inward, toward +Z
+    pivot.rotation.y = -MAX_SWING * Math.max(doorOpenness(t), doorHold); // swings inward, toward +Z
   }
   update(0);
 
-  return { group, anchors, update, doorOpenness };
+  return { group, anchors, update, doorOpenness, setDoorHold };
 }
