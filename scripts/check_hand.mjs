@@ -73,10 +73,49 @@ report(ph0.caps.length >= 10 && ph0.caps.some((c) => c.name.startsWith('thumb'))
 const ty = (t) => H.handPose('phone', t).caps.find((c) => c.name === 'thumb tip').b[1];
 report(ty(0.5) - ty(1.3) > 0.03, `the thumb flicks up the screen (tip y ${ty(0.5).toFixed(3)} at flick end, ${ty(1.3).toFixed(3)} later at rest)`);
 
+// handedness, phone (a RIGHT hand seen by its owner: fingertips round the LEFT edge, thumb from the RIGHT edge)
+{
+  const fingers = ph0.caps.filter((c) => c.name.startsWith('finger'));
+  const tips = fingers.filter((c) => c.name.endsWith('tip'));
+  report(tips.length === 4 && tips.every((c) => c.b[0] <= -B.hx), 'phone: all four fingertips lie beyond the phone left edge');
+  report(fingers.every((c) => Math.max(c.a[0], c.b[0]) < B.hx), 'phone: no finger reaches the right edge (nothing but the thumb there)');
+  report(tips[0].b[1] > tips[1].b[1] && tips[1].b[1] > tips[2].b[1] && tips[2].b[1] > tips[3].b[1], 'phone: index highest, little finger lowest');
+  report(ph0.ells.every((e) => e.c[0] + e.half[0] <= B.hx), 'phone: the palm stays behind the phone (no heel past the right edge)');
+  let thumbOver = true, rootOk = true, worstTip = '';
+  for (let t = 0; t <= 4.8; t += 0.02) {
+    const P = H.handPose('phone', t);
+    const tip = P.caps.find((c) => c.name === 'thumb tip').b;
+    if (!(Math.abs(tip[0]) < B.hx - 0.005 && Math.abs(tip[1]) < B.hy - 0.008 && tip[2] > B.hz)) { thumbOver = false; worstTip = `t=${t.toFixed(2)} tip ${tip.map((v) => v.toFixed(3))}`; }
+    if (P.caps.find((c) => c.name === 'thumb root').a[0] < B.hx) rootOk = false;
+  }
+  report(thumbOver, `phone: the thumb tip stays over the screen for the whole flick cycle ${worstTip}`);
+  report(rootOk, 'phone: the thumb base lies beyond the right edge');
+}
+
 const cupPose = H.handPose('cup', 0);
 const wc = worst(cupPose, sdCup);
 report(wc.m >= -TOL, `cup: nothing of the hand inside the cup (worst margin ${(wc.m * 1000).toFixed(2)} mm, ${wc.who})`);
-report(cupPose.caps.filter((c) => c.name.startsWith('finger')).length === 16 && cupPose.caps.some((c) => c.name === 'thumb'), 'cup pose has four fingers wrapped round the front and a thumb');
+report(cupPose.caps.filter((c) => c.name.startsWith('finger')).length >= 16 && cupPose.caps.some((c) => c.name.startsWith('thumb')), 'cup pose has four fingers wrapped round the cup and a thumb');
+{
+  const thumbTip = cupPose.caps.find((c) => c.name === 'thumb tip').b;
+  report(thumbTip[2] > 0, `cup: the thumb tip is nearer the viewer than the cup axis (z ${thumbTip[2].toFixed(3)})`);
+  report(thumbTip[0] < cupPose.caps.find((c) => c.name === 'thumb base').a[0], 'cup: the thumb points left');
+  const lastOf = (i) => { const l = cupPose.caps.filter((c) => c.name.startsWith(`finger${i} `)); return l[l.length - 1].b; };
+  const ftips = [0, 1, 2, 3].map(lastOf);
+  report(ftips.every((p) => p[2] < 0 && p[0] < -C.r0), 'cup: all four fingertips are farther than the axis and left of it, past the cup left edge');
+  const mids = [0, 1, 2, 3].map((i) => cupPose.caps.filter((c) => c.name.startsWith(`finger${i} `)).map((c) => c.a[2]));
+  report(mids.every((zs) => zs.slice(1).every((z) => z < 0)), 'cup: the finger wraps run round the far side');
+  const palm = cupPose.ells.find((e) => e.name === 'palm');
+  report(palm.c[0] > 0, 'cup: the palm centre is right of the cup axis');
+}
+
+// wave: the BACK of a right hand, so the thumb is left of the palm centre, fingers up
+{
+  const wv = H.handPose('wave', 0), palm = wv.ells.find((e) => e.name === 'palm'), th = wv.caps.find((c) => c.name === 'thumb');
+  const fng = wv.caps.filter((c) => c.name.startsWith('finger'));
+  report(th.b[0] < palm.c[0] && th.a[0] < palm.c[0], 'wave: the thumb is left of the palm centre (back of the hand seen)');
+  report(fng.length === 4 && fng.every((c) => c.b[1] > palm.c[1]) && fng[0].b[0] < fng[3].b[0], 'wave: four fingers point up, index on the left, little finger on the right');
+}
 
 console.log(fails ? 'FAIL' : 'PASS');
 process.exit(fails ? 1 : 0);
