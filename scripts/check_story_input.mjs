@@ -1,49 +1,21 @@
 // Drives the story walk (cafe.html?story=1) in real headless Chrome over the DevTools protocol and checks the inputs.
 // Run: node scripts/check_story_input.mjs   (Node >= 22 for the global WebSocket; no npm packages). Prints PASS / FAIL lines, exit 1 on FAIL.
-import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launchChrome, sleep, startServer, waitFor } from './cdp_util.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const PORT = 8777, DEBUG = 9333;
-const URL = `http://127.0.0.1:${PORT}/cafe.html?story=1`;
+let URL = null; // set once the private server is up (a free port per run, so no other test can hold or kill it)
 
 let fails = 0;
 const report = (ok, msg) => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', msg); };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 if (typeof WebSocket === 'undefined') { console.log('SKIP node has no global WebSocket (need Node >= 22)'); process.exit(0); }
 if (!existsSync(CHROME)) { console.log('SKIP Chrome not found at', CHROME); process.exit(0); }
 
-async function serverUp() { try { return (await fetch(`http://127.0.0.1:${PORT}/cafe.html`)).ok; } catch { return false; } }
-
-const procs = [];
-let prof = null;
-async function ensureServer() {
-  if (await serverUp()) return;
-  const venv = path.join(ROOT, '.venv', 'Scripts', 'python.exe');
-  const py = existsSync(venv) ? venv : 'python';
-  procs.push(spawn(py, ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '-d', path.join(ROOT, 'web')], { stdio: 'ignore' }));
-  for (let i = 0; i < 50 && !(await serverUp()); i++) await sleep(200);
-}
-
-async function launch() {
-  prof = mkdtempSync(path.join(tmpdir(), 'story-input-'));
-  procs.push(spawn(CHROME, ['--headless=new', '--hide-scrollbars', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-    `--remote-debugging-port=${DEBUG}`, `--user-data-dir=${prof}`, '--window-size=1280,800', '--no-first-run', 'about:blank'], { stdio: 'ignore' }));
-  for (let i = 0; i < 100; i++) {
-    try {
-      const list = await (await fetch(`http://127.0.0.1:${DEBUG}/json/list`)).json();
-      const page = list.find((t) => t.type === 'page');
-      if (page) return page.webSocketDebuggerUrl;
-    } catch { /* not up yet */ }
-    await sleep(200);
-  }
-  throw new Error('Chrome did not open a debugging port');
-}
+let server = null, chrome = null;
 
 function connect(url) {
   const ws = new WebSocket(url);
@@ -74,6 +46,9 @@ const ev = async (expr) => {
 const st = () => ev('(() => { const s = window.__cafe.story; return { i: s.i, id: window.__beats ? window.__beats[s.i] : s.i, local: s.local, clicked: s.clicked, paused: s.paused, stay: s.stay, side: s.side }; })()');
 const BEAT_IDS = ['street', 'wait', 'enter', 'sit-two', 'switch', 'sit-mine', 'coffee', 'sit-again', 'leave', 'end'];
 const beat = async () => BEAT_IDS[(await st()).i];
+// wait (up to 4 s) for the story to be on a beat, then return the beat it is on
+const waitBeat = async (id) => { await waitFor(async () => (await beat()) === id, 4000, 40); return beat(); };
+const waitRect = async (sel, want = true) => { await waitFor(async () => !!(await rectOf(sel)) === want, 4000, 40); return rectOf(sel); };
 const act = (a) => ev(`window.__cafe.storyAct(${JSON.stringify(a)})`);
 const rectOf = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.hidden || e.offsetParent === null && getComputedStyle(e).position !== 'fixed') return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
 
@@ -108,7 +83,8 @@ const unpark = async () => { await act({ type: 'resume' }); };
 const blur = () => ev('document.activeElement && document.activeElement.blur(); true');
 
 async function run() {
-  cdp = await connect(await launch());
+  chrome = await launchChrome(CHROME, ['--window-size=1280,800']);
+  cdp = await connect(chrome.wsUrl);
   cdp.on((d) => {
     if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('console.error: ' + d.params.args.map((a) => a.value ?? a.description ?? '').join(' '));
     if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text));
@@ -117,11 +93,7 @@ async function run() {
   await cdp.send('Runtime.enable'); await cdp.send('Log.enable'); await cdp.send('Page.enable');
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Page.navigate', { url: URL });
-  let ready = false;
-  for (let i = 0; i < 150 && !ready; i++) {
-    await sleep(300);
-    try { ready = await ev(`!!(window.__cafe && window.__cafe.story && document.querySelector('.story-ui') && document.querySelector('[data-cafe-ready="1"]'))`); } catch { /* page still loading */ }
-  }
+  const ready = !!(await waitFor(() => ev(`!!(window.__cafe && window.__cafe.story && document.querySelector('.story-ui') && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300));
   report(ready, 'page ready (story mode, webgl scene built)');
   if (!ready) return;
   await sleep(1000);
@@ -135,7 +107,8 @@ async function run() {
 
   // 2. click on empty stage
   await click(640, 200);
-  await sleep(300);
+  await waitFor(async () => (await st()).clicked, 4000, 40);
+  await waitBeat('enter');
   const c = await st();
   console.log(`INFO click on empty stage from street: beat=${BEAT_IDS[c.i]} clicked=${c.clicked}`);
   report(c.clicked === true, 'click on empty stage sets clicked');
@@ -143,59 +116,58 @@ async function run() {
 
   // 3. wait beat: Continue
   await act({ type: 'jump', id: 'wait' });
-  await sleep(300);
-  const cr = await rectOf('.story-continue');
+  const cr = await waitRect('.story-continue');
   report(!!cr && cr.w > 0, 'on wait: Continue button visible');
-  if (cr) { await clickSel('.story-continue'); await sleep(300); }
-  report((await beat()) === 'enter', `Continue leads to enter (got ${await beat()})`);
+  if (cr) await clickSel('.story-continue');
+  report((await waitBeat('enter')) === 'enter', `Continue leads to enter (got ${await beat()})`);
 
   // 3b. dot click jumps
   await parkAt('street'); await unpark(); // dots exist; jump by clicking the dot for sit-two (4th dot, wait has none)
   await act({ type: 'pause' });
   const dotIdx = await ev(`Array.from(document.querySelectorAll('.story-dot')).findIndex((d) => d.getAttribute('aria-label') === 'Two ears')`);
   await click(...(await ev(`(() => { const r = document.querySelectorAll('.story-dot')[${dotIdx}].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`)));
-  await sleep(300);
+  await waitBeat('sit-two');
   report((await beat()) === 'sit-two', `dot click jumps to sit-two (got ${await beat()})`);
 
   // 4. wheel
   await parkAt('sit-two'); await blur();
-  await wheel(120); await sleep(300);
+  await wheel(120); await waitBeat('switch');
   report((await beat()) === 'switch', `wheel down once -> next beat (got ${await beat()})`);
   await sleep(700);
   await parkAt('sit-two'); await sleep(700);
-  await wheel(120); await sleep(100); await wheel(120); await sleep(300);
+  await wheel(120); await sleep(100); await wheel(120); await waitBeat('switch'); await sleep(200);
   report((await beat()) === 'switch', `two wheel events 100 ms apart -> one step (got ${await beat()})`);
   await sleep(700);
-  await wheel(-120); await sleep(300);
+  await wheel(-120); await waitBeat('sit-two');
   report((await beat()) === 'sit-two', `wheel up -> previous beat (got ${await beat()})`);
 
   // 5. keys, canvas not focused
   await parkAt('sit-two'); await blur();
-  await key('ArrowRight'); await sleep(200);
+  await key('ArrowRight'); await waitBeat('switch');
   report((await beat()) === 'switch', `ArrowRight -> next (got ${await beat()})`);
-  await key('ArrowLeft'); await sleep(200);
+  await key('ArrowLeft'); await waitBeat('sit-two');
   report((await beat()) === 'sit-two', `ArrowLeft -> prev (got ${await beat()})`);
-  await key(' '); await sleep(200);
+  await key(' '); await waitBeat('switch');
   report((await beat()) === 'switch', `Space -> next (got ${await beat()})`);
   // with the canvas focused (a click on it focuses it when it is focusable) keys must still work
   await parkAt('sit-two');
   await ev(`(() => { const c = document.querySelector('canvas'); if (c) c.focus(); return document.activeElement && document.activeElement.tagName; })()`);
-  await key('ArrowRight'); await sleep(200);
+  await key('ArrowRight'); await sleep(300);
   console.log(`INFO ArrowRight with canvas focused: beat=${await beat()}`);
 
   // 6. Stay
   await parkAt('sit-two'); await unpark();
-  report(!!(await rectOf('.story-stay')), 'Stay visible on a seat beat');
-  await clickSel('.story-stay'); await sleep(200);
+  report(!!(await waitRect('.story-stay')), 'Stay visible on a seat beat');
+  await clickSel('.story-stay'); await waitFor(async () => (await st()).stay === true, 3000, 40);
   report((await st()).stay === true, 'Stay button sets stay');
   await ev(`window.__cafe.story.local = 24.2; true`);
   await sleep(3200);
   const held = await st();
   report(BEAT_IDS[held.i] === 'sit-two' && held.local < 25, `Stay holds past the beat length of 25 s (beat=${BEAT_IDS[held.i]} local=${held.local.toFixed(2)})`);
-  await clickSel('.story-stay'); await sleep(200);
+  await clickSel('.story-stay'); await waitFor(async () => (await st()).stay === false, 3000, 40);
   report((await st()).stay === false, 'Move on clears stay');
   await ev(`window.__cafe.story.local = 24.2; true`);
-  await sleep(2500);
+  await waitFor(async () => (await beat()) !== 'sit-two', 6000, 50);
   report((await beat()) !== 'sit-two', `without Stay the beat ends and moves on (got ${await beat()})`);
   for (const id of ['street', 'enter', 'switch', 'coffee', 'leave', 'end']) {
     await parkAt(id);
@@ -204,13 +176,13 @@ async function run() {
   report(true, 'Stay hidden on non-seat beats (street, enter, switch, coffee, leave, end)');
 
   // 7. Pause / Play
-  await act({ type: 'jump', id: 'sit-two' }); await act({ type: 'resume' }); await sleep(300);
-  await clickSel('.story-pause'); await sleep(250);
+  await act({ type: 'jump', id: 'sit-two' }); await act({ type: 'resume' }); await waitRect('.story-pause'); await sleep(300);
+  await clickSel('.story-pause'); await waitFor(async () => (await st()).paused, 3000, 40);
   const p0 = await st(); await sleep(900); const p1 = await st();
   report(p0.paused && p1.local === p0.local, `Pause stops local (${p0.local.toFixed(2)} -> ${p1.local.toFixed(2)})`);
   const label = await ev(`document.querySelector('.story-pause').textContent`);
   report(label === 'Play', `Pause button reads Play while paused (got ${label})`);
-  await clickSel('.story-pause'); await sleep(900);
+  await clickSel('.story-pause'); await waitFor(async () => !(await st()).paused, 3000, 40); await sleep(900);
   const p2 = await st();
   report(!p2.paused && p2.local > p1.local, `Play resumes (local ${p1.local.toFixed(2)} -> ${p2.local.toFixed(2)})`);
 
@@ -219,7 +191,7 @@ async function run() {
   const card0 = await rectOf('.story-end');
   report(!card0, 'end: card is hidden at the start of the beat (before the delay)');
   await act({ type: 'resume' });
-  await sleep(2600);
+  await waitRect('.story-end'); await sleep(300);
   await act({ type: 'pause' }); await sleep(900);
   const card1 = await rectOf('.story-end');
   report(!!card1 && card1.w > 0, `end: card appears after the delay (local ${(await st()).local.toFixed(2)})`);
@@ -238,12 +210,12 @@ async function run() {
   report(BEAT_IDS[afterLink.i] === 'end' && afterLink.side === before.side, `end: a click on a link does not advance or restart (beat=${BEAT_IDS[afterLink.i]} side=${afterLink.side})`);
   // Walk in again
   await act({ type: 'resume' });
-  await clickSel('.story-again'); await sleep(300);
+  await clickSel('.story-again'); await waitBeat('street');
   const r0 = await st();
   report(BEAT_IDS[r0.i] === 'street' && r0.side === 'exit' && r0.clicked === true, `Walk in again -> street, side exit, clicked (beat=${BEAT_IDS[r0.i]} side=${r0.side} clicked=${r0.clicked})`);
   report(!(await rectOf('.story-end')), 'Walk in again: the end card is gone');
   await ev(`window.__cafe.story.local = 9.9; true`);
-  await sleep(700);
+  await waitBeat('enter');
   report((await beat()) === 'enter', `after the street beat the wait is skipped and the walk goes to enter (got ${await beat()})`);
   await act({ type: 'pause' });
 
@@ -252,12 +224,12 @@ async function run() {
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await sleep(800);
   await parkAt('sit-two');
-  await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await sleep(300);
+  await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await waitBeat('switch');
   report((await beat()) === 'switch', `phone: vertical swipe up -> next (got ${await beat()})`);
   await parkAt('sit-mine');
   await touch([[80, 400], [130, 404], [200, 408], [280, 410]]); await sleep(300);
   report((await beat()) === 'sit-mine', `phone: horizontal drag on a seat beat does not change beat (got ${await beat()})`);
-  await touch([[195, 300], [195, 360], [195, 420]]); await sleep(300);
+  await touch([[195, 300], [195, 360], [195, 420]]); await waitFor(async () => (await beat()) !== 'sit-mine', 3000, 40);
   report((await beat()) === 'sit-two' || (await beat()) === 'switch', `phone: vertical swipe down -> prev (got ${await beat()})`);
   const sw = await ev('document.documentElement.scrollWidth');
   report(sw <= 390, `scrollWidth ${sw} <= 390`);
@@ -299,14 +271,14 @@ async function run() {
 }
 
 try {
-  await ensureServer();
+  server = await startServer(ROOT);
+  URL = `http://127.0.0.1:${server.port}/cafe.html?story=1`;
   await run();
 } catch (e) {
   report(false, 'check crashed: ' + (e && e.stack || e));
 } finally {
   try { cdp && cdp.close(); } catch { /* closing */ }
-  for (const p of procs) { try { p.kill(); } catch { /* gone */ } }
-  await sleep(500);
-  if (prof) { try { rmSync(prof, { recursive: true, force: true }); } catch { /* chrome still holds it */ } }
+  if (chrome) await chrome.cleanup();
+  if (server) { try { server.proc.kill(); } catch { /* gone */ } }
 }
 process.exit(fails ? 1 : 0);

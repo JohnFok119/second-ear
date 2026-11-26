@@ -1,0 +1,99 @@
+// Records the untouched story walk (index.html, live story mode) from the street to the end card, silent, as an mp4.
+// Usage: node scripts/record_story.mjs <desktop|phone> <out.mp4>
+//   desktop = 1280x800, phone = 390x844 (device metrics, mobile emulation). Node >= 22 (global WebSocket), Chrome and ffmpeg on PATH.
+// The visitor is simulated by one click on the Continue button as soon as the wait beat shows. Frames come from Page.startScreencast
+// (jpeg + the real capture timestamps), then ffmpeg's concat demuxer holds each frame for its real duration and resamples to a steady rate.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { launchChrome, sleep, startServer, waitFor } from './cdp_util.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const FPS = 30;
+const [kind, out] = process.argv.slice(2);
+const SIZES = { desktop: [1280, 800, false], phone: [390, 844, true] };
+if (!SIZES[kind] || !out) { console.error('usage: node scripts/record_story.mjs <desktop|phone> <out.mp4>'); process.exit(2); }
+if (!existsSync(CHROME)) { console.error('no Chrome'); process.exit(2); }
+const [W, H, mobile] = SIZES[kind];
+
+const frames = []; // { file, t }
+const work = mkdtempSync(path.join(tmpdir(), 'story-rec-'));
+let server = null, chrome = null, ws = null, code = 0;
+try {
+  server = await startServer(ROOT);
+  chrome = await launchChrome(CHROME, [`--window-size=${W},${H}`]);
+  ws = new WebSocket(chrome.wsUrl);
+  let id = 0; const pending = new Map(); const errors = [];
+  let onFrame = null;
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id && pending.has(d.id)) { const p = pending.get(d.id); pending.delete(d.id); d.error ? p.rej(new Error(d.error.message)) : p.res(d.result); }
+    else if (d.method === 'Page.screencastFrame') onFrame && onFrame(d.params);
+    else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
+  };
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error('websocket error')); });
+  const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
+  const ev = async (expr) => (await send('Runtime.evaluate', { expression: expr, returnByValue: true })).result.value;
+  const rectOf = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`);
+
+  await send('Runtime.enable'); await send('Page.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile });
+  await send('Page.navigate', { url: `http://127.0.0.1:${server.port}/index.html` });
+  const ready = await waitFor(() => ev(`!!(window.__cafe && window.__cafe.story && document.querySelector('[data-cafe-ready="1"]'))`), 60000, 200);
+  if (!ready) throw new Error('story did not become ready');
+
+  onFrame = (p) => {
+    const file = path.join(work, `f${String(frames.length).padStart(6, '0')}.jpg`);
+    writeFileSync(file, Buffer.from(p.data, 'base64'));
+    frames.push({ file, t: p.metadata.timestamp });
+    send('Page.screencastFrameAck', { sessionId: p.sessionId }).catch(() => {});
+  };
+  await send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
+
+  // the visitor: click Continue the moment the wait beat shows it
+  const cont = await waitFor(() => rectOf('.story-continue'), 60000, 100);
+  if (!cont) throw new Error('the wait beat never showed Continue');
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cont.x, y: cont.y });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cont.x, y: cont.y, button: 'left', buttons: 1, clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cont.x, y: cont.y, button: 'left', buttons: 0, clickCount: 1 });
+
+  const end = await waitFor(() => rectOf('.story-end'), 180000, 200);
+  if (!end) throw new Error('the end card never showed');
+  await sleep(3000); // hold on the card
+  await send('Page.stopScreencast');
+  if (errors.length) console.log('exceptions:', errors.slice(0, 3).join(' | '));
+  if (frames.length < 2) throw new Error('no frames captured');
+
+  const span = frames[frames.length - 1].t - frames[0].t;
+  console.log(`captured ${frames.length} frames over ${span.toFixed(1)} s = ${(frames.length / span).toFixed(1)} frames/s (screencast changes only)`);
+  // concat list: each frame lasts until the next one's timestamp; the last one is held for one output frame
+  let list = '';
+  frames.forEach((f, i) => {
+    const dur = i + 1 < frames.length ? Math.max(0.001, frames[i + 1].t - f.t) : 1 / FPS;
+    list += `file '${f.file.replace(/\\/g, '/')}'\nduration ${dur.toFixed(4)}\n`;
+  });
+  list += `file '${frames[frames.length - 1].file.replace(/\\/g, '/')}'\n`;
+  const listFile = path.join(work, 'list.txt');
+  writeFileSync(listFile, list);
+  const outAbs = path.resolve(out);
+  let crf = 23;
+  for (;;) {
+    await new Promise((res, rej) => {
+      const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile,
+        '-vf', `fps=${FPS},scale=in_range=pc:out_range=tv,format=yuv420p`, '-c:v', 'libx264', '-crf', String(crf), '-preset', 'medium', '-movflags', '+faststart', '-an', outAbs], { stdio: 'inherit' });
+      ff.on('exit', (c) => (c === 0 ? res() : rej(new Error('ffmpeg exit ' + c))));
+    });
+    const mb = statSync(outAbs).size / 1e6;
+    console.log(`wrote ${outAbs} (${mb.toFixed(1)} MB, crf ${crf}, ${FPS} fps)`);
+    if (mb < 25 || crf >= 36) break;
+    crf += 4;
+  }
+} catch (e) { console.error(String(e && e.stack || e)); code = 1; }
+try { ws && ws.close(); } catch { /* closing */ }
+if (chrome) await chrome.cleanup();
+if (server) { try { server.proc.kill(); } catch { /* gone */ } }
+try { rmSync(work, { recursive: true, force: true }); } catch { /* temp */ }
+process.exit(code);

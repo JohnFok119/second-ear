@@ -21,6 +21,19 @@ listener with two ears, or one, perceives.
 
 Design: [ARCHITECTURE.md](ARCHITECTURE.md) · Plain-English write-up of each phase: [LEARNING.md](LEARNING.md) · Build steps: [PLAN.md](PLAN.md) · Sources: [docs/research](docs/research/2026-10-22-sources.md)
 
+## The site: a walk through the café
+
+The front page ([index.html](web/index.html)) is now one first-person walk through the café: you come in from the
+street, hear it with two ears, then with my ear, get a coffee, and leave. It starts walking on its own, and you can
+step between moments by clicking, scrolling, using the arrow keys or swiping. The write-up and the earlier viewer
+live on [details.html](web/details.html), and the walk's last card links to both.
+
+Honesty notes: the café sound is computed for the seat only, the walking sound is approximate, and the marks on screen
+are the model's guesses, not the truth.
+
+Run the checks with `uv run pytest -q`. The node check scripts (the walk's beats, path, sound, marks, inputs in a real
+headless Chrome, and the details page) are listed in [web/README.md](web/README.md).
+
 ## Results
 
 All numbers are on the 78 test recordings (the "dev-test" split) of STARSS23 (Sony-TAu Realistic

@@ -3,26 +3,17 @@
 // Prints "title: <document.title>" once the page title starts with ready/failed (or "title: " on timeout), then writes the PNG.
 // A page with a café mount (index.html) reports ready when the mount is flagged: the title is then "ready errors=<data-cafe-errors>"; a page without one (details.html) is shot after 3 s.
 // The 5th argument "desktop" turns mobile emulation off.
-import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { existsSync, writeFileSync } from 'node:fs';
+import { launchChrome, sleep } from './cdp_util.mjs';
 
 const [url, out, w, h, kind] = process.argv.slice(2);
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const DEBUG = 9334;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 if (!existsSync(CHROME)) { console.error('no Chrome'); process.exit(2); }
-const prof = mkdtempSync(path.join(tmpdir(), 'cafe-cdp-'));
-const proc = spawn(CHROME, ['--headless=new', '--hide-scrollbars', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-  `--remote-debugging-port=${DEBUG}`, `--user-data-dir=${prof}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+let chrome = null;
 let code = 0;
 try {
-  let wsUrl = null;
-  for (let i = 0; i < 100 && !wsUrl; i++) {
-    try { wsUrl = (await (await fetch(`http://127.0.0.1:${DEBUG}/json/list`)).json()).find((t) => t.type === 'page')?.webSocketDebuggerUrl; } catch { await sleep(200); }
-  }
-  if (!wsUrl) throw new Error('Chrome did not open a debugging port');
+  chrome = await launchChrome(CHROME); // free debugging port + unique profile per run
+  const wsUrl = chrome.wsUrl;
   const ws = new WebSocket(wsUrl);
   let id = 0; const pending = new Map();
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { const p = pending.get(d.id); pending.delete(d.id); d.error ? p.rej(new Error(d.error.message)) : p.res(d.result); } };
@@ -46,7 +37,5 @@ try {
   writeFileSync(out, Buffer.from(shot.data, 'base64'));
   ws.close();
 } catch (e) { console.error(String(e)); code = 1; }
-proc.kill();
-await sleep(500);
-try { rmSync(prof, { recursive: true, force: true }); } catch { /* chrome still holds it */ }
+if (chrome) await chrome.cleanup();
 process.exit(code);

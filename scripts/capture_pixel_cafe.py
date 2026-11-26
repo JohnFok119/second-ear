@@ -23,8 +23,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 PORT = 8777
 SIZES = {"desktop": (1280, 800), "phone": (400, 860), "p390": (390, 844)}
-FLAGS = ["--headless=new", "--hide-scrollbars", "--use-angle=swiftshader",
-         "--enable-unsafe-swiftshader", "--virtual-time-budget=15000"]
+FLAGS = ["--headless=new", "--hide-scrollbars", "--use-angle=d3d11",
+         "--mute-audio", "--virtual-time-budget=15000"]
 
 
 def server_up() -> bool:

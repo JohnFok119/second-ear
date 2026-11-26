@@ -37,6 +37,9 @@ built unattended by a fresh session.** Review page (history of the questions): `
   the build, not a backdrop (story-walk-C3).
 - Build approved; Johnny is away; fresh context.
 
+## Captain, 2026-11-25 (aboard)
+- Mute every headless Chrome run (`--mute-audio`): he was hearing the café through his speakers while listening to music.
+
 ## First Mate defaults for the questions Johnny left unanswered (he can overrule any of them)
 - Story lines: the drafts in `ARCHITECTURE.md` stand until he edits them.
 - Model on a street walk (C10): not in this run. The street has sound and no marks, so it is not needed.

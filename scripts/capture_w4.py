@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 PORT = 0  # ephemeral, so no other server can answer
 WIDTHS = {"desktop": 1280, "phone": 390}
-FLAGS = ["--headless=new", "--user-data-dir=" + str(Path(__import__("tempfile").gettempdir()) / "w4_chrome_profile"), "--no-first-run", "--hide-scrollbars", "--use-angle=swiftshader",
-         "--enable-unsafe-swiftshader", "--virtual-time-budget=6000"]
+FLAGS = ["--headless=new", "--user-data-dir=" + str(Path(__import__("tempfile").gettempdir()) / "w4_chrome_profile"), "--no-first-run", "--hide-scrollbars", "--use-angle=d3d11",
+         "--mute-audio", "--virtual-time-budget=6000"]
 INJECT = (b"<script>{const f=()=>{const s=document.querySelector('#how');"
           b"window.parent.document.title='h='+Math.ceil(s.getBoundingClientRect().bottom+scrollY)+';sw='+document.documentElement.scrollWidth;};"
           b"f();setTimeout(f,500);}</script>"

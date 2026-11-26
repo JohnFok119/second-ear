@@ -1,47 +1,22 @@
 // Loads web/details.html (the write-up + the earlier viewer) in real headless Chrome over the DevTools protocol and checks it:
 // no console errors or exceptions, the sections are there, no café mount, the link back to the walk, then again with the advanced viewer open.
 // Run: node scripts/check_details_page.mjs   (Node >= 22 for the global WebSocket; no npm packages). Prints PASS / FAIL lines, exit 1 on FAIL.
-import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launchChrome, sleep, startServer, waitFor } from './cdp_util.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const PORT = 8781, DEBUG = 9341;
-const BASE = `http://127.0.0.1:${PORT}`;
+let BASE = null; // private server on a free port, set in main
 
 let fails = 0;
 const report = (ok, msg) => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', msg); };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 if (typeof WebSocket === 'undefined') { console.log('SKIP node has no global WebSocket (need Node >= 22)'); process.exit(0); }
 if (!existsSync(CHROME)) { console.log('SKIP Chrome not found at', CHROME); process.exit(0); }
 
-async function serverUp() { try { return (await fetch(`${BASE}/details.html`)).ok; } catch { return false; } }
-const procs = [];
-let prof = null;
-async function ensureServer() {
-  if (await serverUp()) return;
-  const venv = path.join(ROOT, '.venv', 'Scripts', 'python.exe');
-  const py = existsSync(venv) ? venv : 'python';
-  procs.push(spawn(py, ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '-d', path.join(ROOT, 'web')], { stdio: 'ignore' }));
-  for (let i = 0; i < 50 && !(await serverUp()); i++) await sleep(200);
-}
-async function launch() {
-  prof = mkdtempSync(path.join(tmpdir(), 'details-check-'));
-  procs.push(spawn(CHROME, ['--headless=new', '--hide-scrollbars', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-    `--remote-debugging-port=${DEBUG}`, `--user-data-dir=${prof}`, '--window-size=1280,800', '--no-first-run', 'about:blank'], { stdio: 'ignore' }));
-  for (let i = 0; i < 100; i++) {
-    try {
-      const page = (await (await fetch(`http://127.0.0.1:${DEBUG}/json/list`)).json()).find((t) => t.type === 'page');
-      if (page) return page.webSocketDebuggerUrl;
-    } catch { /* not up yet */ }
-    await sleep(200);
-  }
-  throw new Error('Chrome did not open a debugging port');
-}
+let server = null, chrome = null;
 function connect(url) {
   const ws = new WebSocket(url);
   let id = 0;
@@ -71,11 +46,13 @@ const ev = async (expr) => {
 async function load(url) {
   errors = [];
   await cdp.send('Page.navigate', { url });
-  await sleep(3000);
+  await waitFor(() => ev(`document.readyState === 'complete'`), 30000, 100);
+  await sleep(3000); // the check is "no errors after 3 s": late errors are the point, so this stays a fixed settle
 }
 
 async function run() {
-  cdp = await connect(await launch());
+  chrome = await launchChrome(CHROME, ['--window-size=1280,800']);
+  cdp = await connect(chrome.wsUrl);
   cdp.on((d) => {
     if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('console.error: ' + d.params.args.map((a) => a.value ?? a.description ?? '').join(' '));
     if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text));
@@ -111,14 +88,14 @@ async function run() {
 }
 
 try {
-  await ensureServer();
+  server = await startServer(ROOT);
+  BASE = `http://127.0.0.1:${server.port}`;
   await run();
 } catch (e) {
   report(false, 'check crashed: ' + (e && e.stack || e));
 } finally {
   try { cdp && cdp.close(); } catch { /* closing */ }
-  for (const p of procs) { try { p.kill(); } catch { /* gone */ } }
-  await sleep(500);
-  if (prof) { try { rmSync(prof, { recursive: true, force: true }); } catch { /* chrome still holds it */ } }
+  if (chrome) await chrome.cleanup();
+  if (server) { try { server.proc.kill(); } catch { /* gone */ } }
 }
 process.exit(fails ? 1 : 0);
