@@ -91,12 +91,12 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - [x] **story-walk-C9 The page is the walk.** `index.html` is the stage only; old sections and the earlier viewer
   move to `web/details.html` (linked from the end card); tests, fallback and `web/README.md` updated.
   *Done when:* pytest green, no dead imports, `details.html` loads with no console errors.
-- [ ] **story-walk-C13 Longer café clip.** About 75 s, fresh LibriSpeech speech (on disk), nobody repeats; both models
+- [x] **story-walk-C13 Longer café clip.** About 75 s, fresh LibriSpeech speech (on disk), nobody repeats; both models
   re-run (inference only); words + clarity; story clip times run straight through (no seek). *Done when:* checks green,
   stills of the left talker in both ear modes.
-- [ ] **story-walk-C14 Hear the switch.** Ear meters (left/right bars, left goes flat with a cross in my ear); words he cannot
+- [x] **story-walk-C14 Hear the switch.** Ear meters (left/right bars, left goes flat with a cross in my ear); words he cannot
   hear scribbled/blurred; sound boxes darken/blur in my ear. *Done when:* stills two ears vs my ear at the left talker.
-- [ ] **story-walk-C15 Fixes 2026-11-25.** Hand no longer clips the phone or cup; leave goes back along street A, no snap.
+- [x] **story-walk-C15 Fixes 2026-11-25.** Hand no longer clips the phone or cup; leave goes back along street A, no snap.
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [ ] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).
