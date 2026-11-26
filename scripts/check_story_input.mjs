@@ -266,6 +266,57 @@ async function run() {
     report(info.hit.length === 0, `phone ${id}: story line does not overlap edge chips${info.hit.length ? ' :: ' + info.hit.join('; ') : ''}`);
   }
 
+  // 9. sound in a real browser: index.html live story, Continue at the wait beat, then 20 s of café sound
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await cdp.send('Page.navigate', { url: URL.replace('cafe.html?story=1', 'index.html') });
+  await sleep(500);
+  const ready2 = !!(await waitFor(() => ev(`!!(window.__cafe && window.__cafe.story && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300));
+  report(ready2, 'index.html live: story ready');
+  const contShown = !!(await waitFor(async () => !!(await rectOf('.story-continue')), 20000, 100));
+  report(contShown, 'index.html live: Continue shows at the wait beat');
+  if (contShown) await clickSel('.story-continue');
+  await waitBeat('enter');
+  await sleep(1500);
+  const aud = () => ev(`(() => { const a = window.__cafe.audio, s = window.__cafe.story; return { has: !!a, playing: !!(a && a.playing()), time: a ? a.time() : null, i: s.i, local: s.local }; })()`);
+  const clipStarts = [null, null, 0, 7, 30, 33, 48, 60, 68, null]; // story.js BEATS clipStart per beat
+  const CLIP_LEN = 74;
+  let prev = null, maxDrift = 0, played = true, samples = 0, advanced = false;
+  for (let k = 0; k < 20; k++) {
+    const a = await aud();
+    if (!a.has || !a.playing) played = false;
+    const cs = clipStarts[a.i];
+    if (cs !== null && a.time !== null && prev && prev.i === a.i) { // skip a sample right after a beat change: the clip seeks behind a short fade
+      const want = (cs + a.local) % CLIP_LEN;
+      let d = Math.abs(a.time - want); d = Math.min(d, CLIP_LEN - d);
+      maxDrift = Math.max(maxDrift, d); samples++;
+    }
+    if (prev && prev.time !== null && a.time !== prev.time) advanced = true;
+    prev = a;
+    await sleep(1000);
+  }
+  report(played, 'index.html live: café audio exists and reports playing for 20 s');
+  report(advanced, 'index.html live: café audio time() advances');
+  report(samples >= 8 && maxDrift <= 0.3, `index.html live: café audio time tracks the story clip time within 0.3 s (worst drift ${maxDrift.toFixed(3)} s over ${samples} samples)`);
+  const res = await ev(`performance.getEntriesByType('resource').map((r) => r.name)`);
+  report(res.some((n) => /clips\/street\.mp3/.test(n)) && res.some((n) => /clips\/cafe_v5\.mp3/.test(n)), 'index.html live: street and café audio files both loaded');
+  // plain cafe.html (not story): Play makes time advance, slider max is 74
+  await cdp.send('Page.navigate', { url: URL.replace('?story=1', '') });
+  await sleep(500);
+  await waitFor(() => ev(`!!(window.__cafe && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300);
+  const smax = await ev(`document.querySelector('#cafe-time').max`);
+  report(smax === '74', `cafe.html plain: slider max is 74 (got ${smax})`);
+  // the page is alive and silent on load; Pause then Play: Play also starts the sound (the visitor's gesture)
+  await clickSel('#cafe-play'); await sleep(300); // pause
+  const g0 = await ev(`window.__cafe.getT()`); await sleep(600);
+  report((await ev(`window.__cafe.getT()`)) === g0, 'cafe.html plain: Pause holds the clip time');
+  await clickSel('#cafe-play'); // Play
+  await sleep(300); const g1 = await ev(`window.__cafe.getT()`); await sleep(1500); const g2 = await ev(`window.__cafe.getT()`);
+  report(g2 - g1 > 1, `cafe.html plain: clicking Play makes the clip time advance (${g1.toFixed(2)} -> ${g2.toFixed(2)})`);
+  await waitFor(() => ev(`!!(window.__cafe.audio && window.__cafe.audio.playing())`), 8000, 100);
+  const t0 = await ev(`window.__cafe.audio.time()`); await sleep(2000); const t1 = await ev(`window.__cafe.audio.time()`);
+  report(t1 - t0 > 1.5, `cafe.html plain: after Play the audio plays and its time advances (${t0.toFixed(2)} -> ${t1.toFixed(2)})`);
+
   await sleep(300);
   report(errors.length === 0, `no console errors or exceptions during the run${errors.length ? ' :: ' + errors.slice(0, 5).join(' | ') : ''}`);
 }
