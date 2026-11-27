@@ -12,10 +12,12 @@ const smooth = (p) => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
 // Phone space: the phone is a box x +-HX, y +-HY, z +-HZ (body 0.009 deep, the screen plane just proud of it). The fingers and the
 // thumb ride OUTSIDE that box; the cup is a cone (radius CUP.r0 at its base, CUP.r1 at its top, height CUP.h, axis y) with a lid.
 export const PHONE_BOX = { hx: 0.0405, hy: 0.0805, hz: 0.0052 };
+export const PHONE_SCREEN = { hx: 0.035, hy: 0.071 }; // the lit screen: half width and half height, centred on the phone
 export const CUP = { r0: 0.034, r1: 0.045, h: 0.12, lidR: 0.05, lidY0: 0.06, lidY1: 0.076 };
 const cupR = (y) => CUP.r0 + (CUP.r1 - CUP.r0) * (y + CUP.h / 2) / CUP.h;
 const PERIOD = 2.4; // a flick of the thumb every 2.4 s
 const FR = 0.0095, FD = 0.0108; // finger radius; distance of a finger centre line from the phone's outline
+export const THUMB = { l1: 0.031, l2: 0.023, rRoot: 0.0125, rBase: 0.0115, rTip: 0.0105 }; // phone thumb: bone lengths and radii
 
 // the thumb flick at clock seconds: how far through the flick (k) and how far up the screen the thumb is (lift)
 export function thumbPhase(clock) {
@@ -43,13 +45,17 @@ export function handPose(mode, clock = 0) {
       cap(`finger${i} back`, 'shade', [0.0, fy[i], zBack], [-xEdge, fy[i], zBack], fr[i]);
       cap(`finger${i} tip`, 'lit', [-xEdge, fy[i], zBack], [-xEdge, fy[i], fz[i]], fr[i]);
     }
-    // thumb: from behind the lower right corner, round the right edge, across the screen (always above it), flicking up
+    // thumb: from behind the lower right corner, round the right edge, across the lower half of the screen (always above it).
+    // Two bones of FIXED length (THUMB.l1, THUMB.l2) swing about the knuckle like a wiper: bent and pointing left at rest,
+    // straighter and pointing up at the top of the flick, where its tip stops just under mid screen (check_hand: never past 55%).
     const wob = 0.004 * Math.sin(clock * 3);
-    const j1 = [0.032 - 0.004 * k, -0.048 + 0.030 * k + wob, 0.0215];
-    const tipEnd = [0.010 - 0.006 * k, -0.020 + 0.050 * k + wob, 0.0225];
-    cap('thumb root', 'lit', [0.064, -0.100, -0.020], [0.054, -0.072 + 0.020 * k, 0.0195], 0.0135);
-    cap('thumb base', 'lit', [0.054, -0.072 + 0.020 * k, 0.0195], j1, 0.0135);
-    cap('thumb tip', 'lit', j1, tipEnd, 0.0125);
+    const rad = Math.PI / 180, a1 = (140 - 10 * k) * rad, a2 = (168 - 30 * k) * rad;
+    const knuckle = [0.0525, -0.062 + 0.014 * k + wob, 0.0175];
+    const j1 = [knuckle[0] + THUMB.l1 * Math.cos(a1), knuckle[1] + THUMB.l1 * Math.sin(a1), 0.0175];
+    const tipEnd = [j1[0] + THUMB.l2 * Math.cos(a2), j1[1] + THUMB.l2 * Math.sin(a2), 0.0165];
+    cap('thumb root', 'lit', [0.064, -0.100, -0.020], knuckle, THUMB.rRoot);
+    cap('thumb base', 'lit', knuckle, j1, THUMB.rBase);
+    cap('thumb tip', 'lit', j1, tipEnd, THUMB.rTip);
     ells.push({ name: 'palm', tone: 'shade', c: [-0.002, -0.022, -PHONE_BOX.hz - 0.0275 - 0.0008], half: [0.038, 0.052, 0.0275] });
     cap('wrist', 'shade', [0.025, -0.07, -0.04], [0.06, -0.15, -0.045], 0.03);
     cap('arm', 'sleeve', [0.06, -0.15, -0.045], [0.14, -0.46, -0.08], 0.045);
@@ -127,7 +133,7 @@ export function createPhoneHand(THREE, camera, opts = {}) {
   phone.add(new THREE.Mesh(new THREE.BoxGeometry(PW, PH, PD), body));
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.003, PH + 0.003, PD * 0.6), rim);
   phone.add(bezel);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.008, PH - 0.016), new THREE.MeshBasicMaterial({ map: tex, fog: false }));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(PHONE_SCREEN.hx * 2, PHONE_SCREEN.hy * 2), new THREE.MeshBasicMaterial({ map: tex, fog: false }));
   screen.position.z = PD / 2 + 0.0006;
   phone.add(screen);
 

@@ -1,6 +1,7 @@
 // Checks that the first-person hand (web/cafe/hand.js handPose) wraps the phone and the cup from OUTSIDE: over two full thumb
 // cycles, no finger, thumb, wrist or arm capsule and no palm ellipsoid reaches into the phone box, and in the cup pose none reaches
-// into the cup (cone body, lid, lid cap). Pure maths on the same constants hand.js builds its meshes from.
+// into the cup (cone body, lid, lid cap). Also the phone thumb's length: never past 55% of the screen height, bones of fixed length.
+// Pure maths on the same constants hand.js builds its meshes from.
 // Run: node scripts/check_hand.mjs   Prints PASS / FAIL lines, exit 1 on FAIL.
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -90,6 +91,28 @@ report(ty(0.5) - ty(1.3) > 0.03, `the thumb flicks up the screen (tip y ${ty(0.5
   }
   report(thumbOver, `phone: the thumb tip stays over the screen for the whole flick cycle ${worstTip}`);
   report(rootOk, 'phone: the thumb base lies beyond the right edge');
+  // story-walk C18: a short thumb. Its highest point (any thumb capsule end plus its radius) never passes 55% of the screen's
+  // height, and its two bones over the screen keep their length through the flick (a stretching thumb is what made it look long).
+  const S = H.PHONE_SCREEN, frac = (y) => (y + S.hy) / (2 * S.hy);
+  const len = (c) => Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1], c.b[2] - c.a[2]);
+  let top = { f: -Infinity, t: 0 }, restTop = Infinity;
+  const span = { base: [Infinity, -Infinity], tip: [Infinity, -Infinity] };
+  for (let t = 0; t <= 4.8; t += 0.02) {
+    const thumb = H.handPose('phone', t).caps.filter((c) => c.name.startsWith('thumb'));
+    const f = frac(Math.max(...thumb.map((c) => Math.max(c.a[1], c.b[1]) + c.r)));
+    if (f > top.f) top = { f, t };
+    restTop = Math.min(restTop, f);
+    for (const k of ['base', 'tip']) {
+      const l = len(thumb.find((c) => c.name === `thumb ${k}`));
+      span[k] = [Math.min(span[k][0], l), Math.max(span[k][1], l)];
+    }
+  }
+  report(top.f <= 0.55, `phone: the thumb never passes 55% of the screen height (highest ${(top.f * 100).toFixed(1)}% at t=${top.t.toFixed(2)}, lowest ${(restTop * 100).toFixed(1)}%)`);
+  report(top.f >= 0.45, `phone: the thumb still reaches mid screen at the top of the flick (${(top.f * 100).toFixed(1)}%)`);
+  report(span.base[1] - span.base[0] < 0.0005 && span.tip[1] - span.tip[0] < 0.0015, `phone: the thumb bones keep their length through the flick (base ${(span.base[0] * 1000).toFixed(1)} to ${(span.base[1] * 1000).toFixed(1)} mm, tip ${(span.tip[0] * 1000).toFixed(1)} to ${(span.tip[1] * 1000).toFixed(1)} mm)`);
+  const fingerR = Math.max(...ph0.caps.filter((c) => c.name.startsWith('finger')).map((c) => c.r));
+  const thumbR = Math.max(...ph0.caps.filter((c) => c.name === 'thumb base' || c.name === 'thumb tip').map((c) => c.r));
+  report(thumbR <= fingerR * 1.2, `phone: the thumb over the screen is at most 20% thicker than a finger (${(thumbR * 1000).toFixed(1)} mm vs ${(fingerR * 1000).toFixed(1)} mm)`);
 }
 
 const cupPose = H.handPose('cup', 0);
