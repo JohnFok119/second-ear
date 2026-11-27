@@ -4,7 +4,9 @@ Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-2
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
 ## Start here after /clear (written 2026-11-26)
-- **Next chunk: story-walk-C18**, then C19 to C23 in order. Johnny approved the phases on the plan page on 2026-11-26
+- **C18 is built (dfa71d2), not ticked: it waits for Johnny's OK** on the plan page, round 2, section 3 (question `thumb-ok`).
+  Thumb top 54% of the screen (was 83%), two fixed-length bones, stills in `docs/research/story-walk/c18/`. On his OK: tick C18, start C19.
+- **Chunk order: story-walk-C18**, then C19 to C23 in order. Johnny approved the phases on the plan page on 2026-11-26
   ("Yes, go phase by phase in this order"; "write up the plan, I'll /clear then we'll go").
 - Design for C18 to C23: `ARCHITECTURE.md`, section "Story-game text". Visual reference: the clickable mock-up
   `.lavish/story-walk/dialogue/index.html` ("Look A", pace "Wait a bit, then go").
