@@ -3,6 +3,20 @@
 Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-25 ("I approve the build"), to be
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
+## Start here after /clear (written 2026-11-26)
+- **Next chunk: story-walk-C18**, then C19 to C23 in order. Johnny approved the phases on the plan page on 2026-11-26
+  ("Yes, go phase by phase in this order"; "write up the plan, I'll /clear then we'll go").
+- Design for C18 to C23: `ARCHITECTURE.md`, section "Story-game text". Visual reference: the clickable mock-up
+  `.lavish/story-walk/dialogue/index.html` ("Look A", pace "Wait a bit, then go").
+- **Johnny is aboard for these chunks.** Each chunk ends with his look: update that Lavish page as the next round
+  (`lavish-revise`), reopen it with `--reopen` (he asked for a look per phase), and wait for his OK before the next chunk.
+- Still true: all commits are local. **No push and no pull request** until he answers Q1 in `BLOCKED.md`.
+- Every headless Chrome run is muted and takes a GPU lease (`fleet\lease.mjs`). Free memory is short on this laptop:
+  no long-lived preview server unless Johnny asks; show him stills, or start a no-store server on a fresh port
+  when he wants the live page (a stale tab showed him the old hand on 2026-11-26).
+- State at this note: HEAD has C1 to C9 and C13 to C17 built, `uv run pytest -q` 306 passed, 1 xfailed. The final
+  stills, both recordings and `.lavish/story-walk/final/` predate C16 and are stale; they are re-shot in C23.
+
 ## Autonomy
 - scope: `personal\second-ear` only; branch `story-walk` off `cafe-clarity`; never main
 - standing go: commit after each verified chunk, push the branch, open a PR; no merge, no deploy
@@ -13,8 +27,10 @@ built unattended by a fresh session.** Review page (history of the questions): `
   standing decision 2026-11-15); sound only from clips already in `data/fsd50k`; nothing else
 - cloud: not for this run; no Colab. GPU: headless Chrome rendering for captures (Johnny via the Admiral, 2026-11-25) and
   inference of the two existing models on the new longer café clip (Johnny, 2026-11-25, story-walk-C13); no training; lease per PROTOCOL.md
-- stop when: story-walk-C1 to C9 and C12 ticked AND `uv run pytest -q` passes AND `docs/research/story-walk/`
+- stop when: story-walk-C1 to C9, C12 and C18 to C23 ticked AND `uv run pytest -q` passes AND `docs/research/story-walk/`
   holds a desktop and a 390 px still of every beat
+- fonts (added 2026-11-26, First Mate's default, Johnny can overrule): "Pixelify Sans" through one Google Fonts `<link>`;
+  no font file is downloaded into the repo
 - caps: 3 attempts per failing check, then park it in `BLOCKED.md` (this folder) and move on; lookout burn limit applies
 - ping me for: done; blocked with no other work left; the Checkpoint A page (a milestone, not a stop)
 - milestones: Checkpoint A media-review page after C6; stills + one screen recording in `docs/research/story-walk/`
@@ -64,6 +80,11 @@ built unattended by a fresh session.** Review page (history of the questions): `
   story game where there's dialogue or important information being displayed", and the visitor keeps "some agency in how
   fast they progress". He wants the plan fully discussed on a Lavish page, broken down, then built phase by phase.
   Page: `.lavish/story-walk/dialogue/index.html` (round 1, session e912445120ac0561). Nothing of C18 is built until he answers there.
+- His answers on that page (2026-11-26, then he ended the session): look **A, pixel box**; pace **"Wait a bit, then go"**
+  (no Auto switch ticked, typing effect kept, "keep the row of dots" left unticked); the box carries **his inner voice and
+  the facts only**, overheard speech stays in the floating bubbles; the write-up becomes **a results screen plus a
+  notebook**; phone hand: **"Shorten the thumb to mid screen, then show me"**; phases: **"Yes, go phase by phase in this
+  order"**, with the note "write up the plan, I'll /clear then we'll go". He did not ask for free walking as a later phase.
 
 ## First Mate defaults for the questions Johnny left unanswered (he can overrule any of them)
 - Story lines: the drafts in `ARCHITECTURE.md` stand until he edits them.
@@ -116,11 +137,38 @@ built unattended by a fresh session.** Review page (history of the questions): `
   right scrolls); cup and wave hands are right hands seen by their owner; handedness in `check_hand.mjs`; close-up stills.
 - [x] **story-walk-C17 Plays on its own + head-relative labels.** `wait` moves on by itself after a few seconds (silent until a
   click, clear "turn sound on"); every direction word (bubbles, mark chips, captions) follows the head; browser assertions.
-- [ ] **story-walk-C18 Story-game text and write-up redesign.** Plan under discussion on the Lavish page above (look, pace,
-  who talks, what replaces the write-up). Proposed phases, each closed by a look on that page: P0 phone hand; P1 script
-  engine (lines per beat, typing, move-on rules, node check); P2 the look (box, tags, fact cards, objective, phone); P3 stops
-  and sound (holds reuse Stay); P4 results screen + notebook, write-up page goes; P5 words pass, media re-shoot, PR (Q1).
-  *Waits for Johnny's answers on the page.*
+- [ ] **story-walk-C18 Phone thumb (phase 0).** In `web/cafe/hand.js` shorten and slim the phone hand's thumb so its tip
+  never passes 55% of the phone screen's height at any point of the scroll loop; nothing else about the hands changes.
+  `scripts/check_hand.mjs` asserts it. *Done when:* check + pytest pass; close-up stills rest / mid / top in
+  `docs/research/story-walk/c18/`; Johnny has seen them and said OK.
+- [ ] **story-walk-C19 Script engine (phase 1).** New pure `web/cafe/dialogue-data.js` (`SCRIPT`, `dialogueTick`,
+  `dialoguePress`, `dialogueView`) per ARCHITECTURE "The script" and "How a line lives"; `wait` beat 4 s to 6 s in
+  `story.js` (untouched walk 90 s; adjust `check_story.mjs` if its bound excludes 90); the old `line` field and the
+  "Someone calls my order" line go; `storyui.js` renders the lines in plain unstyled boxes and presses go through
+  `dialoguePress`; new `scripts/check_dialogue.mjs` + `tests/test_dialogue.py`. *Done when:* node checks + pytest pass;
+  an untouched run in the real-browser check shows every line once and reaches the end; Johnny has clicked through it.
+- [ ] **story-walk-C20 The look (phase 2).** Pixel box, name tab, move-on marker with the ring drawn from `ring`, fact
+  card, chapter card, objective line, per ARCHITECTURE "Pieces on screen"; Pause / Stay / ear / Sound chips and the ear
+  meters to the top right in the same look; caption chip above the box; hands raised clear of the box; font link;
+  beat dots and Continue button removed. Read the `design-kit` skill first; phone lines from it go in the brief.
+  *Done when:* a desktop and a 390 px still of every beat in `docs/research/story-walk/c20/`; no sideways scroll at
+  390 px; the browser check finds no overlap between the box and the caption chip, the meters or the phone; Johnny's OK.
+- [ ] **story-walk-C21 Input and stops (phase 3).** Input map per ARCHITECTURE "Input" (press on click, tap, Space,
+  Enter, Right, wheel down, swipe up; `prev` on Left and wheel up; a head-turn drag is not a press; first press starts
+  the sound); reduced motion gets whole lines and cuts; the no-WebGL fallback lists the script lines.
+  `check_story_input.mjs` gains the press assertions and keeps the sound-drift one (under 0.3 s). *Done when:* checks +
+  pytest pass; one muted screen recording of a full untouched run and one of a clicked-through run; Johnny's OK.
+- [ ] **story-walk-C22 Results screen and notebook (phase 4).** Per ARCHITECTURE "Results screen and notebook": the end
+  card becomes the results panel with the two bars read from `web/clips/cafe_v5.json`; the notebook overlay with about six
+  cards drafted from `web/details.html` and the README (numbers only from JSON files); then `web/details.html`, its
+  styles, `check_details_page.mjs`, `tests/test_details_page.py` and `--page details` are removed and every link to the
+  write-up is updated (`README.md`, `web/README.md`). *Done when:* checks + pytest pass; stills of the results screen and
+  each notebook card at both sizes; the card text sent to Johnny in chat; his OK.
+- [ ] **story-walk-C23 Words and final media (phase 5).** Johnny edits every line and card (text in chat, his edits go into
+  `SCRIPT`); `check_dialogue.mjs` still passes with his words; ARCHITECTURE beat table and `web/README.md` brought up to
+  date; final desktop + 390 px stills of every beat, both walk recordings and `.lavish/story-walk/final/` re-shot.
+  *Done when:* all checks + `uv run pytest -q` pass; Johnny's OK on the final page. Then story-walk-C12 (the pull
+  request) on his answer to Q1.
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [ ] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).

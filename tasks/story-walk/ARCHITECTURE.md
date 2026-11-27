@@ -125,3 +125,124 @@ Phone: tap to advance, no sideways scroll at 390 px, 14 px type floor.
 
 See `PLAN.md` ("Captain, 2026-11-25" and "First Mate defaults"). In short: marks are option B; no start screen;
 the old sections move to `web/details.html`; no street model run and no extra listening spots in this run.
+
+## Story-game text (story-walk-C18 to C23; Johnny, 2026-11-26)
+
+Johnny: "I want it to flow and interact like a video game", with popups "like in a story game where there's dialogue
+or important information being displayed", while the visitor keeps "some agency in how fast they progress". He
+answered the plan page `.lavish/story-walk/dialogue/index.html` (a clickable mock-up, kept as the visual reference).
+**This section replaces** the story-line column of the beat table, the Continue button, the row of beat dots, the
+end card and `web/details.html` described above. Everything else above stays.
+
+### Decided by Johnny on the page
+
+| Question | His answer |
+|---|---|
+| Look | **A, pixel box**: dark panel, cream pixel border, amber name tab, pixel font |
+| Pace | **Wait a bit, then go**: a line types out, a ring fills for about 4.5 s, then it moves on by itself; a click moves on at once. No Auto switch. The typing effect stays. He left "keep the row of dots" unticked, so the dots go (First Mate's reading; he can overrule) |
+| Who talks in the box | **His inner voice and the facts only.** Overheard speech stays in the floating bubbles, as today. No new sound |
+| The write-up | **A results screen plus a notebook** of fact cards. No article page; `web/details.html` goes |
+| Phone hand | **Shorten the thumb** so it reaches mid screen, then show him |
+| Order | Phase by phase, each closed by his look |
+
+Two facts found while planning: the café voices are LibriSpeech audiobook sentences, so no written dialogue with the
+friend is possible without new speech; and no sound in `cafe_v5` calls a coffee order, so the old line "Someone calls
+my order" is dropped.
+
+### Pieces on screen
+
+| Piece | Kind | Where | Behaviour |
+|---|---|---|---|
+| Talk box | `think` | bottom, 4% side gaps, 5% from the bottom | name tab "Me"; text types at 38 letters per second; a move-on marker (amber triangle in a ring) bottom right |
+| Fact card | `info` | top centre, 9% from the top | amber title bar, appears whole with a short pop |
+| Chapter card | `title` | whole stage, dark scrim | big title, small amber subtitle |
+| Objective | per beat | top left | one short line, changes with the beat |
+| Results screen | end beat | centre | two bars (two ears, one ear), "Walk in again", "Notebook", "The code" |
+| Notebook | overlay | whole stage | the fact cards again, each with one picture and one more paragraph |
+
+Pixel-box tokens (the mock-up's "Look A"): panel `#1b1613` at 95%; border 3 px `#f4e9d4`; outer ring 3 px `#1b1613`;
+hard shadow `7px 7px 0` black at 50%; square corners; name tab `#ffb347` with `#1b1613` text and a 3 px `#1b1613`
+border, sitting on the box's top-left edge; fact-card border and title bar `#ffb347`. Font: "Pixelify Sans" 400/600
+through one Google Fonts `<link>` with `display=swap` (the site already loads three.js from a pinned CDN; no font
+file is downloaded into the repo), fallback `ui-monospace, Menlo, Consolas, monospace`. Type floor 14 px; the box
+holds two lines on desktop and up to four at 390 px; a line is at most 90 characters.
+
+The bottom of the view is busy today. Everything there is re-seated so nothing sits under the box: the caption chip
+moves to just above the box; the ear meters and the Pause / Stay / ear / Sound chips move to the top right and take
+the pixel look; the first-person hands (phone, wave, cup in `hand.js`) are raised so the whole phone screen and the
+cup stay above the box at both sizes. The fact card must not hide a speech bubble (it does in the mock-up's "Sound
+marks" still): when a bubble sits under the top centre, the card slides to a free top corner.
+
+Reference stills of the chosen look, taken from the mock-up: `docs/research/story-walk/c18-plan/look-a-talk-box.png`,
+`look-a-fact-card.png`, `look-a-chapter-card.png`.
+
+### The script
+
+`web/cafe/dialogue-data.js` (new, pure, node-checkable) holds `SCRIPT`: per beat id an optional `obj` and a list of
+lines `{ at, kind, who, text, sub }`. `at` is seconds inside the beat (the story clock's `local`) at which the line
+appears when nobody clicks. Draft (Johnny edits the words in story-walk-C23):
+
+| Beat (length) | at | Kind | Words | Objective |
+|---|---|---|---|---|
+| `street` (10 s) | 0 | title | Second Ear / A walk to a café | none |
+| | 2.6 | think | I'm deaf in my left ear. Come with me. | |
+| `wait` (6 s, was 4) | 0 | think | My friend's already inside. One second. | Go inside |
+| `enter` (7 s) | 1 | info | Sound marks: Each ripple is a sound the computer found. The faint ring is where the sound really is. | Find your seat |
+| `sit-two` (23 s) | 1 | think | Two ears. I can tell where every sound is coming from. | Sit and listen |
+| | 16 | info | Two ears: The computer model found 68% of the sounds in this café. | |
+| `switch` (3 s) | 0 | title | Now my ear / Left ear: off | Sit and listen |
+| `sit-mine` (15 s) | 4 | think | I hear a voice. I can't make out the words. | Sit and listen |
+| | 10 | info | One ear: Same café, same model, one ear. It found 11%. | |
+| `coffee` (12 s) | 3 | think | A noise behind me. Or beside me? I can't tell. | Get your coffee |
+| `sit-again` (8 s) | 1 | think | Same café. I just get half of it. | Sit and listen |
+| `leave` (6 s) | none | | | Head out |
+| `end` | results screen | | | none |
+
+In `sit-two` the box is empty for most of the left talker's sentence (beat seconds 7 to 11.7), so the eye goes to the
+bubbles. In `sit-mine` the inner-voice line is on screen while that voice speaks (beat seconds 3.2 to 9.5), on
+purpose. The two percentages are read from `web/clips/cafe_v5.json` at load, never typed by hand. Untouched
+walk: 10 + 6 + 74 = 90 s.
+
+### How a line lives (pure state machine in `dialogue-data.js`)
+
+State `{ beat, k, shown }`: `k` is the next line to show, `shown` is `null` or `{ k, age }` with `age` in seconds.
+
+- `dialogueTick(d, story, dt)`: a new story beat (or restart) resets to `k = 0`. Paused: nothing moves. A shown line
+  ages; when `age` reaches its typing time plus its hold (4.5 s; 2.2 s for a chapter card) it closes and `k` moves on.
+  With nothing shown, line `k` opens once `story.local >= at`.
+- `dialoguePress(d, story)` returns `{ d, action }`. Still typing: finish the typing. Otherwise close the line and
+  open the next line of the beat at once; if the beat has no line left, `action` is the story's `next`. So every
+  press moves the script exactly one step.
+- `dialogueView(d, story)` gives the renderer `{ kind, who, text, sub, typed, done, ring, obj }`; `ring` is the
+  0 to 1 fill of the hold and is drawn from this value, so Pause freezes it.
+- Typing time is `text.length / 38` s for `think`, 0 for cards, and 0 for everyone with `prefers-reduced-motion`.
+- Under "Stay" the beat loops but its lines do not replay.
+- Node check (`scripts/check_dialogue.mjs`, pytest wrapper): every line fits before the next one and before its
+  beat ends when untouched; an untouched run shows every line once and reaches the end in 90 s; a press never skips
+  a line; text is at most 90 characters.
+
+### Input
+
+Click or tap on empty stage, Space, Enter, Right arrow, wheel down (one step per 600 ms), swipe up: **press**.
+Left arrow, wheel up: the story's `prev` (lines replay). A drag that turns the head on a seated beat is not a press.
+The first press of a visit also starts the sound (`click`); until then the Sound chip reads "Turn sound on".
+Pause, Stay, the ear chip and Sound keep their jobs. The beat dots and the Continue button are removed.
+
+### Results screen and notebook
+
+The end card becomes a pixel panel "The café, counted" with the two bars, then "Walk in again", "Notebook" and
+"The code" (GitHub). The notebook is an overlay inside the stage, not a page: about six cards (Sound marks; Two ears;
+One ear; How the model listens; How the café sound was made; Why I built this), each a title, one picture and two
+short paragraphs. The text is drafted from what `web/details.html` and the README already say; every number comes
+from a results or clip JSON file. After that `web/details.html`, its styles, `scripts/check_details_page.mjs`,
+`tests/test_details_page.py` and the `--page details` capture option are removed (they stay in git history), and
+the no-WebGL fallback lists the script lines and the results instead of the old story lines.
+
+### Checks added
+
+- `scripts/check_dialogue.mjs` (above) and `scripts/check_hand.mjs` (thumb tip never past 55% of the phone screen's
+  height; hands clear of the box).
+- `scripts/check_story_input.mjs` (real browser): a press finishes typing, the next press opens the next line, a
+  press on a beat with no line left moves to the next beat, an untouched run reaches the results screen, the box
+  never overlaps the caption chip, the ear meters or the phone, at 1280 and 390 px wide.
+- Stills per beat at desktop and 390 px in `docs/research/story-walk/c<chunk>/`.
