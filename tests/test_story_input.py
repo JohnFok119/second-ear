@@ -15,7 +15,7 @@ def test_story_input_check_passes():
         pytest.skip("node is not installed")
     if not CHROME.exists():
         pytest.skip("Chrome is not installed")
-    r = subprocess.run([node, "scripts/check_story_input.mjs"], check=False, cwd=ROOT, capture_output=True, text=True, timeout=420)
+    r = subprocess.run([node, "scripts/check_story_input.mjs"], check=False, cwd=ROOT, capture_output=True, text=True, timeout=600)
     if "SKIP" in r.stdout and r.returncode == 0:
         pytest.skip(r.stdout.strip())
     assert r.returncode == 0, r.stdout + r.stderr

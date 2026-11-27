@@ -1,13 +1,16 @@
 // Drives the story walk (cafe.html?story=1) in real headless Chrome over the DevTools protocol and checks the inputs.
 // Run: node scripts/check_story_input.mjs   (Node >= 22 for the global WebSocket; no npm packages). Prints PASS / FAIL lines, exit 1 on FAIL.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launchChrome, sleep, startServer, waitFor } from './cdp_util.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 let URL = null; // set once the private server is up (a free port per run, so no other test can hold or kill it)
+// the script the page must show: web/cafe/dialogue-data.js with the two numbers of web/clips/cafe_v5.json filled in
+const DLG = await import(pathToFileURL(path.join(ROOT, 'web/cafe/dialogue-data.js')).href);
+const SCRIPT = DLG.fillScript(JSON.parse(readFileSync(path.join(ROOT, 'web/clips/cafe_v5.json'), 'utf8')));
 
 let fails = 0;
 const report = (ok, msg) => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', msg); };
@@ -81,6 +84,21 @@ async function touch(points) {
 async function parkAt(id) { await act({ type: 'jump', id }); await act({ type: 'pause' }); await sleep(120); }
 const unpark = async () => { await act({ type: 'resume' }); };
 const blur = () => ev('document.activeElement && document.activeElement.blur(); true');
+// the script: what dialogueView says, the raw state, and what the screen really shows (the one visible box and its words)
+const dv = () => ev('window.__cafe.dialogue');
+const ds = () => ev('window.__cafe.dialogueState');
+const press = () => ev('window.__cafe.press(); true'); // one press, without going through an input device
+const DOM_BOX = `(() => {
+  const vis = (e) => e && !e.hidden && e.getBoundingClientRect().width > 0;
+  const q = (s) => document.querySelector(s), txt = (s) => q(s).textContent;
+  if (vis(q('.story-talk'))) return { kind: 'think', who: txt('.story-talk-who'), text: txt('.story-talk-typed') + txt('.story-talk-rest'), typed: txt('.story-talk-typed'), more: getComputedStyle(q('.story-talk-more')).visibility === 'visible' };
+  if (vis(q('.story-fact'))) return { kind: 'info', who: txt('.story-fact-title'), text: txt('.story-fact-text') };
+  if (vis(q('.story-chapter'))) return { kind: 'title', text: txt('.story-chapter-title'), sub: txt('.story-chapter-sub') };
+  return { kind: null };
+})()`;
+const box = () => ev(DOM_BOX);
+const objText = () => ev(`(() => { const e = document.querySelector('.story-obj'); return e.hidden ? null : e.textContent; })()`);
+const sameLine = (b, l) => b.kind === l.kind && b.text === l.text && (l.kind === 'title' ? b.sub === l.sub : b.who === l.who);
 
 async function run() {
   chrome = await launchChrome(CHROME, ['--window-size=1280,800']);
@@ -105,19 +123,43 @@ async function run() {
   report(BEAT_IDS[s0.i] === 'street' && !s0.clicked && !s0.paused, `opens on street, unclicked, not paused (beat=${BEAT_IDS[s0.i]} clicked=${s0.clicked})`);
   report(s1.local > s0.local, `street clock advances (local ${s0.local.toFixed(2)} -> ${s1.local.toFixed(2)})`);
 
-  // 2. click on empty stage
-  await click(640, 200);
-  await waitFor(async () => (await st()).clicked, 4000, 40);
-  await waitBeat('enter');
-  const c = await st();
-  console.log(`INFO click on empty stage from street: beat=${BEAT_IDS[c.i]} clicked=${c.clicked}`);
-  report(c.clicked === true, 'click on empty stage sets clicked');
-  report(BEAT_IDS[c.i] === 'enter', `click on empty stage from street lands on enter (got ${BEAT_IDS[c.i]})`);
+  // 2. a click on empty stage is a press: one step of the script each (frozen clock, so only the presses move it)
+  await parkAt('street');
+  report((await box()).kind === null && (await objText()) === null, 'street, frozen at its start: no box yet, no objective');
+  const L = SCRIPT.street.lines;
+  await click(640, 200); await waitFor(async () => (await box()).kind === 'title', 3000, 40);
+  let c = await st(), b = await box();
+  report(c.clicked === true && BEAT_IDS[c.i] === 'street', `press 1: clicked is set and the beat stays street (beat=${BEAT_IDS[c.i]} clicked=${c.clicked})`);
+  report(sameLine(b, L[0]), `press 1 opens the chapter card (${JSON.stringify(b)})`);
+  await click(640, 200); await waitFor(async () => (await box()).kind === 'think', 3000, 40);
+  b = await box(); let v = await dv();
+  report(sameLine(b, L[1]) && b.typed.length < b.text.length && !b.more && v.done === false, `press 2 closes the card and opens the talk box, still typing (typed ${b.typed.length} of ${b.text.length}, who "${b.who}")`);
+  await click(640, 200); await waitFor(async () => (await dv()).done, 3000, 40);
+  b = await box();
+  report(b.kind === 'think' && b.typed === L[1].text && b.more && (await beat()) === 'street', `press 3 finishes the typing and shows the move-on marker; the beat stays (typed "${b.typed}")`);
+  await click(640, 200); await waitBeat('enter');
+  report((await beat()) === 'enter', `press 4, no line left on street: the story moves on (to enter: a visitor who has clicked skips the door stop; got ${await beat()})`);
+  report((await objText()) === SCRIPT.enter.obj, `the objective follows the beat ("${await objText()}")`);
+  // live clock: the line types by itself, then the hold ring fills, and Pause freezes it
+  await act({ type: 'jump', id: 'sit-two' }); await act({ type: 'resume' });
+  await waitFor(async () => (await dv()).kind === 'think', 4000, 30);
+  const ty0 = (await dv()).typed.length; await sleep(300); const ty1 = (await dv()).typed.length;
+  report(ty1 > ty0, `sit-two: the inner-voice line types by itself (${ty0} -> ${ty1} letters in 0.3 s)`);
+  await waitFor(async () => (await dv()).ring > 0, 4000, 40);
+  const ring0 = (await dv()).ring; await sleep(400); const ring1 = (await dv()).ring;
+  await clickSel('.story-pause'); await waitFor(async () => (await st()).paused, 3000, 40);
+  const ring2 = (await dv()).ring; await sleep(600); const ring3 = (await dv()).ring;
+  const holdVar = parseFloat(await ev(`document.querySelector('.story-ui').style.getPropertyValue('--hold')`));
+  report(ring1 > ring0 && ring3 === ring2 && Math.abs(holdVar - ring3) < 0.002, `the hold ring fills (${ring0.toFixed(2)} -> ${ring1.toFixed(2)}), Pause freezes it (${ring2.toFixed(3)} = ${ring3.toFixed(3)}), and the page draws it from that value (--hold ${holdVar})`);
+  await clickSel('.story-pause'); await waitFor(async () => !(await st()).paused, 3000, 40);
 
   // 3. wait beat: Continue
-  await parkAt('wait'); // frozen: the wait beat now ends by itself after 4 s (see 8b)
+  await parkAt('wait'); // frozen: the wait beat now ends by itself after 6 s (see 8b)
   const cr = await waitRect('.story-continue');
   report(!!cr && cr.w > 0, 'on wait: Continue button visible');
+  await press(); await press(); // the door line, typed out
+  const tr = await waitRect('.story-talk'), wr = await rectOf('.story-wait');
+  report(sameLine(await box(), SCRIPT.wait.lines[0]) && !!tr && !!wr && (tr.y >= wr.y + wr.h || wr.y >= tr.y + tr.h), 'on wait: the talk box shows the door line and does not overlap Continue');
   if (cr) await clickSel('.story-continue');
   report((await waitBeat('enter')) === 'enter', `Continue leads to enter (got ${await beat()})`);
   await unpark();
@@ -131,27 +173,39 @@ async function run() {
   report((await beat()) === 'sit-two', `dot click jumps to sit-two (got ${await beat()})`);
 
   // 4. wheel
-  await parkAt('sit-two'); await blur();
-  await wheel(120); await waitBeat('switch');
-  report((await beat()) === 'switch', `wheel down once -> next beat (got ${await beat()})`);
+  await parkAt('leave'); await blur(); // leave has no line, so one press is the story's next
+  await wheel(120); await waitBeat('end');
+  report((await beat()) === 'end', `wheel down once on a beat with no line left -> next beat (got ${await beat()})`);
   await sleep(700);
-  await parkAt('sit-two'); await sleep(700);
-  await wheel(120); await sleep(100); await wheel(120); await waitBeat('switch'); await sleep(200);
-  report((await beat()) === 'switch', `two wheel events 100 ms apart -> one step (got ${await beat()})`);
+  await parkAt('sit-again'); await sleep(700);
+  await wheel(120); await sleep(100); await wheel(120); await waitFor(async () => !!(await ds()).shown, 3000, 40); await sleep(300);
+  const w2 = await ds(), wv = await dv();
+  report((await beat()) === 'sit-again' && !!w2.shown && w2.shown.k === 0 && wv.done === false, `two wheel events 100 ms apart -> one press: the line opened and is still typing (beat ${await beat()}, shown ${JSON.stringify(w2.shown)})`);
   await sleep(700);
-  await wheel(-120); await waitBeat('sit-two');
-  report((await beat()) === 'sit-two', `wheel up -> previous beat (got ${await beat()})`);
+  await wheel(-120); await waitBeat('coffee');
+  report((await beat()) === 'coffee', `wheel up -> previous beat (got ${await beat()})`);
 
   // 5. keys, canvas not focused
-  await parkAt('sit-two'); await blur();
-  await key('ArrowRight'); await waitBeat('switch');
-  report((await beat()) === 'switch', `ArrowRight -> next (got ${await beat()})`);
-  await key('ArrowLeft'); await waitBeat('sit-two');
-  report((await beat()) === 'sit-two', `ArrowLeft -> prev (got ${await beat()})`);
-  await key(' '); await waitBeat('switch');
-  report((await beat()) === 'switch', `Space -> next (got ${await beat()})`);
+  await parkAt('leave'); await blur();
+  await key('ArrowRight'); await waitBeat('end');
+  report((await beat()) === 'end', `ArrowRight on a beat with no line left -> next (got ${await beat()})`);
+  await key('ArrowLeft'); await waitBeat('leave');
+  report((await beat()) === 'leave', `ArrowLeft -> prev (got ${await beat()})`);
+  await key(' '); await waitBeat('end');
+  report((await beat()) === 'end', `Space on a beat with no line left -> next (got ${await beat()})`);
+  await parkAt('sit-again'); await blur();
+  await key(' '); await waitFor(async () => !!(await ds()).shown, 3000, 40);
+  await key('ArrowRight'); await waitFor(async () => (await dv()).done, 3000, 40);
+  const kb = await box();
+  report((await beat()) === 'sit-again' && sameLine(kb, SCRIPT['sit-again'].lines[0]) && kb.typed === kb.text, `Space opens the line, ArrowRight finishes its typing, the beat stays (got ${await beat()}, "${kb.typed}")`);
+  await key(' '); await waitBeat('leave');
+  report((await beat()) === 'leave', `the next Space, with no line left, moves on (got ${await beat()})`);
+  // ArrowLeft replays the lines of the beat it goes back to
+  await key('ArrowLeft'); await waitBeat('sit-again'); await sleep(150);
+  const back = await ds();
+  report(back.beat === 'sit-again' && back.k === 0 && back.shown === null, `ArrowLeft goes back and that beat's lines start from the top (${JSON.stringify(back)})`);
   // with the canvas focused (a click on it focuses it when it is focusable) keys must still work
-  await parkAt('sit-two');
+  await parkAt('leave');
   await ev(`(() => { const c = document.querySelector('canvas'); if (c) c.focus(); return document.activeElement && document.activeElement.tagName; })()`);
   await key('ArrowRight'); await sleep(300);
   console.log(`INFO ArrowRight with canvas focused: beat=${await beat()}`);
@@ -200,8 +254,7 @@ async function run() {
   report(/68%/.test(line) && /11%/.test(line), `end: result line carries the clip numbers (${line})`);
   const links = await ev(`Array.from(document.querySelectorAll('.story-end-links a')).map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel])`);
   report(links.length === 2 && links[0][1] === 'details.html' && links[1][1] === 'https://github.com/JohnFok119/second-ear' && links[1][2] === '_blank' && /noopener/.test(links[1][3]), `end: links have the right hrefs (${JSON.stringify(links)})`);
-  const storyLine = await ev(`getComputedStyle(document.querySelector('.story-line')).display === 'none' || !document.querySelector('.story-line').textContent`);
-  report(storyLine, 'end: the story line is hidden');
+  report((await box()).kind === null && (await objText()) === null, 'end: no script box and no objective');
   report(!!(await rectOf('.story-pause')) && (await ev(`document.querySelectorAll('.story-dot').length`)) > 0, 'end: dots and Pause stay');
   // a click on a link must not advance or restart (cancel the navigation so the page stays)
   await ev(`document.querySelectorAll('.story-end-links a').forEach((a) => a.addEventListener('click', (e) => e.preventDefault())); true`);
@@ -224,12 +277,15 @@ async function run() {
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await sleep(800);
-  await parkAt('sit-two');
-  await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await waitBeat('switch');
-  report((await beat()) === 'switch', `phone: vertical swipe up -> next (got ${await beat()})`);
+  await parkAt('sit-again');
+  await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await waitFor(async () => !!(await ds()).shown, 3000, 40);
+  report((await beat()) === 'sit-again' && (await box()).kind === 'think', `phone: vertical swipe up is a press, the line opens (beat ${await beat()})`);
+  await parkAt('leave');
+  await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await waitBeat('end');
+  report((await beat()) === 'end', `phone: swipe up on a beat with no line left -> next (got ${await beat()})`);
   await parkAt('sit-mine');
   await touch([[80, 400], [130, 404], [200, 408], [280, 410]]); await sleep(300);
-  report((await beat()) === 'sit-mine', `phone: horizontal drag on a seat beat does not change beat (got ${await beat()})`);
+  report((await beat()) === 'sit-mine' && (await ds()).shown === null, `phone: horizontal drag on a seat beat is not a press: same beat, no line opened (got ${await beat()})`);
   await touch([[195, 300], [195, 360], [195, 420]]); await waitFor(async () => (await beat()) !== 'sit-mine', 3000, 40);
   report((await beat()) === 'sit-two' || (await beat()) === 'switch', `phone: vertical swipe down -> prev (got ${await beat()})`);
   const sw = await ev('document.documentElement.scrollWidth');
@@ -237,62 +293,94 @@ async function run() {
   const vw = await ev('innerWidth');
   report(vw === 390, `layout viewport is 390 wide (innerWidth ${vw})`);
 
+  // every beat, and on it every line of the script (opened by presses on the frozen clock): on screen, readable, clear of the chips
   for (const id of BEAT_IDS) {
     await parkAt(id);
     if (id === 'end') await ev(`window.__cafe.story.local = 2; true`); // past the card delay
-    await sleep(900); // the story line fades in after 280 ms, the end card after 600 ms
-    const info = await ev(`(() => {
-      const W = innerWidth, H = innerHeight, bad = [], small = [];
-      const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
-      for (const e of document.querySelectorAll('.story-line, .story-end, .story-end-line, .story-end-links, .story-end-links a, .story-again, .story-wait, .story-wait-note, .story-continue, .story-dots, .story-dot, .story-btn, .story-ctrls, .story-bar')) {
-        if (!vis(e)) continue;
-        const r = e.getBoundingClientRect();
-        if (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5) bad.push(e.className + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
-      }
-      for (const e of document.querySelectorAll('.story-line, .story-end-line, .story-end-links a, .story-again, .story-wait-note, .story-continue, .story-btn')) {
-        if (vis(e) && parseFloat(getComputedStyle(e).fontSize) < 14) small.push(e.className + ' ' + getComputedStyle(e).fontSize);
-      }
-      const line = document.querySelector('.story-line'), wait = document.querySelector('.story-wait');
-      const boxes = [line, wait].filter((e) => e && vis(e)).map((e) => e.getBoundingClientRect());
-      const hit = [];
-      for (const c of document.querySelectorAll('.cafe-bub.edge, .cafe-mark-chip')) {
-        if (!vis(c)) continue;
-        const r = c.getBoundingClientRect();
-        for (const b of boxes) if (r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) hit.push(c.textContent.trim().slice(0, 24) + ' @' + Math.round(r.top));
-      }
-      return { bad, small, hit };
-    })()`);
-    report(info.bad.length === 0, `phone ${id}: story UI inside the viewport${info.bad.length ? ' :: ' + info.bad.join('; ') : ''}`);
-    report(info.small.length === 0, `phone ${id}: story text >= 14 px${info.small.length ? ' :: ' + info.small.join('; ') : ''}`);
-    report(info.hit.length === 0, `phone ${id}: story line does not overlap edge chips${info.hit.length ? ' :: ' + info.hit.join('; ') : ''}`);
+    await sleep(900); // the end card fades in over 600 ms
+    const lines = SCRIPT[id].lines;
+    for (let k = -1; k < lines.length; k++) { // k = -1: the beat before any line
+      if (k < 0 && lines.length) continue;
+      if (k >= 0) { await press(); if (lines[k].kind === 'think') await press(); await sleep(120); } // open line k; a think line also needs its typing finished
+      const tag = k < 0 ? `phone ${id}` : `phone ${id} line ${k + 1}`;
+      if (k >= 0) { const shown = await box(); report(sameLine(shown, lines[k]) && (await beat()) === id, `${tag}: the screen shows "${lines[k].text.slice(0, 40)}" (${shown.kind})`); }
+      const info = await ev(`(() => {
+        const W = innerWidth, H = innerHeight, bad = [], small = [];
+        const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
+        for (const e of document.querySelectorAll('.story-talk, .story-fact, .story-chapter-title, .story-chapter-sub, .story-obj, .story-end, .story-end-line, .story-end-links, .story-end-links a, .story-again, .story-wait, .story-wait-note, .story-continue, .story-dots, .story-dot, .story-btn, .story-ctrls, .story-bar')) {
+          if (!vis(e)) continue;
+          const r = e.getBoundingClientRect();
+          if (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5) bad.push(e.className + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
+        }
+        for (const e of document.querySelectorAll('.story-talk-who, .story-talk-text, .story-fact-title, .story-fact-text, .story-chapter-title, .story-chapter-sub, .story-obj, .story-end-line, .story-end-links a, .story-again, .story-wait-note, .story-continue, .story-btn')) {
+          if (vis(e) && parseFloat(getComputedStyle(e).fontSize) < 14) small.push(e.className + ' ' + getComputedStyle(e).fontSize);
+        }
+        const talk = document.querySelector('.story-talk'), wait = document.querySelector('.story-wait'), text = document.querySelector('.story-talk-text');
+        const boxes = [talk, wait].filter((e) => e && vis(e)).map((e) => e.getBoundingClientRect());
+        const hit = [];
+        for (const c of document.querySelectorAll('.cafe-bub.edge, .cafe-mark-chip')) {
+          if (!vis(c)) continue;
+          const r = c.getBoundingClientRect();
+          for (const b of boxes) if (r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) hit.push(c.textContent.trim().slice(0, 24) + ' @' + Math.round(r.top));
+        }
+        if (boxes.length === 2 && boxes[0].top < boxes[1].bottom && boxes[0].bottom > boxes[1].top) hit.push('talk box over the Continue panel');
+        const over = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        const em = document.querySelector('.cafe-em'), top = [...document.querySelectorAll('.story-obj, .story-fact')].filter(vis).map((e) => e.getBoundingClientRect());
+        if (em && vis(em)) for (const r of top) if (over(r, em.getBoundingClientRect())) hit.push('objective or fact card over the ear meters');
+        if (top.length === 2 && over(top[0], top[1])) hit.push('fact card over the objective');
+        const rows = vis(talk) ? Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight)) : 0;
+        return { bad, small, hit, rows };
+      })()`);
+      report(info.bad.length === 0, `${tag}: story UI inside the viewport${info.bad.length ? ' :: ' + info.bad.join('; ') : ''}`);
+      report(info.small.length === 0, `${tag}: story text >= 14 px${info.small.length ? ' :: ' + info.small.join('; ') : ''}`);
+      report(info.hit.length === 0, `${tag}: the talk box is clear of the edge chips and the Continue panel; the objective and fact card are clear of the ear meters and each other${info.hit.length ? ' :: ' + info.hit.join('; ') : ''}`);
+      if (k >= 0 && lines[k].kind === 'think') report(info.rows >= 1 && info.rows <= 4, `${tag}: the talk box holds the line in ${info.rows} rows at 390 px (at most 4)`);
+    }
   }
 
-  // 8b. the walk carries on by itself: untouched and unclicked, the story passes wait and reaches enter, then sit-two
+  // 8b. the walk carries on by itself: untouched and unclicked, the story passes wait, shows every line of the script once
+  // and reaches the end card after 90 s (real time, so this step alone takes a minute and a half)
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await cdp.send('Page.navigate', { url: URL });
   await sleep(500);
   await waitFor(() => ev(`!!(window.__cafe && window.__cafe.story && document.querySelector('.story-ui') && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300);
-  const seen = [];
-  let inviteOnWait = null, sawContinue = false, clickedEarly = false;
+  const seen = [], opened = [], domBad = [], objs = {};
+  let inviteOnWait = null, sawContinue = false, clickedEarly = false, inviteLater = null, lastLine = null, endCard = false, first = null, endWall = null;
   const tStart = Date.now();
-  while (Date.now() - tStart < 40000) {
-    const s = await st();
+  while (Date.now() - tStart < 110000) {
+    const s = await ev(`(() => { const s = window.__cafe.story, v = window.__cafe.dialogue, o = document.querySelector('.story-obj'); return { i: s.i, local: s.local, clicked: s.clicked, kind: v.kind, k: v.k, obj: o.hidden ? null : o.textContent, box: ${DOM_BOX} }; })()`);
     const id = BEAT_IDS[s.i];
-    if (seen[seen.length - 1] !== id) seen.push(id);
+    if (first === null) first = { wall: Date.now(), id, local: s.local };
+    if (seen[seen.length - 1] !== id) { seen.push(id); objs[id] = s.obj; }
     if (s.clicked) clickedEarly = true;
+    const lineKey = s.kind ? `${id}#${s.k}` : null;
+    if (lineKey && lineKey !== lastLine) {
+      opened.push(lineKey);
+      if (!sameLine(s.box, SCRIPT[id].lines[s.k])) domBad.push(`${lineKey}: screen shows ${JSON.stringify(s.box)}`);
+    }
+    lastLine = lineKey;
     if (id === 'wait' && inviteOnWait === null) {
       inviteOnWait = await ev(`(() => { const b = document.querySelector('.story-sound'); const r = b.getBoundingClientRect(); return { text: b.textContent, shown: r.width > 0 && !b.hidden, filled: getComputedStyle(b).backgroundColor }; })()`);
       sawContinue = !!(await rectOf('.story-continue'));
     }
-    if (id === 'sit-two') break;
+    if (id === 'sit-two' && inviteLater === null) inviteLater = await ev(`document.querySelector('.story-sound').textContent`);
+    if (id === 'end') {
+      if (endWall === null) endWall = Date.now();
+      if (await rectOf('.story-end')) { endCard = true; break; }
+    }
     await sleep(100);
   }
-  report(seen.join() === 'street,wait,enter,sit-two', `untouched and unclicked: street, wait, enter, sit-two by itself, no click (saw ${seen.join(',')})`);
+  const allLines = BEAT_IDS.flatMap((id) => SCRIPT[id].lines.map((l, k) => `${id}#${k}`));
+  report(seen.join() === BEAT_IDS.join(), `untouched and unclicked: every beat by itself, no click (saw ${seen.join(',')})`);
+  report(opened.join() === allLines.join(), `untouched: every line of the script shows once, in order (${opened.length} of ${allLines.length}: ${opened.join(' ')})`);
+  report(domBad.length === 0, `untouched: each line is on screen in its own box with its words${domBad.length ? ' :: ' + domBad.join('; ') : ''}`);
+  report(BEAT_IDS.every((id) => objs[id] === SCRIPT[id].obj), `untouched: the objective line matches the script on every beat (${JSON.stringify(objs)})`);
+  const took = first && endWall ? (endWall - first.wall) / 1000 : NaN, want = first && first.id === 'street' ? 90 - first.local : NaN;
+  report(endCard && took >= want - 1.5 && took <= want + 4, `untouched: the walk reaches the end and its card; the end comes ${took.toFixed(1)} s after the first sample (${want.toFixed(1)} s left of the 90 s then)`);
   report(!clickedEarly, 'the walk went on without setting clicked (no click, no sound)');
   report(!!inviteOnWait && inviteOnWait.shown && inviteOnWait.text === 'Turn sound on' && /255, 179, 71/.test(inviteOnWait.filled), `unclicked on wait: the Sound button reads "Turn sound on" in the filled accent style (${JSON.stringify(inviteOnWait)})`);
   report(sawContinue, 'unclicked on wait: Continue is still there');
-  const inviteLater = await ev(`document.querySelector('.story-sound').textContent`);
   report(inviteLater === 'Turn sound on', `still unclicked on sit-two: the control still invites (${inviteLater})`);
   await clickSel('.story-sound');
   await waitFor(async () => (await st()).clicked, 4000, 40);
@@ -353,7 +441,7 @@ async function run() {
   await waitBeat('enter');
   await sleep(1500);
   const aud = () => ev(`(() => { const a = window.__cafe.audio, s = window.__cafe.story; return { has: !!a, playing: !!(a && a.playing()), time: a ? a.time() : null, i: s.i, local: s.local }; })()`);
-  const clipStarts = [null, null, 0, 7, 30, 33, 48, 60, 68, null]; // story.js BEATS clipStart per beat (wait: a timed 4 s beat with no café clip)
+  const clipStarts = [null, null, 0, 7, 30, 33, 48, 60, 68, null]; // story.js BEATS clipStart per beat (wait: a timed 6 s beat with no café clip)
   const CLIP_LEN = 74;
   let prev = null, maxDrift = 0, played = true, samples = 0, advanced = false;
   for (let k = 0; k < 20; k++) {

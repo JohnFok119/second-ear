@@ -189,7 +189,7 @@ export async function mountCafe(root, opts = {}) {
     storyOn = false; story = null;
     if (storyUi) { storyUi.destroy(); storyUi = null; }
     if (streetAudio) { if (streetAudio.playing()) streetAudio.pause(); streetAudio = null; }
-    createStorySteps(root, stage);
+    createStorySteps(root, stage, clip);
   }
 
   // ---------- data ----------
@@ -520,7 +520,7 @@ export async function mountCafe(root, opts = {}) {
         storyUi.update(story);
       };
       storyUi = createStoryUI(root, {
-        act: uiAct, getState: () => story, getEar: () => earNow, setEar: onEar, reducedMotion: reduced,
+        act: uiAct, getState: () => story, getEar: () => earNow, setEar: onEar, reducedMotion: reduced, clip, still,
         toggleSound: audio ? () => { if (soundOn) silence(); else startSound(); } : null,
         isSoundOn: () => soundOn,
       });
@@ -600,7 +600,7 @@ export async function mountCafe(root, opts = {}) {
         const dt = lastFrameAt === null ? 0 : Math.min(0.1, (now - lastFrameAt) / 1000);
         if (running) { story = storyTick(story, dt); storyDt += dt; }
         storySync();
-        if (storyUi) storyUi.update(story);
+        if (storyUi) storyUi.update(story, running ? dt : 0); // the script's lines age on the same clock (dialogue-data.js)
       }
       lastFrameAt = now;
       tick(); sync(); syncCaption();
@@ -649,7 +649,10 @@ export async function mountCafe(root, opts = {}) {
       firstPerson: gl3 && gl3.firstPerson,
       camera: gl3 && gl3.camera,
       get story() { return story; },
-      storyAct: (a) => { if (story) story = storyAct(story, a); },
+      storyAct: (a) => { if (!story) return; if (storyUi && (a.type === 'jump' || a.type === 'restart')) storyUi.resetDialogue(); story = storyAct(story, a); },
+      get dialogue() { return storyUi ? storyUi.view() : null; },           // what the script shows now (dialogueView)
+      get dialogueState() { return storyUi ? storyUi.dialogue() : null; },  // { beat, k, shown }
+      press: () => { if (storyUi) storyUi.press(); },                       // one press, as a click on empty stage would do
       overview: gl3 && gl3.overview,
       setMode, getMode: () => mode, getT: () => t, fps, scene: gl3 && gl3.scene,
       isFallback: () => fellBack,

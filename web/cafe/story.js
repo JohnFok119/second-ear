@@ -1,21 +1,22 @@
 // The story beat table and its pure state machine for the café walk (tasks/story-walk/ARCHITECTURE.md).
 // No three.js, no DOM, so node can check it (scripts/check_story.mjs).
 // Story clock: `local` is seconds inside the current beat. The café clip clock t is separate (see clipTimeAt).
+// The words on screen are not here: they live in dialogue-data.js (SCRIPT), keyed by beat id.
 
 // Length of web/clips/cafe_v5.json (duration_s). Clip time is story time: each beat's clipStart is its start in the untouched walk.
 export const CLIP_LEN = 74;
 
 export const BEATS = [
-  { id: 'street',    len: 10,   cam: 'walk',  ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false, line: "I'm deaf in my left ear. Come with me." },
-  { id: 'wait',      len: 4,    cam: 'stand', ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false, line: 'Headphones help.' },
-  { id: 'enter',     len: 7,    cam: 'walk',  ear: 'two',    sound: 'cafe',      clipStart: 0,    marks: true,  stay: false, line: 'A café is a lot of sound at once.' },
-  { id: 'sit-two',   len: 23,   cam: 'seat',  ear: 'two',    sound: 'cafe',      clipStart: 7,    marks: true,  stay: true,  line: 'With two ears you know where each sound is.' },
-  { id: 'switch',    len: 3,    cam: 'seat',  ear: 'switch', sound: 'cafe',      clipStart: 30,   marks: true,  stay: false, line: 'Now my ear.' },
-  { id: 'sit-mine',  len: 15,   cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 33,   marks: true,  stay: true,  line: "I hear a voice. I can't make out the words." },
-  { id: 'coffee',    len: 12,   cam: 'walk',  ear: 'mine',   sound: 'cafe',      clipStart: 48,   marks: true,  stay: false, line: "Someone calls my order. I don't know from where." },
-  { id: 'sit-again', len: 8,    cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 60,   marks: true,  stay: true,  line: null },
-  { id: 'leave',     len: 6,    cam: 'walk',  ear: 'mine',   sound: 'cafe-fade', clipStart: 68,   marks: true,  stay: false, line: null },
-  { id: 'end',       len: null, cam: 'walk',  ear: 'none',   sound: 'off',       clipStart: null, marks: false, stay: false, line: null },
+  { id: 'street',    len: 10,   cam: 'walk',  ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false },
+  { id: 'wait',      len: 6,    cam: 'stand', ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false },
+  { id: 'enter',     len: 7,    cam: 'walk',  ear: 'two',    sound: 'cafe',      clipStart: 0,    marks: true,  stay: false },
+  { id: 'sit-two',   len: 23,   cam: 'seat',  ear: 'two',    sound: 'cafe',      clipStart: 7,    marks: true,  stay: true },
+  { id: 'switch',    len: 3,    cam: 'seat',  ear: 'switch', sound: 'cafe',      clipStart: 30,   marks: true,  stay: false },
+  { id: 'sit-mine',  len: 15,   cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 33,   marks: true,  stay: true },
+  { id: 'coffee',    len: 12,   cam: 'walk',  ear: 'mine',   sound: 'cafe',      clipStart: 48,   marks: true,  stay: false },
+  { id: 'sit-again', len: 8,    cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 60,   marks: true,  stay: true },
+  { id: 'leave',     len: 6,    cam: 'walk',  ear: 'mine',   sound: 'cafe-fade', clipStart: 68,   marks: true,  stay: false },
+  { id: 'end',       len: null, cam: 'walk',  ear: 'none',   sound: 'off',       clipStart: null, marks: false, stay: false },
 ];
 
 const WAIT = 1;
@@ -26,7 +27,7 @@ export function beatIndex(id) {
   return i;
 }
 
-// Sum of all timed beats (the wait beat is a timed 4 s, so an untouched walk carries on by itself at the door; `clicked` does not change the sum).
+// Sum of all timed beats (the wait beat is a timed 6 s, so an untouched walk carries on by itself at the door; `clicked` does not change the sum).
 export function untouchedLength() {
   return BEATS.reduce((s, b) => s + (b.len ?? 0), 0);
 }

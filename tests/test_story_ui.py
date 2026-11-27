@@ -11,9 +11,13 @@ def _read(*parts: str) -> str:
 def test_storyui_has_the_story_strings():
     src = _read("cafe", "storyui.js")
     for needle in ("createStoryUI", "Continue", "Headphones help.", "WHEEL_MS = 600", "prefers-reduced-motion",
-                   "passive: false", "story-dot", "aria-label", "Move on", "Two ears", "My ear"):
+                   "passive: false", "story-dot", "aria-label", "Move on", "Two ears", "My ear",
+                   "dialoguePress", "dialogueTick", "dialogueView", "story-talk", "story-fact", "story-chapter", "story-obj"):
         assert needle in src, needle
-    assert "Headphones help." in _read("cafe", "story.js")  # the line itself comes from the beat table
+    # the words come from the script (dialogue-data.js), not from the beat table or the screen layer
+    assert "line:" not in _read("cafe", "story.js")
+    assert "Come with me." in _read("cafe", "dialogue-data.js")
+    assert "Come with me." not in src
 
 
 def test_cafe_js_hooks_the_story_ui():
@@ -24,7 +28,8 @@ def test_cafe_js_hooks_the_story_ui():
 
 def test_story_css_block_and_old_strings():
     css = _read("style.css")
-    for needle in ("story mode", ".story-mode", ".story-line", ".story-dot", "touch-action:none", "@media (max-width: 600px)"):
+    for needle in ("story mode", ".story-mode", ".story-talk", ".story-fact", ".story-chapter", ".story-obj", ".story-dot", "touch-action:none",
+                   "@media (max-width: 600px)"):
         assert needle in css, needle
     js = _read("cafe", "cafe.js")
     for old in ("Second Ear", "Drag to look around", "Computer-made café", "Listen as:", "View:", "Sit in my seat", "See from above"):

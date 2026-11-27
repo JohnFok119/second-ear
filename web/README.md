@@ -40,9 +40,13 @@ section for headless screenshots.
 
 `cafe/cafe.js` runs the walk when it is mounted with `{ story: true }` (or `?story=1` on `cafe.html`, for stills):
 the beat table in `story.js` (street, wait, enter, sit-two, switch, sit-mine, coffee, sit-again, leave, end) drives
-the camera, the café and street sound, the marks and the screen layer. The screen layer is the story line, beat
-dots, Pause, Stay, the ear chip and Sound; click, wheel, keys and swipe move between beats (tap or swipe on a phone;
-no sideways scroll at 390 px, 14 px minimum text). On the end beat a card shows the one result line (two-ear 68%,
+the camera, the café and street sound, the marks and the screen layer. The words are a script in `dialogue-data.js`:
+per beat an objective line and a list of lines (the inner voice in a talk box, fact cards, chapter cards). A line
+opens at its time, an inner-voice line types out, it stays 4.5 s and moves on by itself; a press (click, tap, Space,
+Right, wheel down, swipe up) moves the script one step at once: finish the typing, then the next line, then the next
+beat. Left and wheel up go back a beat. Untouched, the walk takes 90 s. The screen layer also carries the beat dots,
+Pause, Stay, the ear chip and Sound (no sideways scroll at 390 px, 14 px minimum text). The boxes are plain until the
+pixel look of story-walk-C20. On the end beat a card shows the one result line (two-ear 68%,
 one-ear 11% on this clip, from `clips/cafe_v5.json`), the two links and "Walk in again".
 
 Story modules in `cafe/` (all plain ES modules):
@@ -50,17 +54,18 @@ Story modules in `cafe/` (all plain ES modules):
 | file | job |
 |---|---|
 | `story.js` | the beat table and the pure state machine (clock, jump, Stay, click) |
+| `dialogue-data.js` | the script (`SCRIPT`) and its pure state machine: `dialogueTick`, `dialoguePress`, `dialogueView`; the two percentages are read from `clips/cafe_v5.json` |
 | `path.js` | the camera path: named waypoints and `poseAt(beatId, u)` in room metres |
 | `storycam.js` | puts the camera on the path for walking beats and hands seated beats to `firstperson.js` |
 | `storysound.js` | the per-beat sound table: café and street levels and which ear |
 | `marks-data.js` | the pure data of the sound marks: the model's guesses steadied over about 0.3 s, plus the true places |
 | `marks.js` | draws the marks over the café: ripples, edge arrow chips, faint true rings |
-| `storyui.js` | the screen layer and inputs; also the no-WebGL numbered steps (`createStorySteps`) |
+| `storyui.js` | the screen layer and inputs: draws what `dialogueView` returns, sends presses through `dialoguePress`; also the no-WebGL numbered steps (`createStorySteps`) |
 | `hand.js` | the first-person hand: phone, wave, cup |
 | `acts.js` | the timed hand acts: the friend's wave, the wave back, the cup hand-over |
 
 **No WebGL** (or `?nowebgl=1` on `index.html`, or a renderer error): the walk cannot run, so the page shows the
-still image (`assets/cafe/fallback.jpg`), the story lines as a numbered list of steps, the end card's result line
+still image (`assets/cafe/fallback.jpg`), the script's lines as a numbered list of steps, the end card's result line
 and the two links, and the café controls underneath (Play, time, Listen as with the ear switch, Sound), which keep
 the audio working.
 
@@ -124,8 +129,9 @@ Scripts (need headless Chrome and the dev server on port 8777; they start one if
 
 Checks (node; the browser ones need Chrome, the rest only node):
 - `scripts/check_story.mjs`: the beat table and state machine against `clips/cafe_v5.json`.
+- `scripts/check_dialogue.mjs`: the script and its state machine: every line fits when nobody presses, an untouched walk shows every line once and ends at 90 s, a press never skips a line, at most 90 characters a line.
 - `scripts/check_path.mjs`: the camera path against the café layout, the street props and the walkers.
 - `scripts/check_story_sound.mjs`: the per-beat sound table against the beat table.
 - `scripts/check_marks.mjs`: the sound-marks data against `clips/cafe_v5.json`.
-- `scripts/check_story_input.mjs`: the walk in real headless Chrome (click, wheel, keys, Stay, Pause, swipe, end card, 390 px, 14 px floor, no console errors).
+- `scripts/check_story_input.mjs`: the walk in real headless Chrome (presses step the script; click, wheel, keys, Stay, Pause, swipe, end card; a full untouched 90 s walk that shows every line once; 390 px, 14 px floor, no console errors).
 - `scripts/check_details_page.mjs`: `details.html` (and `?advanced=1`) in real headless Chrome with no console errors.

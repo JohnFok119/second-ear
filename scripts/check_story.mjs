@@ -22,7 +22,7 @@ report(CLIP_LEN === clip.duration_s, `CLIP_LEN ${CLIP_LEN} matches cafe_v5.json 
 report(BEATS.every((b) => b.len === null || b.len > 0), 'every non-null len > 0');
 
 const u = S.untouchedLength({ clicked: false }), d = S.untouchedFromDoor();
-report(u >= 60 && u <= 90 && u === 88, `untouchedLength ${u} in 60..90 (88)`);
+report(u >= 60 && u <= 90 && u === 90, `untouchedLength ${u} in 60..90 (90: 10 s street, 6 s at the door, 74 s of café clip)`);
 report(d >= 60 && d <= 90 && d === 74, `untouchedFromDoor ${d} in 60..90 (74)`);
 
 const over = BEATS.filter((b) => b.clipStart !== null && b.id !== 'leave' && b.clipStart + b.len > CLIP_LEN).map((b) => b.id);
@@ -52,15 +52,16 @@ function run(state, dt, seconds) {
 }
 
 let r = run(initialState(), 0.5, 1000);
-report(BEATS[beatIndex('wait')].len === 4, 'wait is a timed 4 s beat (the walk carries on by itself at the door)');
-report(r.seq.join() === ORDER.join() && ids[r.state.i] === 'end' && Math.abs(r.at[r.seq.indexOf('enter')] - 14) <= 0.05, `untouched (clicked=false) passes wait by itself and reaches enter at s=${r.at[r.seq.indexOf('enter')]} (14), then the end holds`);
+report(BEATS[beatIndex('wait')].len === 6, 'wait is a timed 6 s beat (the walk carries on by itself at the door; long enough for its line, see check_dialogue.mjs)');
+report(BEATS.every((b) => !('line' in b)), 'no beat carries a `line`: the words live in dialogue-data.js');
+report(r.seq.join() === ORDER.join() && ids[r.state.i] === 'end' && Math.abs(r.at[r.seq.indexOf('enter')] - 16) <= 0.05, `untouched (clicked=false) passes wait by itself and reaches enter at s=${r.at[r.seq.indexOf('enter')]} (16), then the end holds`);
 {
   const p = run({ ...initialState(), paused: true }, 0.5, 100);
   report(p.seq.join() === 'street', 'paused (reduced motion) untouched story does not move on by itself');
   const c = act({ ...initialState(), i: beatIndex('wait'), local: 1 }, { type: 'continue' });
   report(ids[c.i] === 'enter' && c.clicked === true && c.local === 0, 'Continue on wait jumps to enter at once and sets clicked');
-  const q = tick({ ...initialState(), i: beatIndex('wait'), local: 3.9 }, 0.2);
-  report(ids[q.i] === 'enter' && q.clicked === false, 'wait ends by itself after 4 s, clicked stays false (no sound without a click)');
+  const q = tick({ ...initialState(), i: beatIndex('wait'), local: 5.9 }, 0.2);
+  report(ids[q.i] === 'enter' && q.clicked === false, 'wait ends by itself after 6 s, clicked stays false (no sound without a click)');
 }
 
 r = run({ ...initialState(), clicked: true }, 0.5, 200);

@@ -26,7 +26,7 @@ report(FADE_MS === 150, `FADE_MS ${FADE_MS} (150)`);
 // gains at the start, middle and end of every beat; open-ended beats (len null) use 0, 5 and 20 s
 const rules = {
   street: [[0, 0, 1], [5, 0, 1], [10, 0, 1]],
-  wait: [[0, 0, 1], [2, 0, 1], [4, 0, 1]],
+  wait: [[0, 0, 1], [3, 0, 1], [6, 0, 1]],
   enter: [[0, 0.45, 1], [3.5, 0.725, 0], [7, 1, 0]],
   'sit-two': [[0, 1, 0], [11.5, 1, 0], [23, 1, 0]],
   switch: [[0, 1, 0], [1.5, 1, 0], [3, 1, 0]],

@@ -30,7 +30,7 @@ export const WAYPOINTS = {
 };
 export const SEAT_POSE = { pos: { x: 0, y: EYE_SEAT, z: 0 }, look: lookDown({ x: 0, y: EYE_SEAT, z: 0 }) };
 
-// seconds per beat; wait is a timed 4 s pose (the story goes on by itself), end gets a nominal 30 s
+// seconds per beat; wait is a timed 6 s pose (the story goes on by itself), end gets a nominal 30 s
 export const BEAT_TIME = Object.fromEntries(BEATS.map((b) => [b.id, b.len ?? (b.id === 'end' ? 30 : 1)]));
 export const WALK_BEATS = ['street', 'wait', 'enter', 'coffee', 'leave', 'end'];
 

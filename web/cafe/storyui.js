@@ -1,13 +1,14 @@
-// Story-mode screen layer (tasks/story-walk/ARCHITECTURE.md, "Page"): one short story line per beat, beat dots,
-// Pause, Stay, the ear chip, Sound, and the inputs (click / wheel / keys / swipe). No three.js; cafe.js hands in
-// the callbacks. Reduced motion (prefers-reduced-motion: reduce): the story line cuts instead of fading.
+// Story-mode screen layer (tasks/story-walk/ARCHITECTURE.md, "Page" and "Story-game text"): the script's lines (talk box,
+// fact card, chapter card, objective; plain boxes until the pixel look of story-walk-C20), beat dots, Pause, Stay, the ear
+// chip, Sound, and the inputs. A press (click, tap, Space, Right, wheel down, swipe up) moves the script one step through
+// dialoguePress. No three.js; cafe.js hands in the callbacks. Reduced motion (prefers-reduced-motion: reduce): lines show whole.
 import { BEATS } from './story.js';
+import { SCRIPT, fillScript, initialDialogue, dialogueTick, dialoguePress, dialogueView, dialogueAt } from './dialogue-data.js';
 
 const WAIT_ID = 'wait';
 const WHEEL_MS = 600;   // one wheel step per 600 ms
 const SWIPE_PX = 40;    // a touch swipe must travel at least this far, clearly vertical
 const TAP_PX = 10;      // a press that moves less than this is a tap
-const FADE_MS = 280;
 const END_CARD_S = 1.5;  // the end card fades in after this many seconds of walking away (shown at once under reduced motion)
 // The one result line: numbers from web/clips/cafe_v5.json (recall20: two-ear 0.682, one-ear 0.113), as in ARCHITECTURE.md "Sound marks".
 const RESULT_LINE = 'In this café, the two-ear model found 68% of the sounds. With one ear, 11%.';
@@ -21,7 +22,7 @@ const PURPOSE = {
 };
 const FIRST_SEATED = BEATS.findIndex((b) => b.cam === 'seat');
 
-export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound, isSoundOn, reducedMotion }) {
+export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound, isSoundOn, reducedMotion, clip, still }) {
   const stage = root.querySelector('.cafe-stage') || root;
   root.classList.add('story-mode');
   document.documentElement.classList.add('story-lock');
@@ -29,10 +30,18 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   const ui = document.createElement('div');
   ui.className = 'story-ui';
   ui.innerHTML = `
-    <p class="story-line" aria-live="polite"></p>
+    <div class="story-chapter" hidden><p class="story-chapter-title"></p><p class="story-chapter-sub"></p></div>
+    <p class="story-obj" hidden></p>
+    <div class="story-fact" hidden><p class="story-fact-title"></p><p class="story-fact-text"></p><span class="story-hold"></span></div>
+    <div class="story-talk" hidden aria-hidden="true">
+      <span class="story-talk-who"></span>
+      <p class="story-talk-text"><span class="story-talk-typed"></span><span class="story-talk-rest"></span></p>
+      <span class="story-talk-more">&#9656;</span><span class="story-hold"></span>
+    </div>
+    <p class="story-say" aria-live="polite"></p>
     <div class="story-wait" hidden>
       <button type="button" class="story-continue">Continue</button>
-      <p class="story-wait-note"></p>
+      <p class="story-wait-note">Headphones help.</p>
     </div>
     <div class="story-end" hidden>
       <p class="story-end-line">${RESULT_LINE}</p>
@@ -50,7 +59,11 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     </div>`;
   stage.appendChild(ui);
   const $ = (s) => ui.querySelector(s);
-  const line = $('.story-line'), wait = $('.story-wait'), cont = $('.story-continue'), waitNote = $('.story-wait-note');
+  const wait = $('.story-wait'), cont = $('.story-continue');
+  const chapter = $('.story-chapter'), chapterTitle = $('.story-chapter-title'), chapterSub = $('.story-chapter-sub');
+  const fact = $('.story-fact'), factTitle = $('.story-fact-title'), factText = $('.story-fact-text');
+  const talk = $('.story-talk'), talkWho = $('.story-talk-who'), talkTyped = $('.story-talk-typed'), talkRest = $('.story-talk-rest');
+  const objLine = $('.story-obj'), say = $('.story-say');
   const endCard = $('.story-end'), againB = $('.story-again');
   const dotsBox = $('.story-dots'), pauseB = $('.story-pause'), stayB = $('.story-stay'), earB = $('.story-ear'), soundB = $('.story-sound');
 
@@ -61,12 +74,12 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     d.type = 'button';
     d.className = 'story-dot';
     d.setAttribute('aria-label', PURPOSE[b.id] || b.id);
-    d.addEventListener('click', () => act({ type: 'jump', id: b.id }));
+    d.addEventListener('click', () => go({ type: 'jump', id: b.id }));
     dotsBox.appendChild(d);
     dots.push({ el: d, i });
   });
 
-  againB.addEventListener('click', () => act({ type: 'restart' }));
+  againB.addEventListener('click', () => go({ type: 'restart' }));
   cont.addEventListener('click', () => act({ type: 'continue' }));
   pauseB.addEventListener('click', () => act({ type: getState().paused ? 'resume' : 'pause' }));
   stayB.addEventListener('click', () => act({ type: 'stay' }));
@@ -79,20 +92,48 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   });
   else soundB.hidden = true;
 
-  // ---------- render (only touches the DOM when something changed) ----------
-  let shownLine, lineTimer = 0, lastKey = '';
-  function setLine(text) {
-    if (shownLine === text) return;
-    const first = shownLine === undefined;
-    shownLine = text;
-    clearTimeout(lineTimer);
-    const apply = () => { line.textContent = text || ''; line.classList.toggle('on', !!text); };
-    if (first || reducedMotion) { apply(); return; }
-    line.classList.remove('on');
-    lineTimer = setTimeout(apply, FADE_MS);
+  // ---------- the script (dialogue-data.js): state, press, render ----------
+  const dOpts = { script: clip ? fillScript(clip) : SCRIPT, reduced: !!reducedMotion };
+  let dlg = initialDialogue();
+  // a jump or a restart starts the target beat's lines from the top, also when it is the beat we are on
+  function go(a) { dlg = initialDialogue(); act(a); }
+  // one press = one step of the script; with no line left on the beat, the story moves to the next beat
+  function press() {
+    const r = dialoguePress(dlg, getState(), dOpts);
+    dlg = r.d;
+    if (r.action) act({ type: r.action });
+    else renderDialogue(getState());
+  }
+  let lastDKey = '', lastSaid = '', lastHold = '';
+  function renderDialogue(state) {
+    const v = dialogueView(dlg, state, dOpts);
+    const hold = v.ring.toFixed(3);
+    if (hold !== lastHold) { lastHold = hold; ui.style.setProperty('--hold', hold); } // the move-on fill, frozen by Pause
+    const key = [state.i, v.kind, v.k, v.typed.length, v.done, v.obj].join('|');
+    if (key === lastDKey) return;
+    lastDKey = key;
+    objLine.hidden = !v.obj;
+    objLine.textContent = v.obj || '';
+    talk.hidden = v.kind !== 'think';
+    fact.hidden = v.kind !== 'info';
+    chapter.hidden = v.kind !== 'title';
+    if (v.kind === 'think') {
+      talkWho.textContent = v.who;
+      talkTyped.textContent = v.typed;                    // the rest of the line is laid out but hidden, so the box never changes size
+      talkRest.textContent = v.text.slice(v.typed.length);
+      talk.classList.toggle('done', v.done);
+    } else if (v.kind === 'info') { factTitle.textContent = v.who; factText.textContent = v.text; }
+    else if (v.kind === 'title') { chapterTitle.textContent = v.text; chapterSub.textContent = v.sub || ''; }
+    // screen readers get each line once, whole (the typing box itself is aria-hidden)
+    const said = v.kind ? `${state.i}|${v.k}` : '';
+    if (said !== lastSaid) { lastSaid = said; say.textContent = v.kind ? [v.who, v.text, v.sub].filter(Boolean).join('. ') : ''; }
   }
 
-  function update(state) {
+  let lastKey = '';
+  // dt: story seconds since the last call (0 on redraws and after an action); a still shows the untouched walk at that moment
+  function update(state, dt = 0) {
+    dlg = still ? dialogueAt(state, dOpts) : dialogueTick(dlg, state, dt, dOpts);
+    renderDialogue(state);
     const b = BEATS[state.i];
     const isWait = b.id === WAIT_ID;
     const seated = b.cam === 'seat';
@@ -103,12 +144,10 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     if (key === lastKey) return;
     lastKey = key;
 
-    setLine(isWait ? null : b.line);
     wait.hidden = !isWait;
     if (endShown && endCard.hidden) { endCard.hidden = false; void endCard.offsetWidth; }
     endCard.classList.toggle('on', endShown);
     if (!endShown) endCard.hidden = true;
-    if (isWait) waitNote.textContent = b.line || 'Headphones help.';
     root.classList.toggle('story-wait-on', isWait);
     root.classList.toggle('story-look', state.i === FIRST_SEATED);
     root.classList.toggle('story-quiet', !b.marks); // street, door and end: no café sound, so no café caption
@@ -147,8 +186,8 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y, touch = downAt.touch;
     downAt = null;
     const adx = Math.abs(dx), ady = Math.abs(dy);
-    if (touch && ady >= SWIPE_PX && ady > 2 * adx) act({ type: dy < 0 ? 'next' : 'prev' }); // clearly vertical; a sideways or diagonal drag is look-around
-    else if (adx < TAP_PX && ady < TAP_PX) act({ type: 'next' });                             // a tap on empty stage
+    if (touch && ady >= SWIPE_PX && ady > 2 * adx) { if (dy < 0) press(); else act({ type: 'prev' }); } // clearly vertical; a sideways or diagonal drag is look-around
+    else if (adx < TAP_PX && ady < TAP_PX) press();                                                    // a tap on empty stage
   };
   const onCancel = () => { downAt = null; };
   const onWheel = (e) => {
@@ -157,12 +196,12 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     const now = performance.now();
     if (now - lastWheel < WHEEL_MS) return;
     lastWheel = now;
-    act({ type: e.deltaY > 0 ? 'next' : 'prev' });
+    if (e.deltaY > 0) press(); else act({ type: 'prev' });
   };
   const onKey = (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     if (own(e)) return;
-    if (e.key === 'ArrowRight' || e.key === ' ' || e.code === 'Space') { e.preventDefault(); act({ type: 'next' }); }
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.code === 'Space') { e.preventDefault(); press(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); act({ type: 'prev' }); }
   };
   stage.addEventListener('pointerdown', onDown);
@@ -178,28 +217,31 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     stage.removeEventListener('pointercancel', onCancel);
     stage.removeEventListener('wheel', onWheel);
     window.removeEventListener('keydown', onKey);
-    clearTimeout(lineTimer);
     ui.remove();
     root.classList.remove('story-mode', 'story-wait-on', 'story-look', 'story-quiet');
     document.documentElement.classList.remove('story-lock');
   }
 
-  return { update, destroy };
+  return { update, destroy, press, view: () => dialogueView(dlg, getState(), dOpts), dialogue: () => dlg, resetDialogue: () => { dlg = initialDialogue(); } };
 }
 
-// No-WebGL fallback of the walk: the story lines as numbered steps, then the result line and the two links.
+// No-WebGL fallback of the walk: the script's lines as numbered steps (the inner voice as it is, fact cards as "Title: text"),
+// then the result line and the two links.
 // Sits between the still image and the café controls (Play, time, Listen as, Sound), which keep the audio and the ear switch.
-export function createStorySteps(root, stage) {
+export function createStorySteps(root, stage, clip) {
   root.classList.add('cafe-steps-mode');
   const panel = document.createElement('div');
   panel.className = 'story-steps';
   const ol = document.createElement('ol');
   ol.className = 'story-steps-list';
+  const script = clip ? fillScript(clip) : SCRIPT;
   for (const b of BEATS) {
-    if (!b.line) continue;
-    const li = document.createElement('li');
-    li.textContent = b.line;
-    ol.appendChild(li);
+    for (const l of script[b.id].lines) {
+      if (l.kind === 'title') continue; // chapter cards are headings of the walk, not steps
+      const li = document.createElement('li');
+      li.textContent = l.kind === 'info' ? `${l.who}: ${l.text}` : l.text;
+      ol.appendChild(li);
+    }
   }
   panel.appendChild(ol);
   const end = document.createElement('div');
