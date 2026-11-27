@@ -7,7 +7,15 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - **C18 is done** (dfa71d2; Johnny's OK in chat 2026-11-26: "OK, tick C18"). Thumb top 54% of the screen (was 83%), two
   fixed-length bones, stills in `docs/research/story-walk/c18/`. The plan page is at round 2; he ended that session, so
   the C19 look needs `--reopen` again.
-- **Next chunk: story-walk-C19**, then C20 to C23 in order. Johnny approved the phases on the plan page on 2026-11-26
+- **C19 is built, not ticked** (2026-11-27): it waits for Johnny's click-through. Plan page round 3 (section 3, top) holds
+  the result, four stills and two questions; stills in `docs/research/story-walk/c19/`. Tick C19 on his OK, then C20.
+- **Open question for Johnny (asked on the page, round 3):** `story.js` still skips the `wait` beat once the visitor has
+  clicked (`after()`), so anyone who presses on the street never sees the phone or the door line. First Mate's pick:
+  always stop at the door. His call; if yes, it is the first change of C20 (and `check_story.mjs`, `check_dialogue.mjs`,
+  `check_story_input.mjs` expect the skip today).
+- Left for C20 on purpose: the fact card can cover a speech bubble; Continue, the beat dots and the plain boxes stay
+  until the look; on a phone the objective and fact card sit under the ear meters (76 px and 116 px from the top).
+- After C19: C20 to C23 in order. Johnny approved the phases on the plan page on 2026-11-26
   ("Yes, go phase by phase in this order"; "write up the plan, I'll /clear then we'll go").
 - Design for C18 to C23: `ARCHITECTURE.md`, section "Story-game text". Visual reference: the clickable mock-up
   `.lavish/story-walk/dialogue/index.html` ("Look A", pace "Wait a bit, then go").
@@ -17,7 +25,8 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - Every headless Chrome run is muted and takes a GPU lease (`fleet\lease.mjs`). Free memory is short on this laptop:
   no long-lived preview server unless Johnny asks; show him stills, or start a no-store server on a fresh port
   when he wants the live page (a stale tab showed him the old hand on 2026-11-26).
-- State at this note: HEAD has C1 to C9 and C13 to C17 built, `uv run pytest -q` 306 passed, 1 xfailed. The final
+- State at this note: HEAD has C1 to C9 and C13 to C19 built, `uv run pytest -q` 307 passed, 1 xfailed (about 6 min:
+  `check_story_input.mjs` now plays the whole 90 s walk untouched). The final
   stills, both recordings and `.lavish/story-walk/final/` predate C16 and are stale; they are re-shot in C23.
 
 ## Autonomy
