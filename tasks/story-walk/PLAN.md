@@ -4,9 +4,10 @@ Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-2
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
 ## Start here after /clear (written 2026-11-26)
-- **C18 is built (dfa71d2), not ticked: it waits for Johnny's OK** on the plan page, round 2, section 3 (question `thumb-ok`).
-  Thumb top 54% of the screen (was 83%), two fixed-length bones, stills in `docs/research/story-walk/c18/`. On his OK: tick C18, start C19.
-- **Chunk order: story-walk-C18**, then C19 to C23 in order. Johnny approved the phases on the plan page on 2026-11-26
+- **C18 is done** (dfa71d2; Johnny's OK in chat 2026-11-26: "OK, tick C18"). Thumb top 54% of the screen (was 83%), two
+  fixed-length bones, stills in `docs/research/story-walk/c18/`. The plan page is at round 2; he ended that session, so
+  the C19 look needs `--reopen` again.
+- **Next chunk: story-walk-C19**, then C20 to C23 in order. Johnny approved the phases on the plan page on 2026-11-26
   ("Yes, go phase by phase in this order"; "write up the plan, I'll /clear then we'll go").
 - Design for C18 to C23: `ARCHITECTURE.md`, section "Story-game text". Visual reference: the clickable mock-up
   `.lavish/story-walk/dialogue/index.html` ("Look A", pace "Wait a bit, then go").
@@ -139,7 +140,7 @@ built unattended by a fresh session.** Review page (history of the questions): `
   right scrolls); cup and wave hands are right hands seen by their owner; handedness in `check_hand.mjs`; close-up stills.
 - [x] **story-walk-C17 Plays on its own + head-relative labels.** `wait` moves on by itself after a few seconds (silent until a
   click, clear "turn sound on"); every direction word (bubbles, mark chips, captions) follows the head; browser assertions.
-- [ ] **story-walk-C18 Phone thumb (phase 0).** In `web/cafe/hand.js` shorten and slim the phone hand's thumb so its tip
+- [x] **story-walk-C18 Phone thumb (phase 0).** In `web/cafe/hand.js` shorten and slim the phone hand's thumb so its tip
   never passes 55% of the phone screen's height at any point of the scroll loop; nothing else about the hands changes.
   `scripts/check_hand.mjs` asserts it. *Done when:* check + pytest pass; close-up stills rest / mid / top in
   `docs/research/story-walk/c18/`; Johnny has seen them and said OK.
