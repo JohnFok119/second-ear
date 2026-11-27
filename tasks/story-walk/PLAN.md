@@ -57,6 +57,13 @@ built unattended by a fresh session.** Review page (history of the questions): `
   on without a click too (this replaces "wait at the door until Continue"), and the sound boxes still say left/right the same
   when he turns his head: check and fix; (6) he will find better UI/UX references himself for the text box and for how the
   project is presented. **Text box and write-up redesign wait for his references.**
+- Third review (aboard, 2026-11-26): (1) "We still haven't fixed the finger holding the phone issue", screenshot in his Slack
+  self-DM. Finding: the screenshot is the pre-C16 drawing (mirror of the current build; his tab was never reloaded, the
+  preview server had been stopped for low memory). Open: he confirms the current hand or says what is still wrong; First
+  Mate's view: thumb too long. (2) The text prompts: "I want it to flow and interact like a video game", popups "like in a
+  story game where there's dialogue or important information being displayed", and the visitor keeps "some agency in how
+  fast they progress". He wants the plan fully discussed on a Lavish page, broken down, then built phase by phase.
+  Page:  (round 1, session e912445120ac0561). Nothing of C18 is built until he answers there.
 
 ## First Mate defaults for the questions Johnny left unanswered (he can overrule any of them)
 - Story lines: the drafts in `ARCHITECTURE.md` stand until he edits them.
@@ -109,7 +116,11 @@ built unattended by a fresh session.** Review page (history of the questions): `
   right scrolls); cup and wave hands are right hands seen by their owner; handedness in `check_hand.mjs`; close-up stills.
 - [x] **story-walk-C17 Plays on its own + head-relative labels.** `wait` moves on by itself after a few seconds (silent until a
   click, clear "turn sound on"); every direction word (bubbles, mark chips, captions) follows the head; browser assertions.
-- [ ] **story-walk-C18 Text box + write-up redesign.** Waits for Johnny's references (2026-11-26).
+- [ ] **story-walk-C18 Story-game text and write-up redesign.** Plan under discussion on the Lavish page above (look, pace,
+  who talks, what replaces the write-up). Proposed phases, each closed by a look on that page: P0 phone hand; P1 script
+  engine (lines per beat, typing, move-on rules, node check); P2 the look (box, tags, fact cards, objective, phone); P3 stops
+  and sound (holds reuse Stay); P4 results screen + notebook, write-up page goes; P5 words pass, media re-shoot, PR (Q1).
+  *Waits for Johnny's answers on the page.*
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [ ] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).
