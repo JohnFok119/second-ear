@@ -63,7 +63,7 @@ built unattended by a fresh session.** Review page (history of the questions): `
   Mate's view: thumb too long. (2) The text prompts: "I want it to flow and interact like a video game", popups "like in a
   story game where there's dialogue or important information being displayed", and the visitor keeps "some agency in how
   fast they progress". He wants the plan fully discussed on a Lavish page, broken down, then built phase by phase.
-  Page:  (round 1, session e912445120ac0561). Nothing of C18 is built until he answers there.
+  Page: `.lavish/story-walk/dialogue/index.html` (round 1, session e912445120ac0561). Nothing of C18 is built until he answers there.
 
 ## First Mate defaults for the questions Johnny left unanswered (he can overrule any of them)
 - Story lines: the drafts in `ARCHITECTURE.md` stand until he edits them.
