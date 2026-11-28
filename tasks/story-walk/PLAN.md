@@ -3,39 +3,32 @@
 Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-25 ("I approve the build"), to be
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
-## Start here after /clear (written 2026-11-26)
-- **C18 is done** (dfa71d2; Johnny's OK in chat 2026-11-26: "OK, tick C18"). Thumb top 54% of the screen (was 83%), two
-  fixed-length bones, stills in `docs/research/story-walk/c18/`. The plan page is at round 2; he ended that session, so
-  the C19 look needs `--reopen` again.
-- **C19 is ticked** (2026-11-28: he clicked through it and accepted the behaviour).
-- **C20 to C27 were rewritten on 2026-11-28** from his two rounds of answers on the look page
-  (`.lavish/story-walk/look/index.html`; "Look A" of 2026-11-26 no longer stands). The chunk list went to him in chat;
-  **no chunk starts before his go.** Answered in chat the same day: the box is **B2, toy**, and **no notebook**
-  ("solely make it this video walk through"); C26 is now only the removal of the write-up page.
+## Start here after /clear (written 2026-11-28)
+- **Next: story-walk-C20** (the door waits, with Sam's messages), then C21 to C27 in order, each closed by Johnny's look.
+  His go for the build: 2026-11-28 ("now that we have the whole plan /clear then begin").
+- **Read first:** `ARCHITECTURE.md`, section "Story-game text", subsection "Changes decided 2026-11-28" (it wins over the
+  older text below it). Visual reference: `.lavish/story-walk/look/index.html`, round 2, sections 2 and 3; the mock-up
+  CSS of the chosen box is in that page (`[data-look="toy"]` rules).
+- **Decided** (his words are under "Captain" below): the box is **B2, toy**; messages on the phone at the door; words on
+  things (chalk sign, receipt); the door waits for a press; no tip, no counter, no fact cards; **no notebook** (the site
+  is only the walk); ending E1 (the receipt fills the screen). "Look A" of 2026-11-26 no longer stands.
+- **Done:** C18 and C19 ticked. Three scene fixes on 2026-11-28 (decbc86; stills in `docs/research/story-walk/c19-fixes/`):
+  the wave hand has nails and knuckles, the visitor's seat has a chair, the café's neighbours are drawn in the walk.
+- **The code as C20 finds it:** `story.js` `after()` still skips `wait` for visitors who clicked, and `wait` is 6 s;
+  `SCRIPT` in `dialogue-data.js` still has three `info` lines and the old `sit-again` line; `check_story.mjs`,
+  `check_dialogue.mjs` and `check_story_input.mjs` assert that behaviour (the last one plays the whole walk untouched);
+  the phone screen is an abstract feed on a canvas texture in `hand.js` (`createPhoneHand`); the boxes are plain.
+- **Johnny is aboard.** Each chunk ends with his look: stills in chat, or a Lavish page when he needs to compare or
+  choose; wait for his OK before the next chunk. He finds long review pages hard to scroll (finished rounds do not
+  fold; relayed to the Admiral on 2026-11-28): keep a page short and fold answered parts by hand.
 - If a Lavish poll is killed (low memory), his answers can land in the session record without reaching the session: read
   `sessions.<id>.chat` in `~/.lavish-axi/state.json` (it happened on 2026-11-28).
-- Fixed on 2026-11-28 from his notes (stills in `docs/research/story-walk/c19-fixes/`): the wave hand has nails and knuckles
-  (it was the back of the hand already, but read as a palm); the visitor's seat has a chair; the café's neighbours are drawn
-  in the walk (`buildOutdoor(..., { walk })`; they were overview-only, so the street was an empty lot on the way out).
-- **Open question for Johnny (asked on the page, round 3):** `story.js` still skips the `wait` beat once the visitor has
-  clicked (`after()`), so anyone who presses on the street never sees the phone or the door line. First Mate's pick:
-  always stop at the door. His call; if yes, it is the first change of C20 (and `check_story.mjs`, `check_dialogue.mjs`,
-  `check_story_input.mjs` expect the skip today).
-- Left for C20 on purpose: the fact card can cover a speech bubble; Continue, the beat dots and the plain boxes stay
-  until the look; on a phone the objective and fact card sit under the ear meters (76 px and 116 px from the top).
-- After his go: C20 to C27 in order, each closed by his look.
-- Design for C20 to C27: `ARCHITECTURE.md`, section "Story-game text", subsection "Changes decided 2026-11-28". Visual
-  reference: the round 2 mock-ups on `.lavish/story-walk/look/index.html` (sections 2 and 3). Pace stays "Wait a bit,
-  then go" (2026-11-26).
-- **Johnny is aboard for these chunks.** Each chunk ends with his look: update that Lavish page as the next round
-  (`lavish-revise`), reopen it with `--reopen` (he asked for a look per phase), and wait for his OK before the next chunk.
-- Still true: all commits are local. **No push and no pull request** until he answers Q1 in `BLOCKED.md`.
+- All commits are local. **No push and no pull request** until he answers Q1 in `BLOCKED.md`.
 - Every headless Chrome run is muted and takes a GPU lease (`fleet\lease.mjs`). Free memory is short on this laptop:
-  no long-lived preview server unless Johnny asks; show him stills, or start a no-store server on a fresh port
-  when he wants the live page (a stale tab showed him the old hand on 2026-11-26).
-- State at this note: HEAD has C1 to C9 and C13 to C19 built, `uv run pytest -q` 308 passed, 1 xfailed (about 6 min:
-  `check_story_input.mjs` now plays the whole 90 s walk untouched). The final
-  stills, both recordings and `.lavish/story-walk/final/` predate C16 and are stale; they are re-shot in C23.
+  background jobs (a preview server, a Lavish poll) get stopped when the session sits idle, and are restarted only
+  when he asks. Show him stills; start a no-store server on a fresh port when he wants the live page.
+- State at this note: HEAD has C1 to C9 and C13 to C19 built, `uv run pytest -q` 308 passed, 1 xfailed (about 6 min).
+  The final stills, both recordings and `.lavish/story-walk/final/` predate C16 and are stale; they are re-shot in C27.
 
 ## Autonomy
 - scope: `personal\second-ear` only; branch `story-walk` off `cafe-clarity`; never main
