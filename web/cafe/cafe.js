@@ -219,7 +219,7 @@ export async function mountCafe(root, opts = {}) {
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x14100d);
       const world = await buildWorld(THREE, scene, sceneData);
-      const outdoor = await buildOutdoor(THREE, scene, { light: stage.clientWidth < 600 }); // the street, seen through the openings
+      const outdoor = await buildOutdoor(THREE, scene, { light: stage.clientWidth < 600, walk: storyOn }); // the street, seen through the openings
       const people = buildPeople(THREE, scene, clip);
       scene.add(people.group);
       const pass = createPixelPass(THREE, renderer, { height: 320 });

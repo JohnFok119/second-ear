@@ -31,6 +31,14 @@ def test_walls_have_real_openings_and_no_sky_plane():
     assert "SHOP" in src and "glassMat" in src
 
 
+def test_story_walk_draws_the_neighbours_outside_the_overview():
+    # the walk goes out on the street: without the café's neighbours the way out is an empty lot (Johnny, 2026-11-28)
+    src = (CAFE / "outdoor.js").read_text(encoding="utf8")
+    assert "const walk = !!opts.walk" in src and "onlyOverview: neigh && !walk" in src
+    assert "walk: storyOn" in (CAFE / "cafe.js").read_text(encoding="utf8")
+    assert "chairAt('chair', listener.x, listener.z" in (CAFE / "world.js").read_text(encoding="utf8")  # the visitor's own chair
+
+
 def test_cafe_builds_the_outdoor_on_the_same_clock():
     src = (CAFE / "cafe.js").read_text(encoding="utf8")
     assert "buildOutdoor" in src and "outdoor.update(t)" in src

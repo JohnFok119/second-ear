@@ -31,7 +31,8 @@ export function thumbPhase(clock) {
 //         the thumb comes from the RIGHT edge (base at the lower right corner) and flicks up the screen; the heel and wrist leave below.
 //  cup:   in the cup's local space (axis y). The palm is on the cup's right, the thumb wraps the near side (pointing left), the four
 //         fingers wrap the far side and show their tips past the left edge; the back of the hand faces right.
-//  wave:  in the wrist pivot's space. Palm to the front, so the viewer sees the BACK of the hand: the thumb is on the LEFT, fingers up.
+//  wave:  in the wrist pivot's space. Palm to the front, so the viewer sees the BACK of the hand: the thumb is on the LEFT, fingers up,
+//         nails and knuckles on the viewer's side (without them the flat shape read as a palm).
 export function handPose(mode, clock = 0) {
   const caps = [], ells = [];
   const cap = (name, tone, a, b, r) => caps.push({ name, tone, a, b, r });
@@ -89,6 +90,13 @@ export function handPose(mode, clock = 0) {
     }
     cap('thumb', 'lit', [-0.039, 0.0757, 0.004], [-0.065, 0.0943, 0.004], 0.0125);
     ells.push({ name: 'palm', tone: 'lit', c: [0, 0.07, 0], half: [0.045, 0.0495, 0.0225] });
+    // what only the BACK of a hand has, on the viewer's side (z +): a nail on every fingertip and the thumb, a knuckle at every finger root
+    for (let i = 0; i < 4; i++) {
+      const tip = [fx[i] + Math.sin(ang[i]) * len[i], 0.116 + Math.cos(ang[i]) * len[i]];
+      ells.push({ name: `nail${i}`, tone: 'nail', c: [tip[0] - Math.sin(ang[i]) * 0.002, tip[1] - Math.cos(ang[i]) * 0.002, 0.0072], half: [0.0064, 0.0082, 0.004] });
+      ells.push({ name: `knuckle${i}`, tone: 'shade', c: [fx[i], 0.113, 0.0085], half: [0.0082, 0.0068, 0.0062] });
+    }
+    ells.push({ name: 'nail thumb', tone: 'nail', c: [-0.0625, 0.0925, 0.0135], half: [0.0072, 0.0072, 0.004] });
     cap('wrist', 'shade', [0, -0.03, -0.004], [0, 0.03, -0.004], 0.027);
     cap('arm', 'sleeve', [0, -0.55, -0.01], [0, -0.05, -0.01], 0.04);
   }
@@ -139,7 +147,8 @@ export function createPhoneHand(THREE, camera, opts = {}) {
 
   // ---------- hand: built from handPose('phone', clock): fingers round the right edge, the thumb over the screen ----------
   const hand = new THREE.Group();
-  const toneOf = { lit: skinLit, shade: skinShade, sleeve: sleeveMat };
+  const nailMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(skin).lerp(new THREE.Color(0xfff3ea), 0.5), fog: false });
+  const toneOf = { lit: skinLit, shade: skinShade, sleeve: sleeveMat, nail: nailMat };
   const Y = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3(), vd = new THREE.Vector3();
   const makeLimbs = (pose, parent) => {
     const caps = pose.caps.map((c) => {

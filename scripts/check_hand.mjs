@@ -138,6 +138,13 @@ report(cupPose.caps.filter((c) => c.name.startsWith('finger')).length >= 16 && c
   const fng = wv.caps.filter((c) => c.name.startsWith('finger'));
   report(th.b[0] < palm.c[0] && th.a[0] < palm.c[0], 'wave: the thumb is left of the palm centre (back of the hand seen)');
   report(fng.length === 4 && fng.every((c) => c.b[1] > palm.c[1]) && fng[0].b[0] < fng[3].b[0], 'wave: four fingers point up, index on the left, little finger on the right');
+  // only the back of a hand has nails and knuckles: they sit on the viewer's side (z +), a nail near every fingertip and the thumb tip
+  const nails = wv.ells.filter((e) => e.name.startsWith('nail')), kn = wv.ells.filter((e) => e.name.startsWith('knuckle'));
+  const nearTip = (n, c) => Math.hypot(n.c[0] - c.b[0], n.c[1] - c.b[1]) < c.r;
+  report(nails.length === 5 && nails.every((n) => n.c[2] > 0 && n.tone === 'nail') && fng.every((c, i) => nearTip(nails[i], c)) && nearTip(nails[4], th),
+    'wave: a nail on every fingertip and on the thumb, on the side the viewer sees (the back of the hand, not the palm)');
+  report(kn.length === 4 && kn.every((k, i) => k.c[2] > 0 && Math.abs(k.c[0] - fng[i].a[0]) < 1e-9 && k.c[2] + k.half[2] > fng[i].r),
+    'wave: a knuckle at every finger root, standing proud of the finger on the side the viewer sees');
 }
 
 console.log(fails ? 'FAIL' : 'PASS');

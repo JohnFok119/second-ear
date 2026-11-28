@@ -48,6 +48,7 @@ const CAFE_PIECES = ['tableRound', 'chair'];
 
 export async function buildOutdoor(THREE, scene, opts = {}) {
   const light = !!opts.light; // phone: fewer trees, props and passers-by
+  const walk = !!opts.walk;   // the story walk goes outside: the café's neighbours are drawn all the time, not only in the overview
   const group = new THREE.Group();
   group.name = 'cafe-outdoor';
   scene.add(group);
@@ -291,7 +292,7 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
       const near = Math.hypot(px - 0.9, pz - 0.1) < 34; // could stand between the overview camera and the café
       const folder = key.split('/')[0];
       const bucket = neigh ? `neigh:${bldN}` : near ? `tex:${folder}:b${bldN}` : null;
-      if (bucket) blockers.push({ bucket, x0: px - hw, x1: px + hw, z0: pz - hd, z1: pz + hd, h: spec.h, onlyOverview: neigh });
+      if (bucket) blockers.push({ bucket, x0: px - hw, x1: px + hw, z0: pz - hd, z1: pz + hd, h: spec.h, onlyOverview: neigh && !walk });
       bldN++;
       put(key, spec, px, pz, { yaw: axis === 'x' ? (face.dir > 0 ? 0 : Math.PI) : (face.dir > 0 ? Math.PI / 2 : -Math.PI / 2), bucket });
       cursor += dir * (w + gap);
@@ -307,8 +308,9 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
   // far side of street B: houses with a little front yard further south, shops near the crossing
   row({ pool: COMMERCIAL, from: -15.2, to: 6, axis: 'z', face: { x: WALK_B.far, dir: 1 }, seedBase: 80, heights: SHOP_H });
   row({ pool: HOUSES, from: 6.3, to: far, axis: 'z', face: { x: WALK_B.far, dir: 1 }, seedBase: 120, heights: HOUSE_H, setback: 1.6 });
-  // neighbours continuing the café's own row, at real size (2-3 storeys); each in its own mesh, drawn only in the overview
-  // (from the seat the café walls hide them), where the ones in the way of the camera are taken away
+  // neighbours continuing the café's own row, at real size (2-3 storeys); each in its own mesh. In the plain café they are drawn
+  // only in the overview (from the seat the café walls hide them), where the ones in the way of the camera are taken away; in the
+  // story walk (opts.walk) they are always drawn, or the street beside the café is an empty lot on the way in and out
   const NEIGH = ['a', 'g', 'h', 'i', 'k'].map((k) => `commercial/commercial_building-${k}`);
   row({ pool: NEIGH, from: 6.0, to: far - 8, axis: 'x', face: { z: WALK_A.near, dir: -1 }, neigh: true, tall: true, seedBase: 160 });
   row({ pool: NEIGH, from: 6.2, to: far - 8, axis: 'z', face: { x: WALK_B.near, dir: -1 }, neigh: true, tall: true, seedBase: 200 });

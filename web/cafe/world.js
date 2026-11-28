@@ -2,7 +2,7 @@
 // Coordinates follow geo.js: seat at the origin facing -Z, az + is left (-X).
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { azToXZ } from './geo.js';
-import { seats, tables, backTable } from './layout.js';
+import { seats, tables, backTable, listener } from './layout.js';
 
 const ASSETS = 'assets/cafe/'; // relative to cafe.html
 
@@ -228,6 +228,7 @@ export async function buildWorld(THREE, scene, sceneData = null) {
   const chairAt = (name, x, z, look, h = 0.9) => add((async () => put(await fit(name, { h }), x, z, { look }))());
   const chairFor = (name, seat, h) => chairAt(name, seat.pos.x, seat.pos.z, seat.look, h);
   chairFor('chair', seats.friend);
+  chairAt('chair', listener.x, listener.z, [tables.johnny.x, tables.johnny.z]); // the visitor's own chair: seen when standing up, coming back and leaving
   chairFor('chairRounded', seats.left);
   chairFor('chair', seats.right);
   // each side person has a companion across their own small table (positions from layout.js)
