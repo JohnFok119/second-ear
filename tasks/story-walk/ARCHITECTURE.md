@@ -126,7 +126,7 @@ Phone: tap to advance, no sideways scroll at 390 px, 14 px type floor.
 See `PLAN.md` ("Captain, 2026-11-25" and "First Mate defaults"). In short: marks are option B; no start screen;
 the old sections move to `web/details.html`; no street model run and no extra listening spots in this run.
 
-## Story-game text (story-walk-C18 to C23; Johnny, 2026-11-26)
+## Story-game text (story-walk-C18 to C27; Johnny, 2026-11-26 and 2026-11-28)
 
 Johnny: "I want it to flow and interact like a video game", with popups "like in a story game where there's dialogue
 or important information being displayed", while the visitor keeps "some agency in how fast they progress". He
@@ -134,7 +134,63 @@ answered the plan page `.lavish/story-walk/dialogue/index.html` (a clickable moc
 **This section replaces** the story-line column of the beat table, the Continue button, the row of beat dots, the
 end card and `web/details.html` described above. Everything else above stays.
 
-### Decided by Johnny on the page
+### Changes decided 2026-11-28 (these win over the older text below)
+
+Johnny clicked through story-walk-C19, found the plain boxes "AI generated", and answered two rounds on
+`.lavish/story-walk/look/index.html` (mock-ups over real stills; the visual reference for C20 to C27).
+
+| Topic | Decided |
+|---|---|
+| Kinds of dialogue | A **pixel box** for his inner voice; **messages on the phone** at the door; **words on things in the scene** (a chalk sign, a receipt). No captions, comic or notebook-style boxes. "Look A" of 2026-11-26 no longer stands |
+| Feeling | **MySims Agents**: a chunky, friendly toy world, which the café people already are. The feeling only; none of that game's art or characters |
+| Box version | **Open.** B1 crisp pixel, B2 toy (round corners, thick outline with a solid drop, round font), B3 toy shapes with pixel letters |
+| One look for everything | The speech bubbles (words and bars), the edge arrows, the caption chip, the ear meters and the control chips use the same tokens as the talk box |
+| Door | Everyone stops there. **The walk waits for a press** (this undoes "moves on by itself" of 2026-11-26 for this one beat); the press also starts the sound |
+| No telling | No tip for the sound marks, no counter, no fact cards: the visitor sees the sound marks and looks around. The `info` kind has no lines left |
+| Numbers | 68% and 11% appear first on the **receipt** that comes with the coffee, then on the ending |
+| Switch | Cinema bars, "Now my ear", two ear icons with a muted mark over the left one |
+| Goodbye | The friend says "Bye!" and waves, the visitor's hand waves back; the friend has a cup and sips when idle |
+| Ending | **E1**: the street dims, the receipt fills the screen: two bars, "walk in again", "the notebook", "the code" (the GitHub repo) |
+
+The script after these changes (drafts; Johnny edits the words in story-walk-C27):
+
+| Beat (length) | at | Kind | Words | Objective |
+|---|---|---|---|---|
+| `street` (10 s) | 0 | title | Second Ear / A walk to a café (centre of the screen, then it travels to the chalk sign) | none |
+| | 2.6 | think | I'm deaf in my left ear. Come with me. | |
+| `wait` (no length: ends on a press) | 0.6 | phone, them | I'm inside, by the window | Go inside |
+| | 2.4 | phone, me | one sec | |
+| | 4.2 | phone, them | okay! No rush | |
+| | after | | the phone goes back to its scrolling feed until the press | |
+| `enter` (7 s) | none | | | Find your seat |
+| `sit-two` (23 s) | 1 | think | Two ears. I can tell where every sound is coming from. | Sit and listen |
+| `switch` (3 s) | 0 | title | Now my ear (two ear icons, the left one muted) | Sit and listen |
+| `sit-mine` (15 s) | 4 | think | I hear a voice. I can't make out the words. | Sit and listen |
+| `coffee` (12 s) | early | think | A noise behind me. Or beside me? I can't tell. | Get your coffee |
+| | at the handover | receipt | two ears {two}%, one ear {one}% | |
+| `sit-again` (8 s) | 1 | think | Same café. I just struggle a lot more than others. | Sit and listen |
+| `leave` (6 s) | 0 | say, friend | Bye! | Head out |
+| `end` | | receipt, big | the ending E1 | none |
+
+- **The friend on the phone is "Sam"** (a made-up name Johnny used in his answer; he can change it in C27).
+- **Line kinds:** `title`, `think`, `phone` (`from: 'them' | 'me'`; the thread keeps every message shown so far; a
+  message's hold is the gap to the next one), `receipt` (appears whole, a press puts it away), `say` (a speech
+  bubble over a person, appears whole, short hold). A press still moves the script exactly one step in every kind.
+- **The door state:** `wait` has no end of its own. `tick` holds it; a press with no line left is the only way on.
+  `after()` no longer skips it for visitors who clicked. Untouched, the walk stays at the door with the feed
+  scrolling; after the press the rest plays by itself: 7 + 23 + 3 + 15 + 12 + 8 + 6 = 74 s, the café clip.
+- **Timing rule for the receipt:** it opens when the cup is handed over and must fit, with the line before it, inside
+  the 12 s of `coffee`; `check_dialogue.mjs` is the judge, so the `at` values in `coffee` are the builder's to set.
+- **The chalk sign** is a real object in `outdoor.js` to the right of the door (as seen from the street), with its
+  words on a canvas texture large enough to survive the pixel pass. The title overlay is placed by projecting the
+  sign's position to the screen each frame, so it lands on the sign at every window size.
+- **Reading through the pixel pass:** words on 3D things (the sign, the phone) must be checked in stills at 1280 and
+  390 px. Where they cannot be read, the words are drawn as an overlay anchored to the object (the phone thread is
+  the likely case).
+- **The receipt and the ending** read both numbers from `web/clips/cafe_v5.json` (`fillScript`), as the fact cards did.
+- The "Results screen" row of the table below is replaced by the receipt ending; the notebook stays as described.
+
+### Decided by Johnny on the page (2026-11-26)
 
 | Question | His answer |
 |---|---|
