@@ -10,8 +10,8 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - **C19 is ticked** (2026-11-28: he clicked through it and accepted the behaviour).
 - **C20 to C27 were rewritten on 2026-11-28** from his two rounds of answers on the look page
   (`.lavish/story-walk/look/index.html`; "Look A" of 2026-11-26 no longer stands). The chunk list went to him in chat;
-  **no chunk starts before his go.** Still open, asked in chat: which box (B1, B2 or B3; he sent his step answers while
-  viewing B3, which is a hint, not an answer). C20 does not need that answer, C21 does.
+  **no chunk starts before his go.** Answered in chat the same day: the box is **B2, toy**, and **no notebook**
+  ("solely make it this video walk through"); C26 is now only the removal of the write-up page.
 - If a Lavish poll is killed (low memory), his answers can land in the session record without reaching the session: read
   `sessions.<id>.chat` in `~/.lavish-axi/state.json` (it happened on 2026-11-28).
 - Fixed on 2026-11-28 from his notes (stills in `docs/research/story-walk/c19-fixes/`): the wave hand has nails and knuckles
@@ -126,7 +126,9 @@ built unattended by a fresh session.** Review page (history of the questions): `
   "the actual audio boxes that show the sound bars and text dont follow the theme"; the counter is "unnecessary"; the
   switch card shows two ear icons with a muted mark over the left ear instead of "Left ear: off"; closing line "Same
   cafe. I just struggle a lot more than others"; goodbye: yes; **ending E1** (the receipt fills the screen), E2 and E3
-  no; "what is the notebook? And the code part should direct us to the repo". Not answered: which box (B1, B2, B3).
+  no; "what is the notebook? And the code part should direct us to the repo". Then in chat: "I selected B2 toy" and
+  "i think we leave the notebook out, the idea at that time was to get rid of static text from the wbesite and solely make
+  it this video walk through".
 
 ## First Mate defaults for the questions Johnny left unanswered (he can overrule any of them)
 - Story lines: the drafts in `ARCHITECTURE.md` stand until he edits them.
@@ -201,8 +203,8 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   follow: untouched the walk stops at the door; one press there and it runs to the end by itself (74 s); a visitor who
   clicked on the street also stops. *Done when:* node checks + pytest pass; stills of the door (each message, the feed)
   at desktop and 390 px in `docs/research/story-walk/c20/`; Johnny's look.
-- [ ] **story-walk-C21 The look.** Needs his pick of the box version (B1 crisp pixel, B2 toy, B3 toy shapes with pixel
-  letters; mock-ups on the look page, section 2). One set of tokens, used by everything on screen: talk box (name tab,
+- [ ] **story-walk-C21 The look.** The box is **B2, toy** (Johnny, 2026-11-28: round corners, a thick outline with a
+  solid drop under it, a soft round font, a round face; mock-ups on the look page, section 2). One set of tokens, used by everything on screen: talk box (name tab,
   face, move-on marker), objective line, the door thread if it is an overlay, **the sound boxes** (speech bubbles with
   their words and bars, the edge arrows, the caption chip, the ear meters) and the Pause / Stay / ear / Sound chips.
   The switch card is cinema bars with "Now my ear" and two ear icons, a muted mark over the left one (no "Left ear:
@@ -223,20 +225,19 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   390 px; Johnny's OK.
 - [ ] **story-walk-C24 The receipt.** At the counter the receipt comes with the cup: both percentages for the first time,
   read from `web/clips/cafe_v5.json`, never typed; a press puts it away. The end card becomes ending E1 of the look
-  page: the street dims, the receipt fills the screen with two bars, "walk in again", "the notebook" and "the code"
-  (the GitHub repo, `REPO_URL` in `storyui.js`). `check_dialogue.mjs` proves the receipt fits in the `coffee` beat.
+  page: the street dims, the receipt fills the screen with two bars, "walk in again" and "the code" (the GitHub repo,
+  `REPO_URL` in `storyui.js`); no notebook link. `check_dialogue.mjs` proves the receipt fits in the `coffee` beat.
   *Done when:* checks + pytest pass; stills of both receipts at desktop and 390 px; Johnny's OK.
 - [ ] **story-walk-C25 Input and stops.** Input map per ARCHITECTURE "Input" (press on click, tap, Space, Enter, Right,
   wheel down, swipe up; `prev` on Left and wheel up; a head-turn drag is not a press; the press at the door starts the
   sound); reduced motion gets whole lines and cuts; the no-WebGL fallback lists the script lines.
   `check_story_input.mjs` keeps the sound-drift assertion (under 0.3 s). *Done when:* checks + pytest pass; one muted
   recording of a run with only the door tap and one of a clicked-through run; Johnny's OK.
-- [ ] **story-walk-C26 The notebook.** Per ARCHITECTURE "Results screen and notebook", minus the results panel (the
-  receipt of C24 replaced it): the notebook overlay with about six cards drafted from `web/details.html` and the README
-  (numbers only from JSON files); then `web/details.html`, its styles, `check_details_page.mjs`,
-  `tests/test_details_page.py` and `--page details` are removed and every link to the write-up is updated. Johnny asked
-  on 2026-11-28 what the notebook is; it stays his 2026-11-26 choice unless he drops it. *Done when:* checks + pytest
-  pass; stills of each card at both sizes; the card text sent to Johnny in chat; his OK.
+- [ ] **story-walk-C26 The write-up page goes.** No notebook (Johnny, 2026-11-28: "leave the notebook out, the idea at that
+  time was to get rid of static text from the website and solely make it this video walk through"). `web/details.html`,
+  its styles, `check_details_page.mjs`, `tests/test_details_page.py` and `--page details` are removed (they stay in
+  git history) and every link to the write-up is updated (`README.md`, `web/README.md`, the no-WebGL fallback).
+  *Done when:* checks + pytest pass; no link to `details.html` is left in `web/` or the READMEs; Johnny's OK.
 - [ ] **story-walk-C27 Words and final media.** Johnny edits every line, message and receipt word (text in chat, his edits
   go into `SCRIPT`); `check_dialogue.mjs` still passes; ARCHITECTURE beat table and `web/README.md` brought up to date;
   final desktop + 390 px stills of every beat, both walk recordings and `.lavish/story-walk/final/` re-shot.

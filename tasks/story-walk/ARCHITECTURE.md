@@ -143,14 +143,15 @@ Johnny clicked through story-walk-C19, found the plain boxes "AI generated", and
 |---|---|
 | Kinds of dialogue | A **pixel box** for his inner voice; **messages on the phone** at the door; **words on things in the scene** (a chalk sign, a receipt). No captions, comic or notebook-style boxes. "Look A" of 2026-11-26 no longer stands |
 | Feeling | **MySims Agents**: a chunky, friendly toy world, which the café people already are. The feeling only; none of that game's art or characters |
-| Box version | **Open.** B1 crisp pixel, B2 toy (round corners, thick outline with a solid drop, round font), B3 toy shapes with pixel letters |
+| Box version | **B2, toy**: round corners, a thick outline with a solid drop under it, a soft round font ("Fredoka" in the mock-up), a round face, colours from the café (the cream of the bubbles, the teal of the awning) |
 | One look for everything | The speech bubbles (words and bars), the edge arrows, the caption chip, the ear meters and the control chips use the same tokens as the talk box |
 | Door | Everyone stops there. **The walk waits for a press** (this undoes "moves on by itself" of 2026-11-26 for this one beat); the press also starts the sound |
 | No telling | No tip for the sound marks, no counter, no fact cards: the visitor sees the sound marks and looks around. The `info` kind has no lines left |
 | Numbers | 68% and 11% appear first on the **receipt** that comes with the coffee, then on the ending |
 | Switch | Cinema bars, "Now my ear", two ear icons with a muted mark over the left one |
 | Goodbye | The friend says "Bye!" and waves, the visitor's hand waves back; the friend has a cup and sips when idle |
-| Ending | **E1**: the street dims, the receipt fills the screen: two bars, "walk in again", "the notebook", "the code" (the GitHub repo) |
+| Ending | **E1**: the street dims, the receipt fills the screen: two bars, "walk in again", "the code" (the GitHub repo) |
+| Static text | **None.** No notebook and no write-up page: the site is only the walk. `web/details.html` goes (story-walk-C26) |
 
 The script after these changes (drafts; Johnny edits the words in story-walk-C27):
 
@@ -188,7 +189,8 @@ The script after these changes (drafts; Johnny edits the words in story-walk-C27
   390 px. Where they cannot be read, the words are drawn as an overlay anchored to the object (the phone thread is
   the likely case).
 - **The receipt and the ending** read both numbers from `web/clips/cafe_v5.json` (`fillScript`), as the fact cards did.
-- The "Results screen" row of the table below is replaced by the receipt ending; the notebook stays as described.
+- The "Results screen" and "Notebook" rows of the table below, and the section "Results screen and notebook", no longer
+  apply: the receipt is the ending and there is no notebook.
 
 ### Decided by Johnny on the page (2026-11-26)
 
