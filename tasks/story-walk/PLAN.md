@@ -12,8 +12,14 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - **C20 is on hold and "Look A" no longer stands** (2026-11-28): he finds the boxes "AI generated" and wants other kinds of
   dialogue, brainstormed on a Lavish page step by step. Page: `.lavish/story-walk/look/index.html`, round 1 (three fix stills,
   six kinds of dialogue drawn over real stills, the ten steps with one choice each; the two open C19 questions, behaviour OK
-  and the door stop, were moved there from the plan page). Next after his picks: round 2 builds his one or two finalists as
-  switchable looks on the real walk; his choice then rewrites C20.
+  and the door stop, were moved there from the plan page). **Round 1 answered 2026-11-28** (see "His answers on the look
+  page" below). **Round 2 is out** on the same page: the box three ways (crisp pixel, toy, in between) with two questions on
+  the MySims Agents feeling, the ten steps redrawn with his choices, the click at the door, three endings. After his round 2
+  answers: rewrite C20 to C23 from them (look, phone messages, chalk sign, tally + receipt, goodbye with the friend's cup,
+  ending) and show him the chunk list in chat before building. Not built yet on purpose: "always stop at the door" (decided)
+  waits for his answer on the door click, since both change `after()` in `story.js` and the same three checks.
+- If a Lavish poll is killed (low memory), his answers can land in the session record without reaching the session: read
+  `sessions.<id>.chat` in `~/.lavish-axi/state.json` (it happened on 2026-11-28).
 - Fixed on 2026-11-28 from his notes (stills in `docs/research/story-walk/c19-fixes/`): the wave hand has nails and knuckles
   (it was the back of the hand already, but read as a palm); the visitor's seat has a chair; the café's neighbours are drawn
   in the walk (`buildOutdoor(..., { walk })`; they were overview-only, so the street was an empty lot on the way out).
@@ -110,6 +116,15 @@ built unattended by a fresh session.** Review page (history of the questions): `
   facing me)"; (2) "The chair im sitting on doesnt exist"; (3) walking out of the café "theres no evironment besides the
   cafe, its just empty"; (4) "The prompt boxes to click look so AI generated, can we try to get some other types of dialogue?
   I want to change the theme of the old dialoge boxes and whatnot. We'll need a lavish page ot brainstorm each step in this".
+- His answers on the look page, round 1 (2026-11-28): the three fixes OK. Behaviour: a tap completes the line, the next tap
+  skips on (as built); **"Always stop at the door"**; "when we're waiting outside and on our phone, the user MUST click it"
+  (two readings, asked again in round 2; it would undo his 2026-11-26 "must carry on without a click"). Kinds: **pixel box,
+  messages on the phone, words on things in the scene: yes**; captions, comic, notebook: no. Feeling to follow: **MySims
+  Agents** ("the environment and how it felt"), not its comic text boxes; the sound-cue boxes follow the same theme. Steps:
+  title in the centre, then it settles on a chalk sign in front of the café; the friend's message on the phone at the door;
+  a subtle counter at the table that matches the receipt; cinema bars at the switch, then the sound boxes blur; no 11% card
+  at the table; the receipt with both numbers comes with the coffee; the closing line stays; at the end the friend says
+  "Bye" and both wave, and the friend has a coffee cup to sip when idle; the ending is the receipt, to be visualised.
 
 ## First Mate defaults for the questions Johnny left unanswered (he can overrule any of them)
 - Story lines: the drafts in `ARCHITECTURE.md` stand until he edits them.
