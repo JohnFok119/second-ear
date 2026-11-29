@@ -41,12 +41,15 @@ section for headless screenshots.
 `cafe/cafe.js` runs the walk when it is mounted with `{ story: true }` (or `?story=1` on `cafe.html`, for stills):
 the beat table in `story.js` (street, wait, enter, sit-two, switch, sit-mine, coffee, sit-again, leave, end) drives
 the camera, the café and street sound, the marks and the screen layer. The words are a script in `dialogue-data.js`:
-per beat an objective line and a list of lines (the inner voice in a talk box, fact cards, chapter cards). A line
-opens at its time, an inner-voice line types out, it stays 4.5 s and moves on by itself; a press (click, tap, Space,
-Right, wheel down, swipe up) moves the script one step at once: finish the typing, then the next line, then the next
-beat. Left and wheel up go back a beat. Untouched, the walk takes 90 s. The screen layer also carries the beat dots,
-Pause, Stay, the ear chip and Sound (no sideways scroll at 390 px, 14 px minimum text). The boxes are plain until the
-pixel look of story-walk-C20. On the end beat a card shows the one result line (two-ear 68%,
+per beat an objective line and a list of lines (the inner voice in a talk box, chapter cards, the friend's messages
+on the phone at the door). A line opens at its time, an inner-voice line types out, it stays 4.5 s and moves on by
+itself; a press (click, tap, Space, Right, wheel down, swipe up) moves the script one step at once: finish the typing,
+then the next line, then the next beat. Left and wheel up go back a beat. Everyone stops at the door (`wait` has no
+length): three messages arrive on the raised phone, it goes back to its feed, and the walk stands there until a press;
+from that press the rest plays by itself, 74 s. The messages are DOM text laid over the 3D phone's screen
+(`hand.js` `threadRect`, `storyui.js` `placeThread`), because the pixel pass cannot carry a sentence on a phone screen.
+The screen layer also carries the beat dots, Pause, Stay, the ear chip and Sound (no sideways scroll at 390 px, 14 px
+minimum text). The boxes are plain until the look of story-walk-C21. On the end beat a card shows the one result line (two-ear 68%,
 one-ear 11% on this clip, from `clips/cafe_v5.json`), the two links and "Walk in again".
 
 Story modules in `cafe/` (all plain ES modules):
@@ -129,9 +132,9 @@ Scripts (need headless Chrome and the dev server on port 8777; they start one if
 
 Checks (node; the browser ones need Chrome, the rest only node):
 - `scripts/check_story.mjs`: the beat table and state machine against `clips/cafe_v5.json`.
-- `scripts/check_dialogue.mjs`: the script and its state machine: every line fits when nobody presses, an untouched walk shows every line once and ends at 90 s, a press never skips a line, at most 90 characters a line.
+- `scripts/check_dialogue.mjs`: the script and its state machine: every line fits when nobody presses, untouched the walk stands at the door, one press there shows every line once and ends 74 s later, a press never skips a line, at most 90 characters a line.
 - `scripts/check_path.mjs`: the camera path against the café layout, the street props and the walkers.
 - `scripts/check_story_sound.mjs`: the per-beat sound table against the beat table.
 - `scripts/check_marks.mjs`: the sound-marks data against `clips/cafe_v5.json`.
-- `scripts/check_story_input.mjs`: the walk in real headless Chrome (presses step the script; click, wheel, keys, Stay, Pause, swipe, end card; a full untouched 90 s walk that shows every line once; 390 px, 14 px floor, no console errors).
+- `scripts/check_story_input.mjs`: the walk in real headless Chrome (presses step the script; click, wheel, keys, Stay, Pause, swipe, end card; untouched the walk waits at the door with the messages on the phone, then one press there runs the 74 s to the end card with every line once; 390 px, 14 px floor, no console errors).
 - `scripts/check_details_page.mjs`: `details.html` (and `?advanced=1`) in real headless Chrome with no console errors.

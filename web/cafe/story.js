@@ -8,7 +8,7 @@ export const CLIP_LEN = 74;
 
 export const BEATS = [
   { id: 'street',    len: 10,   cam: 'walk',  ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false },
-  { id: 'wait',      len: 6,    cam: 'stand', ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false },
+  { id: 'wait',      len: null, cam: 'stand', ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false },
   { id: 'enter',     len: 7,    cam: 'walk',  ear: 'two',    sound: 'cafe',      clipStart: 0,    marks: true,  stay: false },
   { id: 'sit-two',   len: 23,   cam: 'seat',  ear: 'two',    sound: 'cafe',      clipStart: 7,    marks: true,  stay: true },
   { id: 'switch',    len: 3,    cam: 'seat',  ear: 'switch', sound: 'cafe',      clipStart: 30,   marks: true,  stay: false },
@@ -27,12 +27,8 @@ export function beatIndex(id) {
   return i;
 }
 
-// Sum of all timed beats (the wait beat is a timed 6 s, so an untouched walk carries on by itself at the door; `clicked` does not change the sum).
-export function untouchedLength() {
-  return BEATS.reduce((s, b) => s + (b.len ?? 0), 0);
-}
-
-// From the click at the door: enter through leave.
+// The door (`wait`) has no length: everyone stops there and only a press moves on (act 'next' or 'continue'). Untouched, the walk
+// plays the street and then stands at the door. From the press at the door the rest plays by itself: enter through leave.
 export function untouchedFromDoor() {
   let s = 0;
   for (let i = beatIndex('enter'); i <= beatIndex('leave'); i++) s += BEATS[i].len;
@@ -43,14 +39,8 @@ export function initialState() {
   return { i: 0, local: 0, clicked: false, paused: false, stay: false };
 }
 
-// Next beat index after i, skipping the wait beat when the visitor has already clicked.
-function after(i, clicked) {
-  let j = i + 1;
-  if (j === WAIT && clicked) j++;
-  return j;
-}
-
-// Advance the story clock by dt seconds. Paused: nothing moves. A beat with len null (the end) holds forever.
+// Advance the story clock by dt seconds. Paused: nothing moves. A beat with len null (the door, the end) holds: its local
+// keeps counting, the beat does not change.
 // When stay is on and the beat allows it, a finished beat wraps local back to 0 (local %= len) instead of
 // ending, so clip seeks keyed to local stay sane while the clip loops. Stay on any other beat is ignored.
 export function tick(state, dt) {
@@ -62,7 +52,7 @@ export function tick(state, dt) {
     if (len === null || local < len) break;
     if (stay && BEATS[i].stay) { local %= len; break; }
     local -= len;
-    i = after(i, state.clicked);
+    i += 1;
     stay = false;
   }
   return { ...state, i, local, stay };
@@ -78,13 +68,10 @@ export function act(state, action) {
     case 'next':
       if (state.i === WAIT) return act(state, { type: 'continue' });
       if (state.i >= last) return state;
-      return goto(state, after(state.i, state.clicked));
-    case 'prev': {
+      return goto(state, state.i + 1);
+    case 'prev':
       if (state.i <= 0) return state;
-      let j = state.i - 1;
-      if (j === WAIT && state.clicked) j--;
-      return goto(state, j);
-    }
+      return goto(state, state.i - 1);
     case 'jump':
       return goto(state, beatIndex(action.id));
     case 'continue':

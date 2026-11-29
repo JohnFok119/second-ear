@@ -25,7 +25,7 @@ One table in `web/cafe/story.js`, pure data plus pure functions (node-checkable,
 | # | id | Default length | Camera | Ear | Sound | Story line (draft, Johnny edits) |
 |---|---|---|---|---|---|---|
 | 0 | `street` | 10 s, starts on load | down the street to the café door | two | street clip (a car passing, footsteps, the city) once the visitor has clicked; silent before that; no sound marks | "I'm deaf in my left ear. Come with me." |
-| 1 | `wait` | 4 s, then moves on by itself (Johnny 2026-11-26); "Continue" jumps at once | standing at the door; a first-person right hand scrolls a phone on a loop | two | street clip keeps looping (if clicked) | "Turn sound on" filled button until the first click; "Headphones help." |
+| 1 | `wait` | no length: ends only on a press (Johnny 2026-11-28; it was 4 s then 6 s, moving on by itself) | standing at the door; a first-person right hand raises the phone for the friend's three messages, then scrolls its feed | two | street clip keeps looping (if clicked) | "Turn sound on" filled button until the first click; "Headphones help." |
 | 2 | `enter` | 7 s | door to the seat; the friend waves, the visitor's hand waves back, sit | two | café clip from t = 0; sound marks begin | "A café is a lot of sound at once." |
 | 3 | `sit-two` | 23 s (to t = 30) | seat, free look | two | t 7 to 30 | "With two ears you know where each sound is." |
 | 4 | `switch` | 3 s | seat | two to mine | t 30 to 33 | "Now my ear." |
@@ -35,7 +35,7 @@ One table in `web/cafe/story.js`, pure data plus pure functions (node-checkable,
 | 8 | `leave` | 6 s | seat to the door, then back along the street we came (Johnny 2026-11-25) | mine, fading out | t 68 to 74, fades | none |
 | 9 | `end` | waits | outside, walking away slowly | none | off | one result line, links, "Walk in again" |
 
-Untouched, the whole walk takes 88 s: 10 s walk-up, 4 s at the door, 74 s of café clip (target 60 to 90 s). With `cafe_v5` the left talker says one
+Untouched, the walk plays the 10 s walk-up and then stands at the door; from the press there the rest plays by itself, 74 s of café clip. With `cafe_v5` the left talker says one
 sentence with two ears (t 12.3 to 18.7, beat 3) and a different sentence with my ear (t 36.2 to 42.5, beat 5); the
 friend in front keeps talking with fresh lines and is quiet while the left talker speaks.
 
@@ -45,7 +45,7 @@ debounced to one step per 600 ms. "Stay" holds a seated beat (3, 5, 7) for as lo
 the clip loops that beat's stretch. "Walk in again" restarts with the same walk-up along street A (Johnny, 2026-11-25:
 leave the way we came).
 
-Sound needs a user gesture, so the walk-up is silent until the visitor clicks anything; the page opens already walking (Johnny, 2026-11-25: no start screen), and at the door it stands with the phone for 4 s and then walks in by itself (Johnny, 2026-11-26: the walk carries on without a click). Until the first click the Sound button reads "Turn sound on"; a visitor who never clicks sees the whole walk silent. "Continue" skips the wait and starts the sound.
+Sound needs a user gesture, so the walk-up is silent until the visitor clicks anything; the page opens already walking (Johnny, 2026-11-25: no start screen), and at the door it stands with the phone until a press (Johnny, 2026-11-28: "Always stop at the door"; this undoes "the walk carries on without a click" of 2026-11-26 for this one beat). Until the first click the Sound button reads "Turn sound on". The press at the door walks in and starts the sound.
 Direction words in the caption chip and the switch hint are computed from the live camera, so they change when the visitor turns their head (Johnny, 2026-11-26).
 With `prefers-reduced-motion` nothing auto-plays and beats change by cut, not by glide.
 
@@ -191,6 +191,24 @@ The script after these changes (drafts; Johnny edits the words in story-walk-C27
 - **The receipt and the ending** read both numbers from `web/clips/cafe_v5.json` (`fillScript`), as the fact cards did.
 - The "Results screen" and "Notebook" rows of the table below, and the section "Results screen and notebook", no longer
   apply: the receipt is the ending and there is no notebook.
+
+As built in story-walk-C20 (2026-11-28):
+
+- **The thread is an overlay, not a texture.** The try with the words on the phone's screen texture failed at both
+  sizes: the pixel pass leaves the raised screen about 67 pixels wide on a desktop and 42 at 390 px (stills
+  `docs/research/story-walk/c20/try-texture-*.png`). So the words are a DOM thread laid over the 3D phone's screen.
+- **The raise.** While the thread is up the phone glides (0.35 s) from its low scrolling pose to a pose in front of the
+  face, squared to the view, sized so its screen is 42% of the view's height and at least about 165 px wide; its screen
+  texture becomes a wordless chat screen (header, empty thread area, keyboard) and the thumb rests on the keyboard.
+  `hand.js` `threadRect()` gives the screen's upper 60% in stage pixels every frame, `storyui.js` `placeThread()` puts
+  the thread there; `check_hand.mjs` proves the resting thumb stays under it. Stills, reduced motion and a paused story
+  skip the glide.
+- **Timing.** Messages at 0.6, 2.4 and 4.2 s; a message holds until the next is due, the last one 3.3 s, so the feed is
+  back at 7.5 s. A press brings the next message at once; the press with none left walks in. The thread stays up in
+  the gap when a pressed message closes before the next one is due.
+- **`prev` and "Walk in again"** also stop at the door (nobody skips it), and the thread plays again.
+- **Still plain:** the "Continue" panel stays until C21 (it moved to the top of the view, clear of the raised phone);
+  the `info` kind, its fact card and `untouchedLength()` are removed.
 
 ### Decided by Johnny on the page (2026-11-26)
 

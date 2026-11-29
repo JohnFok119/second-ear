@@ -113,6 +113,19 @@ report(ty(0.5) - ty(1.3) > 0.03, `the thumb flicks up the screen (tip y ${ty(0.5
   const fingerR = Math.max(...ph0.caps.filter((c) => c.name.startsWith('finger')).map((c) => c.r));
   const thumbR = Math.max(...ph0.caps.filter((c) => c.name === 'thumb base' || c.name === 'thumb tip').map((c) => c.r));
   report(thumbR <= fingerR * 1.2, `phone: the thumb over the screen is at most 20% thicker than a finger (${(thumbR * 1000).toFixed(1)} mm vs ${(fingerR * 1000).toFixed(1)} mm)`);
+  // story-walk C20: with the message thread open (calm = 1) the thumb rests: it never reaches the part of the screen the thread
+  // covers (from THREAD_FROM of the screen's height up), it does not flick, and it still stays out of the phone box.
+  let calmTop = -Infinity, calmWorst = { m: Infinity, who: '' };
+  for (let t = 0; t <= 4.8; t += 0.02) {
+    const P = H.handPose('phone', t, 1);
+    calmTop = Math.max(calmTop, frac(Math.max(...P.caps.filter((c) => c.name.startsWith('thumb')).map((c) => Math.max(c.a[1], c.b[1]) + c.r))));
+    const w = worst(P, sdBox);
+    if (w.m < calmWorst.m) calmWorst = w;
+  }
+  report(H.THREAD_FROM === 0.4 && calmTop < H.THREAD_FROM - 0.02, `phone, thread open: the resting thumb stays under the thread (highest ${(calmTop * 100).toFixed(1)}% of the screen height, the thread starts at ${H.THREAD_FROM * 100}%)`);
+  report(calmWorst.m >= -TOL, `phone, thread open: nothing of the hand inside the phone box (worst margin ${(calmWorst.m * 1000).toFixed(2)} mm, ${calmWorst.who})`);
+  const same = JSON.stringify(H.handPose('phone', 0.35)) === JSON.stringify(H.handPose('phone', 0.35, 0));
+  report(same, 'phone: calm 0 is the scrolling pose, unchanged');
 }
 
 const cupPose = H.handPose('cup', 0);

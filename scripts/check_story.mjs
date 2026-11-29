@@ -21,9 +21,9 @@ report(ids.join() === ORDER.join(), `10 beats in order: ${ids.join(', ')}`);
 report(CLIP_LEN === clip.duration_s, `CLIP_LEN ${CLIP_LEN} matches cafe_v5.json duration_s ${clip.duration_s}`);
 report(BEATS.every((b) => b.len === null || b.len > 0), 'every non-null len > 0');
 
-const u = S.untouchedLength({ clicked: false }), d = S.untouchedFromDoor();
-report(u >= 60 && u <= 90 && u === 90, `untouchedLength ${u} in 60..90 (90: 10 s street, 6 s at the door, 74 s of café clip)`);
-report(d >= 60 && d <= 90 && d === 74, `untouchedFromDoor ${d} in 60..90 (74)`);
+const d = S.untouchedFromDoor();
+report(d >= 60 && d <= 90 && d === 74 && d === CLIP_LEN, `untouchedFromDoor ${d} in 60..90 (74, the café clip)`);
+report(!('untouchedLength' in S), 'no untouchedLength: untouched, the walk has no end (it stands at the door)');
 
 const over = BEATS.filter((b) => b.clipStart !== null && b.id !== 'leave' && b.clipStart + b.len > CLIP_LEN).map((b) => b.id);
 report(over.length === 0, `clipStart + len <= ${CLIP_LEN} for clip beats (over: ${over.join(',') || 'none'})`);
@@ -51,22 +51,31 @@ function run(state, dt, seconds) {
   return { state, seq, at };
 }
 
-let r = run(initialState(), 0.5, 1000);
-report(BEATS[beatIndex('wait')].len === 6, 'wait is a timed 6 s beat (the walk carries on by itself at the door; long enough for its line, see check_dialogue.mjs)');
+// the door: no length, everyone stops there, only a press moves on
+report(BEATS[beatIndex('wait')].len === null && BEATS.filter((b) => b.len === null).map((b) => b.id).join() === 'wait,end', 'wait has no length (only wait and end are open-ended)');
 report(BEATS.every((b) => !('line' in b)), 'no beat carries a `line`: the words live in dialogue-data.js');
-report(r.seq.join() === ORDER.join() && ids[r.state.i] === 'end' && Math.abs(r.at[r.seq.indexOf('enter')] - 16) <= 0.05, `untouched (clicked=false) passes wait by itself and reaches enter at s=${r.at[r.seq.indexOf('enter')]} (16), then the end holds`);
+let r = run(initialState(), 0.5, 1000);
+report(r.seq.join() === 'street,wait' && ids[r.state.i] === 'wait' && Math.abs(r.at[1] - 10) <= 0.05 && Math.abs(r.state.local - 990) <= 0.05, `untouched (clicked=false): the walk reaches the door at s=${r.at[1]} (10) and still stands there after 1000 s (local ${r.state.local})`);
+r = run({ ...initialState(), clicked: true }, 0.5, 1000);
+report(r.seq.join() === 'street,wait' && ids[r.state.i] === 'wait', 'a visitor who clicked on the street also stops at the door (no skip)');
 {
   const p = run({ ...initialState(), paused: true }, 0.5, 100);
   report(p.seq.join() === 'street', 'paused (reduced motion) untouched story does not move on by itself');
-  const c = act({ ...initialState(), i: beatIndex('wait'), local: 1 }, { type: 'continue' });
-  report(ids[c.i] === 'enter' && c.clicked === true && c.local === 0, 'Continue on wait jumps to enter at once and sets clicked');
-  const q = tick({ ...initialState(), i: beatIndex('wait'), local: 5.9 }, 0.2);
-  report(ids[q.i] === 'enter' && q.clicked === false, 'wait ends by itself after 6 s, clicked stays false (no sound without a click)');
+  for (const type of ['continue', 'next']) {
+    for (const clicked of [false, true]) {
+      const c = act({ ...initialState(), i: beatIndex('wait'), local: 31, clicked }, { type });
+      report(ids[c.i] === 'enter' && c.clicked === true && c.local === 0, `${type} on wait (clicked=${clicked}) walks in at once and sets clicked (the press at the door starts the sound)`);
+    }
+  }
+  const n = act({ ...initialState(), i: beatIndex('street'), local: 3, clicked: true }, { type: 'next' });
+  const b = act({ ...initialState(), i: beatIndex('enter'), local: 3, clicked: true }, { type: 'prev' });
+  report(ids[n.i] === 'wait' && ids[b.i] === 'wait', 'next from street and prev from enter both land on the door, clicked or not');
 }
 
-r = run({ ...initialState(), clicked: true }, 0.5, 200);
+// one press at the door, then hands off: the rest plays by itself, 74 s to the end
+r = run(act({ ...initialState(), i: beatIndex('wait'), local: 12 }, { type: 'next' }), 0.5, 200);
 const endAt = r.at[r.seq.indexOf('end')];
-report(r.seq.join() === ORDER.filter((x) => x !== 'wait').join() && Math.abs(endAt - 84) <= 0.05, `clicked=true from street reaches end at s=${endAt} (84), skipping wait`);
+report(r.seq.join() === ORDER.slice(2).join() && Math.abs(endAt - 74) <= 0.05 && ids[r.state.i] === 'end', `after the press at the door the walk runs by itself to the end at s=${endAt} (74), then the end holds`);
 
 // every beat change (and jump/restart) lands on a beat start: local 0, stay off
 const bad = [];
@@ -89,7 +98,7 @@ report(SEATS.every((id) => {
 }), 'stay on a seat beat holds it for 1000 s (local wraps)');
 
 const full = (st) => run(st, 0.5, 200).seq.join();
-report(ids.filter((id) => !SEATS.includes(id) && BEATS[beatIndex(id)].len !== null && id !== 'end').every((id) => (
+report(ids.filter((id) => !SEATS.includes(id) && id !== 'end').every((id) => (
   full(at0(id, { stay: true })) === full(at0(id))
 )), 'stay on a non-seat beat has no effect on beat progression');
 
@@ -99,8 +108,8 @@ report(ids[rs.i] === 'street' && rs.clicked === true && rs.local === 0, 'restart
 const sw = (local) => S.earAt(at0('switch', { local }));
 report(sw(1.4) === 'two' && sw(1.5) === 'mine' && sw(2.9) === 'mine', 'earAt on switch flips at half (1.5 s)');
 
-const fine = run({ ...initialState(), clicked: true }, 1 / 60, 90), coarse = run({ ...initialState(), clicked: true }, 0.5, 90);
-report(fine.seq.join() === coarse.seq.join() && fine.at.every((t, k) => Math.abs(t - coarse.at[k]) <= 0.5), '1/60 s steps and 0.5 s steps give the same beat sequence');
+const fine = run(at0('enter'), 1 / 60, 90), coarse = run(at0('enter'), 0.5, 90);
+report(fine.seq.join() === ORDER.slice(2).join() && fine.seq.join() === coarse.seq.join() && fine.at.every((t, k) => Math.abs(t - coarse.at[k]) <= 0.5), '1/60 s steps and 0.5 s steps give the same beat sequence from the door to the end');
 
 report(S.clipTimeAt(at0('leave', { local: 6 })) === 0 && S.clipTimeAt(at0('coffee', { local: 2 })) === 50 && S.clipTimeAt(initialState()) === null, 'clipTimeAt = clipStart + local, wraps mod 74 and is null without café sound');
 report(S.changed({ i: 1 }, { i: 2 }) && !S.changed({ i: 1 }, { i: 1 }), 'changed() compares beat index');

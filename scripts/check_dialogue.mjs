@@ -24,22 +24,26 @@ report(Object.keys(SCRIPT).join() === ids.join(), `SCRIPT has one entry per beat
 report(BEATS.every((b) => !('line' in b)), 'the old `line` field is gone from the beat table');
 const everyText = ids.flatMap((id) => script[id].lines.flatMap((l) => [l.who, l.text, l.sub])).filter(Boolean).join(' | ');
 report(!/calls my order/i.test(everyText), 'the "Someone calls my order" line is gone');
+report(!/computer model|Each ripple|It found|get half of it|already inside/i.test(everyText) && !ids.some((id) => script[id].lines.some((l) => l.kind === 'info')),
+  'no telling: the three fact cards (the `info` kind), the old door line and the old closing line are gone');
+report(script['sit-again'].lines.length === 1 && script['sit-again'].lines[0].text === 'Same café. I just struggle a lot more than others.', `the closing line: "${script['sit-again'].lines[0].text}"`);
 {
   const bad = [];
   for (const id of ids) {
     for (const [k, l] of script[id].lines.entries()) {
       const tag = `${id}#${k}`;
-      if (!['think', 'info', 'title'].includes(l.kind)) bad.push(`${tag} kind ${l.kind}`);
+      if (!['think', 'phone', 'title'].includes(l.kind)) bad.push(`${tag} kind ${l.kind}`);
       if (!(typeof l.at === 'number' && l.at >= 0)) bad.push(`${tag} at ${l.at}`);
       if (!l.text || l.text.length > D.MAX_CHARS) bad.push(`${tag} text is ${l.text ? l.text.length : 0} characters`);
       if (l.kind === 'think' && l.who !== 'Me') bad.push(`${tag} think line is not "Me"`);
-      if (l.kind === 'info' && !l.who) bad.push(`${tag} fact card has no title`);
+      if (l.kind === 'phone' && !(l.from === 'them' ? l.who === D.FRIEND : l.from === 'me' && l.who === 'Me')) bad.push(`${tag} phone message from "${l.from}" is signed "${l.who}"`);
+      if (l.kind !== 'phone' && 'from' in l) bad.push(`${tag} only a phone message has a sender`);
       if (l.kind === 'title' && !l.sub) bad.push(`${tag} chapter card has no subtitle`);
       if (/[{}]/.test([l.who, l.text, l.sub].join(''))) bad.push(`${tag} has an unfilled {token}`);
     }
   }
   const longest = Math.max(...ids.flatMap((id) => script[id].lines.map((l) => l.text.length)));
-  report(bad.length === 0, `every line: known kind, at >= 0, 1 to ${D.MAX_CHARS} characters (longest ${longest}), name / title / subtitle present (bad: ${bad.join('; ') || 'none'})`);
+  report(bad.length === 0, `every line: known kind, at >= 0, 1 to ${D.MAX_CHARS} characters (longest ${longest}), name / sender / subtitle present (bad: ${bad.join('; ') || 'none'})`);
 }
 {
   const want = { street: null, wait: 'Go inside', enter: 'Find your seat', 'sit-two': 'Sit and listen', switch: 'Sit and listen',
@@ -52,8 +56,9 @@ report(!/calls my order/i.test(everyText), 'the "Someone calls my order" line is
   const two = Math.round(clip.models.binaural.metrics.recall20 * 100), one = Math.round(clip.models.right.metrics.recall20 * 100);
   const raw = ids.flatMap((id) => SCRIPT[id].lines.map((l) => l.text)).join(' ');
   report(n.two === two && n.one === one && n.two === 68 && n.one === 11, `scriptNumbers reads the clip: two ears ${n.two}%, one ear ${n.one}% (68, 11)`);
-  report(!/\d\s*%/.test(raw) && /\{two\}%/.test(raw) && /\{one\}%/.test(raw), 'SCRIPT holds {two}% and {one}% tokens, no typed percentage');
-  report(script['sit-two'].lines[1].text.includes(`${two}%`) && script['sit-mine'].lines[1].text.includes(`${one}%`), 'fillScript puts the clip numbers in the two fact cards');
+  report(!/\d\s*%/.test(raw) && !/\d\d/.test(raw), 'SCRIPT holds no typed percentage and no number (they come with the receipt of story-walk-C24, from the clip)');
+  const sample = D.fillScript(clip, { x: { obj: '{two}', lines: [{ at: 0, kind: 'think', who: 'Me', text: 'two ears {two}%, one ear {one}%', sub: '{one}' }] } });
+  report(sample.x.lines[0].text === `two ears ${two}%, one ear ${one}%` && sample.x.lines[0].sub === String(one) && sample.x.obj === '{two}', 'fillScript still fills {two} and {one} in a line from the clip');
 }
 
 // ---------- timing: every line fits when nobody presses ----------
@@ -62,20 +67,28 @@ report(!/calls my order/i.test(everyText), 'the "Someone calls my order" line is
   for (const b of BEATS) {
     const lines = script[b.id].lines;
     for (const [k, l] of lines.entries()) {
-      const end = l.at + typeTime(l) + holdTime(l);
+      const end = l.at + typeTime(l) + holdTime(l, lines[k + 1]);
       const limit = k + 1 < lines.length ? lines[k + 1].at : b.len;
-      if (limit === null) { bad.push(`${b.id}#${k} sits on an open-ended beat`); continue; }
-      if (!(end < limit)) bad.push(`${b.id}#${k} ends at ${end.toFixed(2)} s, limit ${limit}`);
+      if (limit === null) { if (!(b.id === 'wait' && l.kind === 'phone')) bad.push(`${b.id}#${k} sits on an open-ended beat`); continue; } // the door: the thread ends, the beat does not
+      // a phone message holds exactly until the next one is due; every other line closes before
+      if (l.kind === 'phone' ? Math.abs(end - limit) > 1e-9 : !(end < limit)) bad.push(`${b.id}#${k} ends at ${end.toFixed(2)} s, limit ${limit}`);
     }
   }
-  report(bad.length === 0, `untouched, every line closes before the next one opens and before its beat ends (bad: ${bad.join('; ') || 'none'})`);
+  report(bad.length === 0, `untouched, every line closes before the next one opens and before its beat ends; a phone message holds until the next (bad: ${bad.join('; ') || 'none'})`);
   const t = script['sit-two'].lines[0], lt = clip.sources.find((s) => s.id === 'talk_left').intervals;
   const freeFrom = t.at + typeTime(t) + holdTime(t), sitTwo = BEATS[beatIndex('sit-two')], sitMine = BEATS[beatIndex('sit-mine')];
-  report(freeFrom <= 7 && script['sit-two'].lines[1].at >= lt[0][1] - sitTwo.clipStart, `sit-two: the box is empty from ${freeFrom.toFixed(2)} s until the left talker has finished (${(lt[0][1] - sitTwo.clipStart).toFixed(1)} s)`);
+  report(freeFrom <= 7 && script['sit-two'].lines.length === 1 && script.enter.lines.length === 0, `sit-two: the box is empty from ${freeFrom.toFixed(2)} s on, so the eye is on the bubbles while the left talker speaks (${(lt[0][0] - sitTwo.clipStart).toFixed(1)} to ${(lt[0][1] - sitTwo.clipStart).toFixed(1)} s); enter has no line (no tip)`);
   const m = script['sit-mine'].lines[0], v0 = lt[1][0] - sitMine.clipStart, v1 = lt[1][1] - sitMine.clipStart;
   report(m.at < v1 && m.at + typeTime(m) + holdTime(m) > v0, `sit-mine: the inner-voice line is on screen while the left voice speaks (${v0.toFixed(1)} to ${v1.toFixed(1)} s)`);
 }
-report(BEATS[beatIndex('wait')].len === 6 && S.untouchedLength() === 90, `wait is 6 s and the untouched walk is ${S.untouchedLength()} s (90)`);
+{ // the door: three messages (them, me, them), then the feed; the beat itself has no end
+  const w = script.wait.lines, last = w[w.length - 1];
+  const feedAt = last.at + holdTime(last, undefined);
+  report(BEATS[beatIndex('wait')].len === null && w.length === 3 && w.every((l) => l.kind === 'phone') && w.map((l) => l.from).join() === 'them,me,them'
+    && w.map((l) => l.at).join() === '0.6,2.4,4.2' && w.map((l) => l.text).join(' | ') === "I'm inside, by the window | one sec | okay! No rush" && D.FRIEND === 'Sam',
+  `the door has no length; its thread: ${w.map((l) => `${l.at} s ${l.who}: "${l.text}"`).join(', ')}`);
+  report(Math.abs(feedAt - (4.2 + D.PHONE_LAST_S)) < 1e-9 && feedAt > 6 && feedAt < 9, `the last message stays ${D.PHONE_LAST_S} s, then the phone goes back to its feed at ${feedAt.toFixed(1)} s`);
+}
 
 // ---------- runs ----------
 // Simulate story + dialogue; `press(time, story, d)` says whether a press lands on this step. Returns the lines opened (in order),
@@ -115,13 +128,18 @@ function walk({ dt, seconds, start = initialState(), press = () => false, o = op
   return { opened, endAt, broken, presses, story, d };
 }
 
+const upToDoor = all.filter((x) => /^(street|wait)#/.test(x));
 for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hands on
   const r = walk({ dt, seconds: 100 });
-  report(r.opened.join() === all.join(), `untouched (dt ${dt.toFixed(3)}): every line shows once, in order (${r.opened.length} of ${all.length})`);
-  report(r.endAt !== null && Math.abs(r.endAt - 90) <= dt + 1e-6, `untouched (dt ${dt.toFixed(3)}): reaches the end at ${r.endAt === null ? 'never' : r.endAt.toFixed(2)} s (90)`);
+  report(r.opened.join() === upToDoor.join() && ids[r.story.i] === 'wait' && r.endAt === null && dialogueView(r.d, r.story, opts).thread.length === 0,
+    `untouched (dt ${dt.toFixed(3)}): the street lines and the three door messages show once (${r.opened.join(' ')}), then the walk stands at the door, feed on the phone, for good (beat ${ids[r.story.i]} after 100 s)`);
+  let pressed = false;
+  const p = walk({ dt, seconds: 100, press: (time) => { if (pressed || time < 20) return false; pressed = true; return true; } });
+  report(p.opened.join() === all.join() && p.presses === 1 && p.broken.length === 0, `one press at the door (dt ${dt.toFixed(3)}): every line of the walk shows once, in order (${p.opened.length} of ${all.length})`);
+  report(p.endAt !== null && Math.abs(p.endAt - (20 + S.untouchedFromDoor())) <= 2 * dt + 1e-6, `one press at the door at 20 s (dt ${dt.toFixed(3)}): the rest plays by itself and reaches the end at ${p.endAt === null ? 'never' : p.endAt.toFixed(2)} s (94 = 20 + 74)`);
 }
 
-{ // pressed runs: a press never skips a line. A visitor who has pressed has clicked, so story.js skips the wait beat.
+{ // pressed runs: a press never skips a line. Everyone stops at the door, clicked or not: the presses walk them in.
   let seed = 7;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
   const visited = (o) => [...new Set(o.map((x) => x.split('#')[0]))];
@@ -129,13 +147,12 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   for (let n = 0; n < 200; n++) {
     const gap = 0.05 + rnd() * 3; // mean time between presses for this run
     let nextPress = rnd() * gap * 2;
-    const r = walk({ dt: 1 / 60, seconds: 100, start: { ...initialState(), clicked: true },
+    const r = walk({ dt: 1 / 60, seconds: 140, start: { ...initialState(), clicked: n % 2 === 0 },
       press: (time) => { if (time < nextPress) return false; nextPress = time + 0.02 + rnd() * gap * 2; return true; } });
     total += r.presses; lines += r.opened.length;
     const want = visited(r.opened).flatMap((id) => script[id].lines.map((l, k) => `${id}#${k}`));
-    const noWait = all.filter((x) => !x.startsWith('wait#'));
     if (r.broken.length) worst = r.broken[0];
-    else if (r.opened.join() !== want.join() || r.opened.join() !== noWait.join()) worst = `run ${n}: opened ${r.opened.join(' ')}`;
+    else if (r.opened.join() !== want.join() || r.opened.join() !== all.join()) worst = `run ${n}: opened ${r.opened.join(' ')}`;
     else if (ids[r.story.i] !== 'end') worst = `run ${n}: did not reach the end`;
     if (worst) break;
   }
@@ -144,14 +161,40 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   // pressing as fast as possible
   const fast = walk({ dt: 1 / 60, seconds: 30, press: () => true, start: { ...initialState(), clicked: false } });
   report(fast.broken.length === 0 && fast.opened.join() === all.join() && ids[fast.story.i] === 'end',
-    `a press on every frame (story not marked clicked, so the wait beat is walked too) still shows all ${all.length} lines once and ends on the end beat (broken: ${fast.broken[0] || 'none'})`);
-  // the wait beat itself, for a visitor standing at the door: its line shows, then the press with no line left walks in
-  let st = { ...initialState(), i: beatIndex('wait') }, d = dialogueTick(initialDialogue(), st, 0, opts);
-  const seen = [dialogueView(d, st, opts).text];
-  let r = dialoguePress(d, st, opts); const typedOut = dialogueView(r.d, st, opts).done && !r.action;
-  r = dialoguePress(r.d, st, opts);
+    `a press on every frame still shows all ${all.length} lines once and ends on the end beat (broken: ${fast.broken[0] || 'none'})`);
+}
+
+// ---------- the door: the phone thread ----------
+{
+  const W = script.wait.lines, door = (local) => ({ ...initialState(), i: beatIndex('wait'), local });
+  // untouched: the thread grows message by message, holds, then gives the screen back to the feed
+  const len = (local) => dialogueView(D.dialogueAt(door(local), opts), door(local), opts).thread.length;
+  const seen = [0.3, 1, 3, 5, 7.3, 7.7, 60].map(len);
+  report(seen.join() === '0,1,2,3,3,0,0', `untouched at the door: messages on the phone at 0.3 / 1 / 3 / 5 / 7.3 / 7.7 / 60 s: ${seen.join(' ')} (0 1 2 3 3 0 0: the feed is back after 7.5 s)`);
+  const v5 = dialogueView(D.dialogueAt(door(5), opts), door(5), opts);
+  report(v5.kind === 'phone' && v5.done && v5.typed === v5.text && v5.from === 'them' && v5.who === 'Sam' && v5.thread.map((m) => `${m.from}:${m.who}:${m.text}`).join(' | ') === W.map((l) => `${l.from}:${l.who}:${l.text}`).join(' | '),
+    `a phone message appears whole, with its sender; the thread keeps every message so far, oldest first (${v5.thread.map((m) => m.who + ': ' + m.text).join(' / ')})`);
+  // pressed: one message per press, then the press with nothing left walks in
+  let st = door(0), d = dialogueTick(initialDialogue(), st, 0, opts);
+  const steps = [dialogueView(d, st, opts).thread.length];
+  let r = null;
+  for (let n = 0; n < 3; n++) { r = dialoguePress(d, st, opts); d = r.d; steps.push(r.action ? 'next' : dialogueView(d, st, opts).thread.length); }
+  r = dialoguePress(d, st, opts);
   st = act(st, { type: r.action });
-  report(seen[0] === script.wait.lines[0].text && typedOut && r.action === 'next' && ids[st.i] === 'enter' && st.clicked, 'wait: the line opens at once, press 1 finishes the typing, press 2 walks in (story next = Continue)');
+  report(steps.join() === '0,1,2,3' && r.action === 'next' && r.d.shown === null && ids[st.i] === 'enter' && st.clicked, `the door, pressed: presses 1 to 3 bring one message each (${steps.join(' ')}), press 4 walks in and sets clicked`);
+  // a message brought early by a press closes before the next one is due: the thread stays up in that gap
+  st = door(0.1); r = dialoguePress(dialogueTick(initialDialogue(), st, 0, opts), st, opts);
+  d = dialogueTick(r.d, door(2.0), 1.9, opts);
+  const gap = dialogueView(d, door(2.0), opts);
+  d = dialogueTick(d, door(2.4), 0.4, opts);
+  const after = dialogueView(d, door(2.4), opts);
+  report(gap.kind === null && gap.thread.length === 1 && after.kind === 'phone' && after.k === 1 && after.thread.length === 2, 'the thread stays on the phone in the gap between a pressed message and the next one');
+  // when the feed is back, one press walks in
+  const feed = D.dialogueAt(door(30), opts);
+  r = dialoguePress(feed, door(30), opts);
+  report(feed.shown === null && feed.k === 3 && r.action === 'next', 'with the feed back (no line left), one press at the door is the story\'s next');
+  // other beats never show a thread
+  report(ids.filter((id) => id !== 'wait').every((id) => [0, 1, 3, 5].every((local) => dialogueView(D.dialogueAt(at0(id, { local }), opts), at0(id, { local }), opts).thread.length === 0)), 'no thread on any other beat');
 }
 
 // ---------- single rules ----------
@@ -177,11 +220,13 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   const closed = dialogueTick(d, s1, 2.25, opts);
   report(closed.shown === null && closed.k === 1, 'the line closes when the hold is over and k moves on');
   r = dialoguePress(d, s1, opts);
-  report(r.action === null && r.d.shown && r.d.shown.k === 1 && dialogueView(r.d, s1, opts).kind === 'info', 'a press on a finished line opens the next line of the beat at once (the fact card, before its `at`)');
-  v = dialogueView(r.d, s1, opts);
-  report(v.done && v.typed === v.text && v.who === 'Two ears', 'a fact card appears whole, with its title');
-  r = dialoguePress(r.d, s1, opts);
-  report(r.action === 'next' && r.d.shown === null && r.d.k === 2, 'a press with no line left asks for the story\'s next');
+  report(r.action === 'next' && r.d.shown === null && r.d.k === 1, 'a press on the finished last line of a beat closes it and asks for the story\'s next');
+}
+{ // a press on a finished line opens the beat's next line at once
+  const st = at0('street');
+  const d = dialogueTick(initialDialogue(), st, 0, opts);
+  const r = dialoguePress(d, st, opts), v = dialogueView(r.d, st, opts);
+  report(d.shown && d.shown.k === 0 && r.action === null && v.kind === 'think' && v.k === 1 && v.typed === '' && !v.done, 'a press on the chapter card opens the next line of the beat at once (the inner voice, before its `at`)');
 }
 { // chapter card: 2.2 s hold, no typing
   const st = at0('switch');
@@ -201,23 +246,26 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
 }
 { // Stay loops the beat, the lines do not replay
   const r = walk({ dt: 1 / 60, seconds: 120, start: act(at0('sit-two'), { type: 'stay' }) });
-  report(r.opened.join() === 'sit-two#0,sit-two#1' && ids[r.story.i] === 'sit-two', `Stay for 120 s on sit-two: its two lines show once, nothing replays (${r.opened.join(' ')})`);
+  report(r.opened.join() === 'sit-two#0' && ids[r.story.i] === 'sit-two', `Stay for 120 s on sit-two: its line shows once, nothing replays (${r.opened.join(' ')})`);
 }
 { // prev and restart replay the lines; paused beats wait for a press
-  let st = at0('sit-mine', { local: 14.9 }), d = { beat: 'sit-mine', k: 2, shown: null };
+  let st = at0('sit-mine', { local: 14.9 }), d = { beat: 'sit-mine', k: 1, shown: null };
   st = act(st, { type: 'prev' });
   d = dialogueTick(d, st, 0, opts);
   report(d.beat === 'switch' && d.k === 0 && d.shown && d.shown.k === 0, 'prev: the earlier beat starts its lines from the top');
   st = act({ ...initialState(), i: beatIndex('end'), local: 5, clicked: true }, { type: 'restart' });
   d = dialogueTick({ beat: 'end', k: 0, shown: null }, st, 0, opts);
   report(d.beat === 'street' && d.shown && d.shown.k === 0, 'restart: the street lines play again');
+  st = act(at0('enter', { local: 2 }), { type: 'prev' });
+  d = dialogueTick({ beat: 'enter', k: 0, shown: null }, st, 0, opts);
+  report(ids[st.i] === 'wait' && d.beat === 'wait' && d.k === 0 && d.shown === null && dialogueView(d, st, opts).thread.length === 0, 'prev from enter: back at the door, the thread starts again from nothing');
   const ps = at0('sit-two', { paused: true });
   d = dialogueTick(initialDialogue(), ps, 30, opts);
   const r = dialoguePress(d, ps, opts);
   report(d.shown === null && r.d.shown && r.d.shown.k === 0 && r.action === null, 'paused (reduced motion start): no line opens by itself, a press opens the first one');
 }
 { // dialogueAt = the untouched walk at that moment (used for stills)
-  const cases = [['street', 1, 0], ['street', 4, 1], ['street', 9.5, null], ['sit-two', 9, null], ['sit-two', 17, 1], ['sit-mine', 6, 0], ['leave', 3, null], ['end', 12, null]];
+  const cases = [['street', 1, 0], ['street', 4, 1], ['street', 9.5, null], ['wait', 1, 0], ['wait', 3, 1], ['wait', 5, 2], ['wait', 9, null], ['sit-two', 9, null], ['sit-two', 17, null], ['sit-mine', 6, 0], ['leave', 3, null], ['end', 12, null]];
   const bad = cases.filter(([id, local, k]) => { const d = D.dialogueAt(at0(id, { local }), opts); return (d.shown ? d.shown.k : null) !== k; });
   const d = D.dialogueAt(at0('street', { local: 4 }), opts);
   report(bad.length === 0 && Math.abs(d.shown.age - 1.4) < 0.03, `dialogueAt gives the untouched line at a beat time (bad: ${bad.map((c) => c.join('@')).join(' ') || 'none'}; street@4 line age ${d.shown.age.toFixed(2)} s, 1.4)`);

@@ -3,6 +3,10 @@
 // The phone mode: ONE right hand holding a phone, lower right of the view (fingertips round its left edge, thumb from the right
 // edge scrolling a feed). Original art in the café people's round style (capsules and spheres, same skin tones); the screen is an
 // abstract scrolling feed of coloured blocks, no real app. Parented to the camera, so it follows every look.
+// The message thread at the door (setThread): the phone comes up toward the face, squared to the view, its screen becomes a
+// plain chat screen (a header, an empty thread area, a keyboard under the thumb) and the thumb rests. The words are NOT on the
+// texture: the pixel pass leaves the raised screen about 67 pixels wide on a desktop and 42 on a phone, too few for a sentence
+// (stills of the try in docs/research/story-walk/c20/). storyui.js draws them as a DOM thread over threadRect().
 // update(dt) is the only thing that moves it (its own small clock), so a still capture shows a fixed, natural pose.
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -18,6 +22,10 @@ const cupR = (y) => CUP.r0 + (CUP.r1 - CUP.r0) * (y + CUP.h / 2) / CUP.h;
 const PERIOD = 2.4; // a flick of the thumb every 2.4 s
 const FR = 0.0095, FD = 0.0108; // finger radius; distance of a finger centre line from the phone's outline
 export const THUMB = { l1: 0.031, l2: 0.023, rRoot: 0.0125, rBase: 0.0115, rTip: 0.0105 }; // phone thumb: bone lengths and radii
+// The message thread covers the screen from this share of its height (from the bottom) to the top. The resting thumb stays
+// under it (check_hand.mjs); the keyboard of the chat screen fills the part below.
+export const THREAD_FROM = 0.4;
+const RAISE_S = 0.35; // seconds for the phone to come up to the face, and to go back down
 
 // the thumb flick at clock seconds: how far through the flick (k) and how far up the screen the thumb is (lift)
 export function thumbPhase(clock) {
@@ -33,11 +41,12 @@ export function thumbPhase(clock) {
 //         fingers wrap the far side and show their tips past the left edge; the back of the hand faces right.
 //  wave:  in the wrist pivot's space. Palm to the front, so the viewer sees the BACK of the hand: the thumb is on the LEFT, fingers up,
 //         nails and knuckles on the viewer's side (without them the flat shape read as a palm).
-export function handPose(mode, clock = 0) {
+// `calm` (0..1, phone only): 1 = the thumb rests low on the screen and does not flick (the phone is raised, a message thread is open).
+export function handPose(mode, clock = 0, calm = 0) {
   const caps = [], ells = [];
   const cap = (name, tone, a, b, r) => caps.push({ name, tone, a, b, r });
   if (mode === 'phone') {
-    const { k } = thumbPhase(clock);
+    const k = thumbPhase(clock).k * (1 - clamp(calm, 0, 1));
     const zBack = -(PHONE_BOX.hz + FD), xEdge = PHONE_BOX.hx + FD;
     const fy = [0.040, 0.014, -0.012, -0.036];        // finger rows, index (nearest the thumb) highest
     const fr = [0.0095, 0.0100, 0.0095, 0.0085];       // finger radii
@@ -103,6 +112,8 @@ export function handPose(mode, clock = 0) {
   return { caps, ells };
 }
 
+const CHAT_BG = '#f4efe6'; // the chat screen's paper
+
 export function createPhoneHand(THREE, camera, opts = {}) {
   const skin = opts.skin ?? 0xe8b894, sleeve = opts.sleeve ?? 0x4f6f94;
   const group = new THREE.Group();
@@ -135,15 +146,41 @@ export function createPhoneHand(THREE, camera, opts = {}) {
   tex.repeat.set(1, 0.5); // the screen shows half the feed at a time
   tex.magFilter = THREE.NearestFilter;
 
+  // ---------- the chat screen (a message thread is open): header, empty thread area, input bar and keyboard; no words ----------
+  const CW = 128, CH = 256;
+  const ccv = document.createElement('canvas');
+  ccv.width = CW; ccv.height = CH;
+  {
+    const c = ccv.getContext('2d');
+    const cut = Math.round(CH * (1 - THREAD_FROM)); // the DOM thread covers the canvas above this row
+    c.fillStyle = CHAT_BG; c.fillRect(0, 0, CW, CH);
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, CW, 30);                                             // header bar
+    c.fillStyle = '#e0a458'; c.beginPath(); c.arc(18, 15, 9, 0, Math.PI * 2); c.fill();           // the friend's round picture
+    c.fillStyle = '#c9c2b4'; c.fillRect(34, 11, 40, 7);                                            // the name, as a block
+    c.fillStyle = '#ffffff'; c.fillRect(6, cut + 4, CW - 34, 18);                                  // input bar
+    c.fillStyle = '#2f6b62'; c.beginPath(); c.arc(CW - 15, cut + 13, 9, 0, Math.PI * 2); c.fill(); // send button
+    c.fillStyle = '#d8d1c3'; c.fillRect(0, cut + 28, CW, CH - cut - 28);                           // keyboard tray
+    c.fillStyle = '#ffffff';
+    for (let row = 0; row < 3; row++) for (let col = 0; col < 7 - (row % 2); col++) c.fillRect(5 + (row % 2) * 9 + col * 17, cut + 34 + row * 20, 13, 15);
+    c.fillRect(30, cut + 34 + 60, 68, 11);                                                         // space bar
+  }
+  const chatTex = new THREE.CanvasTexture(ccv);
+  chatTex.colorSpace = THREE.SRGBColorSpace;
+  chatTex.magFilter = THREE.NearestFilter;
+
   // ---------- phone ----------
   const phone = new THREE.Group();
   const PW = 0.078, PH = 0.158, PD = 0.009;
   phone.add(new THREE.Mesh(new THREE.BoxGeometry(PW, PH, PD), body));
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.003, PH + 0.003, PD * 0.6), rim);
   phone.add(bezel);
+  const SCREEN_Z = PD / 2 + 0.0006;
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(PHONE_SCREEN.hx * 2, PHONE_SCREEN.hy * 2), new THREE.MeshBasicMaterial({ map: tex, fog: false }));
-  screen.position.z = PD / 2 + 0.0006;
-  phone.add(screen);
+  screen.position.z = SCREEN_Z;
+  const chatScreen = new THREE.Mesh(screen.geometry, new THREE.MeshBasicMaterial({ map: chatTex, fog: false }));
+  chatScreen.position.z = SCREEN_Z;
+  chatScreen.visible = false;
+  phone.add(screen, chatScreen);
 
   // ---------- hand: built from handPose('phone', clock): fingers round the right edge, the thumb over the screen ----------
   const hand = new THREE.Group();
@@ -210,21 +247,39 @@ export function createPhoneHand(THREE, camera, opts = {}) {
   cupG.rotation.set(-0.18, 0.25, -0.08);
   group.add(cupG);
 
-  // the phone is held low on the right, its top tipped away and turned a little toward the face
-  phone.position.set(0.15, -0.165, -0.4);
-  phone.rotation.set(-0.42, -0.2, 0.1);
+  // Two poses of the phone, blended by `raise` (0..1). LOW: held low on the right, its top tipped away and turned a little toward
+  // the face (the scrolling feed). UP: raised in front of the face and squared to the view, so the DOM thread (a plain rectangle)
+  // sits on its screen; its distance is set so the screen is 42% of the view's height and never narrower than about 165 px.
+  const LOW = { pos: [0.15, -0.165, -0.4], rot: [-0.42, -0.2, 0.1] };
+  const UP = { pos: [0.06, -0.03, -0.24], rot: [-0.05, -0.05, 0] };
+  let raise = 0, raiseT = 0, threadOn = false;
+  const mix = (a, b, f) => a + (b - a) * f;
+  function placePhone() {
+    phone.position.set(mix(LOW.pos[0], UP.pos[0], raise), mix(LOW.pos[1], UP.pos[1], raise), mix(LOW.pos[2], UP.pos[2], raise));
+    phone.rotation.set(mix(LOW.rot[0], UP.rot[0], raise), mix(LOW.rot[1], UP.rot[1], raise), mix(LOW.rot[2], UP.rot[2], raise));
+    phone.updateMatrix();
+  }
+  placePhone();
   group.add(phone);
   camera.add(group);
   // keep the hand inside a narrow (portrait) view: 30% of the half-width at the phone's distance, never further than 0.15 m
-  let lastAspect = 0, lastFov = 0, xs = 1;
+  let lastAspect = 0, lastFov = 0, lastViewH = 0, viewH = 800, xs = 1;
   const waveX = waveG.position.x, cupX = cupG.position.x;
   function layout() {
-    if (camera.aspect === lastAspect && camera.fov === lastFov) return;
-    lastAspect = camera.aspect; lastFov = camera.fov;
-    const halfW = 0.4 * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
-    phone.position.x = Math.min(0.15, 0.3 * halfW);
+    if (camera.aspect === lastAspect && camera.fov === lastFov && viewH === lastViewH) return;
+    lastAspect = camera.aspect; lastFov = camera.fov; lastViewH = viewH;
+    const tanV = Math.tan((camera.fov * Math.PI) / 360);
+    const halfW = 0.4 * tanV * camera.aspect;
+    LOW.pos[0] = Math.min(0.15, 0.3 * halfW);
     xs = Math.min(1, (0.3 * halfW) / 0.15);
     waveG.position.x = waveX * xs; cupG.position.x = cupX * xs;
+    const share = clamp(335 / viewH, 0.42, 0.8);                 // the screen's share of the view's height when raised
+    const d = PHONE_SCREEN.hy / (tanV * share);
+    const upHalfW = d * tanV * camera.aspect;
+    UP.pos[0] = Math.min(0.24 * upHalfW, 0.92 * upHalfW - PHONE_BOX.hx - 0.004); // right of the centre, the whole phone inside the view
+    UP.pos[1] = -0.12 * d * tanV;                                                // a little under the centre
+    UP.pos[2] = -d;
+    placePhone();
   }
 
   // ---------- wave and cup: pure functions of s (seconds into the act), so a still shows a fixed pose ----------
@@ -248,7 +303,7 @@ export function createPhoneHand(THREE, camera, opts = {}) {
   let lastSwipe = -1;
   function pose() {
     const { ph } = thumbPhase(clock);
-    const hp = handPose('phone', clock);
+    const hp = handPose('phone', clock, raise);
     placeLimbs(handLimbs, hp);
     const n = Math.floor(clock / PERIOD);
     const swipeEase = ph < 0.22 ? smooth(ph / 0.22) : 1;
@@ -260,6 +315,13 @@ export function createPhoneHand(THREE, camera, opts = {}) {
 
   const setMode = (m, s = 0, hold = false) => {
     mode = m;
+    // away from the phone: it goes back to its low pose and its feed at once, so the next visit to the door does not open
+    // on a raised phone gliding down (update() only moves it in phone mode)
+    if (m !== 'phone' && (raiseT !== 0 || threadOn)) {
+      threadOn = false; screen.visible = true; chatScreen.visible = false;
+      raiseT = 0; raise = 0;
+      placePhone(); pose();
+    }
     group.visible = m !== 'none';
     phone.visible = m === 'phone';
     waveG.visible = m === 'wave';
@@ -274,13 +336,43 @@ export function createPhoneHand(THREE, camera, opts = {}) {
     setMode,
     get mode() { return mode; },
     setVisible(on) { setMode(on ? 'phone' : 'none'); },
-    update(dt = 0) {
+    // viewHeight: the stage's height in CSS pixels (sizes the raised phone)
+    update(dt = 0, viewHeight = 0) {
       if (!group.visible || mode !== 'phone') return;
+      if (viewHeight > 0) viewH = viewHeight;
       layout();
       if (dt <= 0) return;
       clock += dt;
+      const goal = threadOn ? 1 : 0;
+      if (raiseT !== goal) {
+        raiseT = clamp(raiseT + (threadOn ? dt : -dt) / RAISE_S, 0, 1);
+        raise = smooth(raiseT);
+        placePhone();
+      }
       pose();
     },
+    // The message thread at the door: on = the phone comes up and shows the chat screen; off = back down to the feed.
+    // snap: no glide (stills, reduced motion, a paused story).
+    setThread(on, snap = false) {
+      on = !!on;
+      if (on !== threadOn) { threadOn = on; screen.visible = !on; chatScreen.visible = on; }
+      if (snap && raiseT !== (on ? 1 : 0)) { raiseT = on ? 1 : 0; raise = raiseT; layout(); placePhone(); pose(); }
+    },
+    // Where the DOM thread goes: the screen's part above THREAD_FROM, in pixels of a w x h stage ({ x, y, w, h }).
+    // null until the phone is fully raised (the thumb is still on its way down before that).
+    threadRect(w, h) {
+      if (!group.visible || mode !== 'phone' || !threadOn || raiseT < 1) return null;
+      const y0 = -PHONE_SCREEN.hy + 2 * PHONE_SCREEN.hy * THREAD_FROM;
+      let left = -Infinity, right = Infinity, top = -Infinity, bottom = Infinity;
+      for (const [x, y] of [[-PHONE_SCREEN.hx, y0], [PHONE_SCREEN.hx, y0], [-PHONE_SCREEN.hx, PHONE_SCREEN.hy], [PHONE_SCREEN.hx, PHONE_SCREEN.hy]]) {
+        va.set(x, y, SCREEN_Z).applyMatrix4(phone.matrix).applyMatrix4(camera.projectionMatrix); // the phone hangs off the camera: its matrix is camera space
+        const px = (va.x * 0.5 + 0.5) * w, py = (-va.y * 0.5 + 0.5) * h;
+        if (x < 0) left = Math.max(left, px); else right = Math.min(right, px);
+        if (y > y0) top = Math.max(top, py); else bottom = Math.min(bottom, py);
+      }
+      return { x: left, y: top, w: right - left, h: bottom - top };
+    },
+    get raise() { return raise; },
     get lastSwipe() { return lastSwipe; },
     setClock(s) { clock = s; pose(); }, // stills only (?handclock=): freeze the thumb at a chosen phase
   };

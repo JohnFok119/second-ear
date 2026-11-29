@@ -1,7 +1,7 @@
 // Records the untouched story walk (index.html, live story mode) from the street to the end card, silent, as an mp4.
 // Usage: node scripts/record_story.mjs <desktop|phone> <out.mp4>
 //   desktop = 1280x800, phone = 390x844 (device metrics, mobile emulation). Node >= 22 (global WebSocket), Chrome and ffmpeg on PATH.
-// The visitor is simulated by one click on the Continue button as soon as the wait beat shows (since C17 the wait beat also ends by itself after 4 s; this script still clicks Continue so the recording is made with the sound state on, as before). Frames come from Page.startScreencast
+// The visitor is simulated by one click on the Continue button as soon as the wait beat shows (since story-walk-C20 the door has no end of its own: without this click the walk would stand there). Frames come from Page.startScreencast
 // (jpeg + the real capture timestamps), then ffmpeg's concat demuxer holds each frame for its real duration and resamples to a steady rate.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';

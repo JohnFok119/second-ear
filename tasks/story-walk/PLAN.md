@@ -4,7 +4,13 @@ Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-2
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
 ## Start here after /clear (written 2026-11-28)
-- **Next: story-walk-C20** (the door waits, with Sam's messages), then C21 to C27 in order, each closed by Johnny's look.
+- **story-walk-C20 is built and committed, not ticked: it waits for Johnny's look** (stills in
+  `docs/research/story-walk/c20/`, shown to him in chat on 2026-11-28). On his OK: tick it, then **C21** (the look).
+  As built: `ARCHITECTURE.md`, "As built in story-walk-C20". The thread is a DOM overlay on the raised 3D phone (the
+  texture try failed at both sizes); the "Continue" panel sits at the top of the view until C21 removes it.
+- **From C21 on the build goes to Sonnet crew** through the `crew-dispatch` gate; the First Mate decides, briefs,
+  verifies and keeps the looks (the Admiral, 2026-11-28: C20 was edited by the First Mate itself, against `plan-build`).
+- After C20, C21 to C27 in order, each closed by Johnny's look.
   His go for the build: 2026-11-28 ("now that we have the whole plan /clear then begin").
 - **Read first:** `ARCHITECTURE.md`, section "Story-game text", subsection "Changes decided 2026-11-28" (it wins over the
   older text below it). Visual reference: `.lavish/story-walk/look/index.html`, round 2, sections 2 and 3; the mock-up
@@ -14,10 +20,10 @@ built unattended by a fresh session.** Review page (history of the questions): `
   is only the walk); ending E1 (the receipt fills the screen). "Look A" of 2026-11-26 no longer stands.
 - **Done:** C18 and C19 ticked. Three scene fixes on 2026-11-28 (decbc86; stills in `docs/research/story-walk/c19-fixes/`):
   the wave hand has nails and knuckles, the visitor's seat has a chair, the café's neighbours are drawn in the walk.
-- **The code as C20 finds it:** `story.js` `after()` still skips `wait` for visitors who clicked, and `wait` is 6 s;
-  `SCRIPT` in `dialogue-data.js` still has three `info` lines and the old `sit-again` line; `check_story.mjs`,
-  `check_dialogue.mjs` and `check_story_input.mjs` assert that behaviour (the last one plays the whole walk untouched);
-  the phone screen is an abstract feed on a canvas texture in `hand.js` (`createPhoneHand`); the boxes are plain.
+- **The code as C21 finds it:** `wait` has no length and nobody skips it; `SCRIPT` has the three `phone` lines, no `info`
+  kind, the new `sit-again` line; `dialogueView().thread` is the phone thread; `hand.js` has `setThread`, `threadRect`
+  and the chat-screen texture; `storyui.js` has `.story-thread` and `placeThread`; `check_story_input.mjs` stands at the
+  door untouched, then makes one press and plays the 74 s. The boxes, the thread and the Continue panel are plain.
 - **Johnny is aboard.** Each chunk ends with his look: stills in chat, or a Lavish page when he needs to compare or
   choose; wait for his OK before the next chunk. He finds long review pages hard to scroll (finished rounds do not
   fold; relayed to the Admiral on 2026-11-28): keep a page short and fold answered parts by hand.
@@ -27,7 +33,7 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - Every headless Chrome run is muted and takes a GPU lease (`fleet\lease.mjs`). Free memory is short on this laptop:
   background jobs (a preview server, a Lavish poll) get stopped when the session sits idle, and are restarted only
   when he asks. Show him stills; start a no-store server on a fresh port when he wants the live page.
-- State at this note: HEAD has C1 to C9 and C13 to C19 built, `uv run pytest -q` 308 passed, 1 xfailed (about 6 min).
+- State at this note: HEAD has C1 to C9 and C13 to C20 built, `uv run pytest -q` 308 passed, 1 xfailed (about 7 min; the 14 story, hand and dialogue tests were run again after the review fixes).
   The final stills, both recordings and `.lavish/story-walk/final/` predate C16 and are stale; they are re-shot in C27.
 
 ## Autonomy

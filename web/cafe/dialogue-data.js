@@ -1,52 +1,57 @@
-// The story-game script and its pure state machine (tasks/story-walk/ARCHITECTURE.md, "The script" and "How a line lives").
+// The story-game script and its pure state machine (tasks/story-walk/ARCHITECTURE.md, "Story-game text": "Changes decided
+// 2026-11-28", "The script" and "How a line lives"). Line kinds: `title` (chapter card), `think` (the inner voice, typed),
+// `phone` (a message on the phone at the door).
 // No three.js, no DOM, so node can check it (scripts/check_dialogue.mjs). storyui.js draws what dialogueView returns.
 import { BEATS } from './story.js';
 
 export const TYPE_CPS = 38;      // a `think` line types at 38 letters per second
 export const HOLD_S = 4.5;       // a finished line stays this long, then moves on by itself
 export const TITLE_HOLD_S = 2.2; // a chapter card stays this long
+export const PHONE_LAST_S = 3.3; // the last message of a phone thread stays this long, then the phone goes back to its feed
+export const FRIEND = 'Sam';     // the friend on the phone (a made-up name; Johnny can change it in story-walk-C27)
 export const MAX_CHARS = 90;     // longest line (two lines of the box on desktop, four at 390 px)
 
 const think = (at, text) => ({ at, kind: 'think', who: 'Me', text, sub: null });
-const info = (at, who, text) => ({ at, kind: 'info', who, text, sub: null });   // `who` is the card's title
+// a message on the phone at the door: `from` is 'them' (the friend) or 'me'. It appears whole and joins the thread on the screen.
+const phone = (at, from, text) => ({ at, kind: 'phone', who: from === 'me' ? 'Me' : FRIEND, from, text, sub: null });
 const title = (at, text, sub) => ({ at, kind: 'title', who: null, text, sub });
 
 // Per beat id: `obj` (the objective line, or null) and the lines. `at` is seconds inside the beat (story.local) at which the
-// line opens when nobody presses. {two} and {one} are filled from web/clips/cafe_v5.json by fillScript, never typed by hand.
-// Drafts: Johnny edits the words in story-walk-C23.
+// line opens when nobody presses. {two} and {one} (no line uses them until the receipt of story-walk-C24) are filled from
+// web/clips/cafe_v5.json by fillScript, never typed by hand. Drafts: Johnny edits the words in story-walk-C27.
+// The door (`wait`) has no end of its own: its three messages play, the phone goes back to its feed, and the walk stands
+// there until a press.
 export const SCRIPT = {
   'street': { obj: null, lines: [
     title(0, 'Second Ear', 'A walk to a café'),
     think(2.6, "I'm deaf in my left ear. Come with me."),
   ] },
   'wait': { obj: 'Go inside', lines: [
-    think(0, "My friend's already inside. One second."),
+    phone(0.6, 'them', "I'm inside, by the window"),
+    phone(2.4, 'me', 'one sec'),
+    phone(4.2, 'them', 'okay! No rush'),
   ] },
-  'enter': { obj: 'Find your seat', lines: [
-    info(1, 'Sound marks', 'Each ripple is a sound the computer found. The faint ring is where the sound really is.'),
-  ] },
+  'enter': { obj: 'Find your seat', lines: [] },
   'sit-two': { obj: 'Sit and listen', lines: [
     think(1, 'Two ears. I can tell where every sound is coming from.'),
-    info(16, 'Two ears', 'The computer model found {two}% of the sounds in this café.'),
   ] },
   'switch': { obj: 'Sit and listen', lines: [
     title(0, 'Now my ear', 'Left ear: off'),
   ] },
   'sit-mine': { obj: 'Sit and listen', lines: [
     think(4, "I hear a voice. I can't make out the words."),
-    info(10, 'One ear', 'Same café, same model, one ear. It found {one}%.'),
   ] },
   'coffee': { obj: 'Get your coffee', lines: [
     think(3, "A noise behind me. Or beside me? I can't tell."),
   ] },
   'sit-again': { obj: 'Sit and listen', lines: [
-    think(1, 'Same café. I just get half of it.'),
+    think(1, 'Same café. I just struggle a lot more than others.'),
   ] },
   'leave': { obj: 'Head out', lines: [] },
   'end': { obj: null, lines: [] },
 };
 
-// The two percentages of the fact cards: share of sound-moments each model found within 20 degrees on this clip.
+// The two percentages (for the receipt): share of sound-moments each model found within 20 degrees on this clip.
 export function scriptNumbers(clip) {
   const pct = (m) => Math.round(clip.models[m].metrics.recall20 * 100);
   return { two: pct('binaural'), one: pct('right') };
@@ -61,12 +66,16 @@ export function fillScript(clip, script = SCRIPT) {
   }]));
 }
 
-// Seconds a line takes to type: only the inner voice types; cards appear whole; reduced motion shows every line whole.
+// Seconds a line takes to type: only the inner voice types; cards and phone messages appear whole; reduced motion shows every line whole.
 export function typeTime(line, reduced = false) {
   return line.kind === 'think' && !reduced ? line.text.length / TYPE_CPS : 0;
 }
-export function holdTime(line) {
-  return line.kind === 'title' ? TITLE_HOLD_S : HOLD_S;
+// Seconds a finished line stays. A phone message holds until the next message is due (`next` is the beat's following line, or
+// null); the last message of a thread holds PHONE_LAST_S.
+export function holdTime(line, next = null) {
+  if (line.kind === 'title') return TITLE_HOLD_S;
+  if (line.kind === 'phone') return next && next.kind === 'phone' ? next.at - line.at : PHONE_LAST_S;
+  return HOLD_S;
 }
 
 // State { beat, k, shown }: `beat` is the beat id the state belongs to, `k` the next line to show,
@@ -92,7 +101,7 @@ export function dialogueTick(d, story, dt, opts = {}) {
   if (d.shown) {
     const line = lines[d.shown.k];
     const age = d.shown.age + dt;
-    if (age >= typeTime(line, reduced) + holdTime(line)) return { ...d, k: d.shown.k + 1, shown: null };
+    if (age >= typeTime(line, reduced) + holdTime(line, lines[d.shown.k + 1])) return { ...d, k: d.shown.k + 1, shown: null };
     return { ...d, shown: { k: d.shown.k, age } };
   }
   if (d.k < lines.length && story.local >= lines[d.k].at) return { ...d, shown: { k: d.k, age: 0 } };
@@ -114,19 +123,34 @@ export function dialoguePress(d, story, opts = {}) {
   return { d, action: 'next' };
 }
 
-// What the renderer draws. kind null = nothing shown. `typed` is the text so far, `done` true once the typing has
-// finished, `ring` the 0..1 fill of the hold (it only moves in dialogueTick, so Pause freezes it), `obj` the beat's objective.
+// The phone thread on screen: every message opened so far, oldest first, as [{ from, who, text }]; [] when the phone shows its
+// feed. The thread stays up in the gap between two messages (a pressed message can close before the next one is due) and
+// goes away when its last message closes.
+function threadOf(lines, d) {
+  const upTo = d.shown ? d.shown.k : d.k - 1; // the newest line opened so far
+  if (upTo < 0 || upTo >= lines.length || lines[upTo].kind !== 'phone') return [];
+  if (!d.shown && !(d.k < lines.length && lines[d.k].kind === 'phone')) return []; // the last message has closed
+  let first = upTo;
+  while (first > 0 && lines[first - 1].kind === 'phone') first--;
+  return lines.slice(first, upTo + 1).map((l) => ({ from: l.from, who: l.who, text: l.text }));
+}
+
+// What the renderer draws. kind null = no line shown. `typed` is the text so far, `done` true once the typing has
+// finished, `ring` the 0..1 fill of the hold (it only moves in dialogueTick, so Pause freezes it), `obj` the beat's objective,
+// `from` who sent a phone message, `thread` the phone thread (see threadOf; it can be up while kind is null).
 export function dialogueView(d, story, opts = {}) {
   const { script = SCRIPT, reduced = false } = opts;
   const id = BEATS[story.i].id;
   const obj = script[id] ? script[id].obj : null;
-  if (d.beat !== id || !d.shown) return { kind: null, k: null, who: null, text: '', sub: null, typed: '', done: true, ring: 0, obj };
-  const line = linesOf(script, id)[d.shown.k];
+  const lines = linesOf(script, id);
+  const thread = d.beat === id ? threadOf(lines, d) : [];
+  if (d.beat !== id || !d.shown) return { kind: null, k: null, who: null, from: null, text: '', sub: null, typed: '', done: true, ring: 0, obj, thread };
+  const line = lines[d.shown.k];
   const tt = typeTime(line, reduced), age = d.shown.age;
   const done = age >= tt;
   const typed = done ? line.text : line.text.slice(0, Math.floor(age * TYPE_CPS));
-  const ring = done ? Math.min(1, Math.max(0, (age - tt) / holdTime(line))) : 0;
-  return { kind: line.kind, k: d.shown.k, who: line.who, text: line.text, sub: line.sub, typed, done, ring, obj };
+  const ring = done ? Math.min(1, Math.max(0, (age - tt) / holdTime(line, lines[d.shown.k + 1]))) : 0;
+  return { kind: line.kind, k: d.shown.k, who: line.who, from: line.from ?? null, text: line.text, sub: line.sub, typed, done, ring, obj, thread };
 }
 
 // The dialogue of an untouched walk at this story state (stills and captures, where no clock runs): replays the beat

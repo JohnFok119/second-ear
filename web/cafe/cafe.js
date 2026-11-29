@@ -307,7 +307,15 @@ export async function mountCafe(root, opts = {}) {
         else if (storyOn && storycam) {
           // reduced motion: walking beats show their end pose, so beats change by cut
           const cs = reduced && !still && BEATS[story.i].cam === 'walk' ? { ...story, local: BEAT_TIME[BEATS[story.i].id] } : story;
-          if (gl3.hand) { const h = handAt(sb.id, story.local, holdActs); gl3.hand.setMode(h.mode, h.s, h.hold); gl3.hand.update(storyDt); }
+          if (gl3.hand) {
+            const h = handAt(sb.id, story.local, holdActs);
+            gl3.hand.setMode(h.mode, h.s, h.hold);
+            // the door: while the script's message thread is up, the phone is raised and storyui draws the words over its screen
+            const threadOn = h.mode === 'phone' && !!storyUi && storyUi.view().thread.length > 0;
+            gl3.hand.setThread(threadOn, still || reduced || story.paused);
+            gl3.hand.update(storyDt, stage.clientHeight);
+            if (storyUi) storyUi.placeThread(threadOn ? gl3.hand.threadRect(stage.clientWidth, stage.clientHeight) : null);
+          }
           storycam.update(cs, storyDt); storyDt = 0;
           if (still && yawDeg && BEATS[story.i].cam === 'seat') firstPerson.setYaw(yawDeg); // ?yaw= also turns the seated story still
         }
@@ -653,6 +661,7 @@ export async function mountCafe(root, opts = {}) {
       get dialogue() { return storyUi ? storyUi.view() : null; },           // what the script shows now (dialogueView)
       get dialogueState() { return storyUi ? storyUi.dialogue() : null; },  // { beat, k, shown }
       press: () => { if (storyUi) storyUi.press(); },                       // one press, as a click on empty stage would do
+      get hand() { return gl3 && gl3.hand; },                               // the first-person hand (hand.js): raise, threadRect
       overview: gl3 && gl3.overview,
       setMode, getMode: () => mode, getT: () => t, fps, scene: gl3 && gl3.scene,
       isFallback: () => fellBack,

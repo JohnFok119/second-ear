@@ -1,7 +1,8 @@
 // Story-mode screen layer (tasks/story-walk/ARCHITECTURE.md, "Page" and "Story-game text"): the script's lines (talk box,
-// fact card, chapter card, objective; plain boxes until the pixel look of story-walk-C20), beat dots, Pause, Stay, the ear
-// chip, Sound, and the inputs. A press (click, tap, Space, Right, wheel down, swipe up) moves the script one step through
-// dialoguePress. No three.js; cafe.js hands in the callbacks. Reduced motion (prefers-reduced-motion: reduce): lines show whole.
+// chapter card, the message thread on the phone at the door, objective; plain boxes until the look of story-walk-C21), beat
+// dots, Pause, Stay, the ear chip, Sound, and the inputs. A press (click, tap, Space, Right, wheel down, swipe up) moves the
+// script one step through dialoguePress. No three.js; cafe.js hands in the callbacks and, every frame, where the phone's
+// screen is (placeThread). Reduced motion (prefers-reduced-motion: reduce): lines show whole.
 import { BEATS } from './story.js';
 import { SCRIPT, fillScript, initialDialogue, dialogueTick, dialoguePress, dialogueView, dialogueAt } from './dialogue-data.js';
 
@@ -32,7 +33,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   ui.innerHTML = `
     <div class="story-chapter" hidden><p class="story-chapter-title"></p><p class="story-chapter-sub"></p></div>
     <p class="story-obj" hidden></p>
-    <div class="story-fact" hidden><p class="story-fact-title"></p><p class="story-fact-text"></p><span class="story-hold"></span></div>
+    <div class="story-thread" hidden aria-hidden="true"><p class="story-thread-name"></p><ol class="story-thread-list"></ol></div>
     <div class="story-talk" hidden aria-hidden="true">
       <span class="story-talk-who"></span>
       <p class="story-talk-text"><span class="story-talk-typed"></span><span class="story-talk-rest"></span></p>
@@ -61,7 +62,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   const $ = (s) => ui.querySelector(s);
   const wait = $('.story-wait'), cont = $('.story-continue');
   const chapter = $('.story-chapter'), chapterTitle = $('.story-chapter-title'), chapterSub = $('.story-chapter-sub');
-  const fact = $('.story-fact'), factTitle = $('.story-fact-title'), factText = $('.story-fact-text');
+  const thread = $('.story-thread'), threadName = $('.story-thread-name'), threadList = $('.story-thread-list');
   const talk = $('.story-talk'), talkWho = $('.story-talk-who'), talkTyped = $('.story-talk-typed'), talkRest = $('.story-talk-rest');
   const objLine = $('.story-obj'), say = $('.story-say');
   const endCard = $('.story-end'), againB = $('.story-again');
@@ -109,24 +110,52 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     const v = dialogueView(dlg, state, dOpts);
     const hold = v.ring.toFixed(3);
     if (hold !== lastHold) { lastHold = hold; ui.style.setProperty('--hold', hold); } // the move-on fill, frozen by Pause
-    const key = [state.i, v.kind, v.k, v.typed.length, v.done, v.obj].join('|');
+    const key = [state.i, v.kind, v.k, v.typed.length, v.done, v.obj, v.thread.length].join('|');
     if (key === lastDKey) return;
     lastDKey = key;
     objLine.hidden = !v.obj;
     objLine.textContent = v.obj || '';
     talk.hidden = v.kind !== 'think';
-    fact.hidden = v.kind !== 'info';
     chapter.hidden = v.kind !== 'title';
+    renderThread(v.thread);
     if (v.kind === 'think') {
       talkWho.textContent = v.who;
       talkTyped.textContent = v.typed;                    // the rest of the line is laid out but hidden, so the box never changes size
       talkRest.textContent = v.text.slice(v.typed.length);
       talk.classList.toggle('done', v.done);
-    } else if (v.kind === 'info') { factTitle.textContent = v.who; factText.textContent = v.text; }
-    else if (v.kind === 'title') { chapterTitle.textContent = v.text; chapterSub.textContent = v.sub || ''; }
+    } else if (v.kind === 'title') { chapterTitle.textContent = v.text; chapterSub.textContent = v.sub || ''; }
     // screen readers get each line once, whole (the typing box itself is aria-hidden)
     const said = v.kind ? `${state.i}|${v.k}` : '';
     if (said !== lastSaid) { lastSaid = said; say.textContent = v.kind ? [v.who, v.text, v.sub].filter(Boolean).join('. ') : ''; }
+  }
+
+  // The message thread (phone lines): the friend's name on top, one bubble per message so far, theirs on the left and mine on
+  // the right. It is drawn over the 3D phone's screen: cafe.js gives the place every frame (placeThread); without a place it
+  // stays out of sight (the phone is still coming up, or there is no 3D phone).
+  let threadKey = '', threadAt = '';
+  function renderThread(msgs) {
+    const k = msgs.map((m) => `${m.from}:${m.text}`).join('|');
+    if (k === threadKey) return;
+    threadKey = k;
+    thread.hidden = msgs.length === 0;
+    const them = msgs.find((m) => m.from === 'them');
+    threadName.textContent = them ? them.who : '';
+    threadList.replaceChildren(...msgs.map((m) => {
+      const li = document.createElement('li');
+      li.className = `story-msg ${m.from === 'me' ? 'me' : 'them'}`;
+      li.textContent = m.text;
+      return li;
+    }));
+  }
+  // rect: { x, y, w, h } in stage pixels (hand.js threadRect), or null
+  function placeThread(rect) {
+    const at = rect ? [rect.x, rect.y, rect.w, rect.h].map((n) => Math.round(n)).join(',') : '';
+    if (at === threadAt) return;
+    threadAt = at;
+    thread.classList.toggle('placed', !!rect);
+    if (!rect) return;
+    const [x, y, w, h] = at.split(',');
+    thread.style.left = `${x}px`; thread.style.top = `${y}px`; thread.style.width = `${w}px`; thread.style.height = `${h}px`;
   }
 
   let lastKey = '';
@@ -222,10 +251,10 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     document.documentElement.classList.remove('story-lock');
   }
 
-  return { update, destroy, press, view: () => dialogueView(dlg, getState(), dOpts), dialogue: () => dlg, resetDialogue: () => { dlg = initialDialogue(); } };
+  return { update, destroy, press, placeThread, view: () => dialogueView(dlg, getState(), dOpts), dialogue: () => dlg, resetDialogue: () => { dlg = initialDialogue(); } };
 }
 
-// No-WebGL fallback of the walk: the script's lines as numbered steps (the inner voice as it is, fact cards as "Title: text"),
+// No-WebGL fallback of the walk: the script's lines as numbered steps (the inner voice as it is, phone messages as "Name: text"),
 // then the result line and the two links.
 // Sits between the still image and the café controls (Play, time, Listen as, Sound), which keep the audio and the ear switch.
 export function createStorySteps(root, stage, clip) {
@@ -239,7 +268,7 @@ export function createStorySteps(root, stage, clip) {
     for (const l of script[b.id].lines) {
       if (l.kind === 'title') continue; // chapter cards are headings of the walk, not steps
       const li = document.createElement('li');
-      li.textContent = l.kind === 'info' ? `${l.who}: ${l.text}` : l.text;
+      li.textContent = l.kind === 'phone' ? `${l.who}: ${l.text}` : l.text;
       ol.appendChild(li);
     }
   }
