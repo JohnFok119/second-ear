@@ -4,13 +4,13 @@ Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-2
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
 ## Start here after /clear (written 2026-11-28)
-- **story-walk-C20 is built and committed, not ticked: it waits for Johnny's look** (stills in
-  `docs/research/story-walk/c20/`, shown to him in chat on 2026-11-28). On his OK: tick it, then **C21** (the look).
-  As built: `ARCHITECTURE.md`, "As built in story-walk-C20". The thread is a DOM overlay on the raised 3D phone (the
+- **Next: story-walk-C21** (the look, box B2 toy). C20 is ticked: Johnny saw the door stills on 2026-11-28 and said
+  "ok looks good" (sheet: `docs/research/story-walk/c20/sheet.png`).
+  C20 as built: `ARCHITECTURE.md`, "As built in story-walk-C20". The thread is a DOM overlay on the raised 3D phone (the
   texture try failed at both sizes); the "Continue" panel sits at the top of the view until C21 removes it.
 - **From C21 on the build goes to Sonnet crew** through the `crew-dispatch` gate; the First Mate decides, briefs,
   verifies and keeps the looks (the Admiral, 2026-11-28: C20 was edited by the First Mate itself, against `plan-build`).
-- After C20, C21 to C27 in order, each closed by Johnny's look.
+- C21 to C27 in order, each closed by Johnny's look.
   His go for the build: 2026-11-28 ("now that we have the whole plan /clear then begin").
 - **Read first:** `ARCHITECTURE.md`, section "Story-game text", subsection "Changes decided 2026-11-28" (it wins over the
   older text below it). Visual reference: `.lavish/story-walk/look/index.html`, round 2, sections 2 and 3; the mock-up
@@ -192,7 +192,7 @@ built unattended by a fresh session.** Review page (history of the questions): `
 
 Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look page (rounds 1 and 2). Design:
 `ARCHITECTURE.md`, "Story-game text", subsection "Changes decided 2026-11-28" (it wins over the older text there).
-- [ ] **story-walk-C20 The door waits, with Sam's messages.** `story.js`: `wait` has no length and ends only on a press;
+- [x] **story-walk-C20 The door waits, with Sam's messages.** `story.js`: `wait` has no length and ends only on a press;
   the skip for visitors who already clicked goes from `after()` (everyone stops at the door). `dialogue-data.js`: new line
   kind `phone` (`from: 'them' | 'me'`), the three door messages, then the feed scrolls until the press; the three `info`
   lines go (no tip, no numbers at the table); `sit-again` line becomes "Same café. I just struggle a lot more than
@@ -202,6 +202,7 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   follow: untouched the walk stops at the door; one press there and it runs to the end by itself (74 s); a visitor who
   clicked on the street also stops. *Done when:* node checks + pytest pass; stills of the door (each message, the feed)
   at desktop and 390 px in `docs/research/story-walk/c20/`; Johnny's look.
+  *Done:* 48dab66; Johnny's OK on the stills, 2026-11-28 ("ok looks good"). The thread is a DOM overlay (the texture try failed).
 - [ ] **story-walk-C21 The look.** The box is **B2, toy** (Johnny, 2026-11-28: round corners, a thick outline with a
   solid drop under it, a soft round font, a round face; mock-ups on the look page, section 2). One set of tokens, used by everything on screen: talk box (name tab,
   face, move-on marker), objective line, the door thread if it is an overlay, **the sound boxes** (speech bubbles with
