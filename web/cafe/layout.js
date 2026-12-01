@@ -5,6 +5,10 @@ import { azToXZ, xzToAz } from './geo.js';
 
 export const ROOM = { x0: -3.6, x1: 5.4, z0: -3.2, z1: 4.6 };
 export const DOOR_X = -3.0;
+// The chalk A-board of the story walk (outdoor.js builds it, scripts/check_path.mjs keeps paths off it): centre of its footprint
+// on the sidewalk of street A, right of the door as seen from the street. Its two faces look along +X (toward the walk-up)
+// and -X; `w` runs along Z, `h` is the panel's slant height, `d` the footprint along X (the two feet).
+export const CHALK_SIGN = { x: -3.8, z: -4.95, w: 0.8, h: 1.25, d: 0.5 };
 
 // ---------- seats (the first four are the sound truth: left and right must stay at az +-90, 1.5 m) ----------
 const front = azToXZ(0, 1.5);

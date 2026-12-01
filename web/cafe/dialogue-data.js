@@ -1,6 +1,6 @@
 // The story-game script and its pure state machine (tasks/story-walk/ARCHITECTURE.md, "Story-game text": "Changes decided
 // 2026-11-28", "The script" and "How a line lives"). Line kinds: `title` (chapter card), `think` (the inner voice, typed),
-// `phone` (a message on the phone at the door). A `title` may carry `art` ('ears'); the `coffee` line closes before the cup is handed over,
+// `phone` (a message on the phone at the door). A `title` may carry `art` ('ears') or `land` ('sign': it flies to the chalk sign); the `coffee` line closes before the cup is handed over,
 // so the hand and the talk box are never up together.
 // No three.js, no DOM, so node can check it (scripts/check_dialogue.mjs). storyui.js draws what dialogueView returns.
 import { BEATS } from './story.js';
@@ -8,6 +8,8 @@ import { BEATS } from './story.js';
 export const TYPE_CPS = 38;      // a `think` line types at 38 letters per second
 export const HOLD_S = 4.5;       // a finished line stays this long, then moves on by itself
 export const TITLE_HOLD_S = 2.2; // a chapter card stays this long
+export const TITLE_LAND_S = 3.0;  // a chapter card that lands on something in the scene stays this long: big in the centre first, then it travels
+export const LAND_START_S = 1.3; // of those seconds, the card stands still in the centre this long before it travels
 export const PHONE_LAST_S = 3.3; // the last message of a phone thread stays this long, then the phone goes back to its feed
 export const FRIEND = 'Sam';     // the friend on the phone (a made-up name; Johnny can change it in story-walk-C27)
 export const MAX_CHARS = 90;     // longest line (two lines of the box on desktop, four at 390 px)
@@ -16,7 +18,8 @@ const think = (at, text) => ({ at, kind: 'think', who: 'Me', text, sub: null });
 // a message on the phone at the door: `from` is 'them' (the friend) or 'me'. It appears whole and joins the thread on the screen.
 const phone = (at, from, text) => ({ at, kind: 'phone', who: from === 'me' ? 'Me' : FRIEND, from, text, sub: null });
 // `art` (or null): a picture the card draws instead of its subtitle; 'ears' = the two ear icons of the switch card (left one muted)
-const title = (at, text, sub, art = null) => ({ at, kind: 'title', who: null, text, sub, art });
+// `land` (or null) names a thing in the scene the card travels to and fades on; 'sign' = the chalk sign outside (layout.js CHALK_SIGN)
+const title = (at, text, sub, art = null, land = null) => ({ at, kind: 'title', who: null, text, sub, art, land });
 
 // Per beat id: `obj` (the objective line, or null) and the lines. `at` is seconds inside the beat (story.local) at which the
 // line opens when nobody presses. {two} and {one} (no line uses them until the receipt of story-walk-C24) are filled from
@@ -25,8 +28,8 @@ const title = (at, text, sub, art = null) => ({ at, kind: 'title', who: null, te
 // there until a press.
 export const SCRIPT = {
   'street': { obj: null, lines: [
-    title(0, 'Second Ear', 'A walk to a café'),
-    think(2.6, "I'm deaf in my left ear. Come with me."),
+    title(0, 'Second Ear', 'A walk to a café', null, 'sign'),
+    think(3.2, "I'm deaf in my left ear. Come with me."),
   ] },
   'wait': { obj: 'Go inside', lines: [
     phone(0.6, 'them', "I'm inside, by the window"),
@@ -75,7 +78,7 @@ export function typeTime(line, reduced = false) {
 // Seconds a finished line stays. A phone message holds until the next message is due (`next` is the beat's following line, or
 // null); the last message of a thread holds PHONE_LAST_S.
 export function holdTime(line, next = null) {
-  if (line.kind === 'title') return TITLE_HOLD_S;
+  if (line.kind === 'title') return line.land ? TITLE_LAND_S : TITLE_HOLD_S;
   if (line.kind === 'phone') return next && next.kind === 'phone' ? next.at - line.at : PHONE_LAST_S;
   return HOLD_S;
 }
@@ -146,13 +149,13 @@ export function dialogueView(d, story, opts = {}) {
   const obj = script[id] ? script[id].obj : null;
   const lines = linesOf(script, id);
   const thread = d.beat === id ? threadOf(lines, d) : [];
-  if (d.beat !== id || !d.shown) return { kind: null, k: null, who: null, from: null, text: '', sub: null, typed: '', done: true, ring: 0, obj, thread, art: null };
+  if (d.beat !== id || !d.shown) return { kind: null, k: null, who: null, from: null, text: '', sub: null, typed: '', done: true, ring: 0, obj, thread, art: null, land: null };
   const line = lines[d.shown.k];
   const tt = typeTime(line, reduced), age = d.shown.age;
   const done = age >= tt;
   const typed = done ? line.text : line.text.slice(0, Math.floor(age * TYPE_CPS));
   const ring = done ? Math.min(1, Math.max(0, (age - tt) / holdTime(line, lines[d.shown.k + 1]))) : 0;
-  return { kind: line.kind, k: d.shown.k, who: line.who, from: line.from ?? null, text: line.text, sub: line.sub, art: line.art ?? null, typed, done, ring, obj, thread };
+  return { kind: line.kind, k: d.shown.k, who: line.who, from: line.from ?? null, text: line.text, sub: line.sub, art: line.art ?? null, land: line.land ?? null, typed, done, ring, obj, thread };
 }
 
 // The dialogue of an untouched walk at this story state (stills and captures, where no clock runs): replays the beat

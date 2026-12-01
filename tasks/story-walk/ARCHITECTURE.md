@@ -158,7 +158,7 @@ The script after these changes (drafts; Johnny edits the words in story-walk-C27
 | Beat (length) | at | Kind | Words | Objective |
 |---|---|---|---|---|
 | `street` (10 s) | 0 | title | Second Ear / A walk to a café (centre of the screen, then it travels to the chalk sign) | none |
-| | 2.6 | think | I'm deaf in my left ear. Come with me. | |
+| | 3.2 | think | I'm deaf in my left ear. Come with me. | |
 | `wait` (no length: ends on a press) | 0.6 | phone, them | I'm inside, by the window | Go inside |
 | | 2.4 | phone, me | one sec | |
 | | 4.2 | phone, them | okay! No rush | |
@@ -233,6 +233,27 @@ As built in story-walk-C21 (2026-11-28; waits for Johnny's look):
   squeezed; bubbles pinned to the same side are stacked 8 px apart (`hearing.js`), and the browser check fails on any
   overlap between them.
 - **Checks:** the layout sweep of `check_story_input.mjs` runs at 390 and 1280 px; 203 PASS lines.
+
+As built in story-walk-C22 (2026-11-30; waits for Johnny's look):
+
+- **Where the sign stands.** `CHALK_SIGN` in `layout.js` (pure, so `check_path.mjs` reads it): centre (-3.8, -4.95), on the
+  sidewalk just past the door toward the kerb, 0.8 m wide and 1.25 m tall, faces along +X and -X. Near the wall it would
+  hide behind the row of plants for most of the walk-up; here it is straight ahead of the visitor and grows as they come.
+  Only the story walk has it (`opts.walk` and `opts.sign` of `buildOutdoor`).
+- **The words are the script's.** `cafe.js` hands the street title's `text` and `sub` to `outdoor.js`, which draws them
+  on a 512 x 840 canvas (Fredoka, chalk underline, the fascia's cup, deterministic grain). An edit in `SCRIPT` changes both.
+- **The title lands.** A `title` line can carry `land` (`'sign'`). Such a card holds `TITLE_LAND_S` 3.0 s instead of 2.2:
+  1.3 s big in the centre (`LAND_START_S`), then 1.7 s of travel to the box `outdoor.signRect()` gives every frame, shrinking
+  to the sign's width while the dimming lifts, and fading over the last part. The inner voice opens at 3.2 s (was 2.6) and
+  closes at 8.7 s. Reduced motion: no travel, the card cuts.
+- **Phones get a crisp face.** Under 600 px the pixel pass leaves the sign about 36 blocks wide and the words cannot be
+  read (stills `c22/street-sign-*-p390.png`). So, as on the phone at the door, the words are an overlay: the sign's own
+  canvas as a DOM element mapped onto the face's four projected corners (`outdoor.signQuad`, `storyui.js` `quadMatrix`),
+  on the `street` beat only, fading in as the face grows from 40 to 80 px wide and out in the beat's last 0.6 s
+  (`acts.js` `signFaceAt`), before the door where the phone hand can stand in front of the sign. Desktop keeps the texture.
+- **Checks:** `check_path.mjs` keeps every walking beat 0.6 m off the sign's centre, the footprint on the sidewalk, other
+  props clear, and the passers-by lanes p3, p5, p6 at least 0.3 m away (nearest: p6, 0.35 m); `check_dialogue.mjs` covers
+  `land`, the two holds, `signFaceAt` and `quadMatrix`. `record_story.mjs` takes an optional third argument, seconds.
 
 ### Decided by Johnny on the page (2026-11-26)
 

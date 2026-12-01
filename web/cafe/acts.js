@@ -4,6 +4,13 @@
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (p) => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
 const span = (t, a, b) => smooth((t - a) / (b - a)); // 0 before a, 1 after b
+// street (10 s): the crisp copy of the chalk sign's face (storyui.js placeSignFace) is up for the walk-up and goes in the last 0.6 s,
+// before the door, where the phone hand can stand in front of the sign. 0..1.
+export const SIGN_FACE = { out: 0.6, minW: 40, fullW: 80 }; // fades out over `out` s; fades in as the face grows from minW to fullW pixels wide
+export function signFaceAt(beatId, local, len) {
+  if (beatId !== 'street') return 0;
+  return 1 - span(local, len - SIGN_FACE.out, len);
+}
 
 // enter (7 s): the visitor is through the door and facing the friend from about 3.3 s
 export const FRIEND_WAVE = { at: 3.6, len: 1.2 };

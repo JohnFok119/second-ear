@@ -2,11 +2,12 @@
 // its face, chapter card or cinema bars with the two ears, the message thread on the phone at the door, objective), the small
 // "tap" hint at the door, the chips (Pause, Stay, ear, Sound), and the inputs, all in the toy look of story-walk-C21 (style.css,
 // the .story-mode tokens). A press (click, tap, Space, Right, wheel down, swipe up) moves the script one step through
-// dialoguePress. No three.js; cafe.js hands in the callbacks and, every frame, where the phone's screen is (placeThread).
+// dialoguePress. No three.js; cafe.js hands in the callbacks and, every frame, where the phone's screen is (placeThread) and where the chalk sign is (placeSign: the street title flies there; placeSignFace: on narrow screens its crisp canvas is laid over the sign's face).
 // Reduced motion (prefers-reduced-motion: reduce): lines show whole.
 import { BEATS } from './story.js';
 import { earSvg, CROSS_SVG } from './earmeter.js';
-import { SCRIPT, fillScript, initialDialogue, dialogueTick, dialoguePress, dialogueView, dialogueAt } from './dialogue-data.js';
+import { SIGN_FACE } from './acts.js';
+import { TITLE_LAND_S, LAND_START_S, SCRIPT, fillScript, initialDialogue, dialogueTick, dialoguePress, dialogueView, dialogueAt } from './dialogue-data.js';
 
 const WAIT_ID = 'wait';
 const WHEEL_MS = 600;   // one wheel step per 600 ms
@@ -20,6 +21,18 @@ const WRITEUP_URL = 'details.html';
 
 const FIRST_SEATED = BEATS.findIndex((b) => b.cam === 'seat');
 
+// CSS matrix3d that maps the rectangle (0,0)-(w,h) onto the quad tl, tr, br, bl ({ x, y } in stage pixels): the projective
+// map of a unit square onto a quad (Heckbert 1989), with u = x / w and v = y / h. Needs transform-origin 0 0.
+export function quadMatrix(w, h, tl, tr, br, bl) {
+  const dx1 = tr.x - br.x, dx2 = bl.x - br.x, dx3 = tl.x - tr.x + br.x - bl.x;
+  const dy1 = tr.y - br.y, dy2 = bl.y - br.y, dy3 = tl.y - tr.y + br.y - bl.y;
+  const den = dx1 * dy2 - dx2 * dy1;
+  const g = (dx3 * dy2 - dx2 * dy3) / den, k = (dx1 * dy3 - dx3 * dy1) / den;
+  const a = tr.x - tl.x + g * tr.x, b = bl.x - tl.x + k * bl.x, c = tl.x;
+  const d = tr.y - tl.y + g * tr.y, e = bl.y - tl.y + k * bl.y, f = tl.y;
+  return `matrix3d(${a / w},${d / w},0,${g / w},${b / h},${e / h},0,${k / h},0,0,1,0,${c},${f},0,1)`;
+}
+
 export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound, isSoundOn, reducedMotion, clip, still }) {
   const stage = root.querySelector('.cafe-stage') || root;
   root.classList.add('story-mode');
@@ -28,7 +41,8 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   const ui = document.createElement('div');
   ui.className = 'story-ui';
   ui.innerHTML = `
-    <div class="story-chapter" hidden><p class="story-chapter-title"></p><p class="story-chapter-sub"></p><div class="story-chapter-art" hidden aria-hidden="true"></div></div>
+    <div class="story-signface-wrap" aria-hidden="true"><canvas class="story-signface" width="512" height="840" hidden></canvas></div>
+    <div class="story-chapter" hidden><div class="story-chapter-card"><p class="story-chapter-title"></p><p class="story-chapter-sub"></p></div><div class="story-chapter-art" hidden aria-hidden="true"></div></div>
     <p class="story-obj" hidden></p>
     <div class="story-thread" hidden aria-hidden="true"><p class="story-thread-name"></p><ol class="story-thread-list"></ol></div>
     <div class="story-talk" hidden aria-hidden="true">
@@ -55,7 +69,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   stage.appendChild(ui);
   const $ = (s) => ui.querySelector(s);
   const tap = $('.story-tap');
-  const chapter = $('.story-chapter'), chapterTitle = $('.story-chapter-title'), chapterSub = $('.story-chapter-sub'), chapterArt = $('.story-chapter-art');
+  const chapter = $('.story-chapter'), chapterTitle = $('.story-chapter-title'), chapterSub = $('.story-chapter-sub'), chapterArt = $('.story-chapter-art'), chapterCard = $('.story-chapter-card');
   const thread = $('.story-thread'), threadName = $('.story-thread-name'), threadList = $('.story-thread-list');
   const talk = $('.story-talk'), talkWho = $('.story-talk-who'), talkTyped = $('.story-talk-typed'), talkRest = $('.story-talk-rest');
   const objLine = $('.story-obj'), say = $('.story-say');
@@ -106,6 +120,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     objLine.textContent = v.obj || '';
     talk.hidden = v.kind !== 'think';
     chapter.hidden = v.kind !== 'title';
+    chapter.classList.toggle('land', v.kind === 'title' && v.land === 'sign');
     renderThread(v.thread);
     if (v.kind === 'think') {
       talkWho.textContent = v.who;
@@ -155,6 +170,42 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     if (!rect) return;
     const [x, y, w, h] = at.split(',');
     thread.style.left = `${x}px`; thread.style.top = `${y}px`; thread.style.width = `${w}px`; thread.style.height = `${h}px`;
+  }
+
+  // The street title flies from the centre of the screen to the chalk sign. rect: { x, y, w, h } in stage pixels (outdoor.js
+  // signRect), or null (no sign on screen: the card just fades). Called every frame; writes nothing when nothing is flying.
+  const smooth = (p) => { p = Math.min(1, Math.max(0, p)); return p * p * (3 - 2 * p); };
+  let landSet = false;
+  function placeSign(rect) {
+    const v = dialogueView(dlg, getState(), dOpts);
+    if (v.kind !== 'title' || v.land !== 'sign' || reducedMotion) {
+      if (landSet) { landSet = false; chapterCard.style.transform = ''; chapterCard.style.opacity = ''; chapter.style.removeProperty('--land'); }
+      return;
+    }
+    landSet = true;
+    const r0 = LAND_START_S / TITLE_LAND_S;
+    const p = smooth((v.ring - r0) / (1 - r0));
+    chapter.style.setProperty('--land', p.toFixed(3));
+    chapterCard.style.opacity = String(1 - smooth((p - 0.7) / 0.3));
+    if (!rect) { chapterCard.style.transform = ''; return; }
+    const cw = chapterCard.offsetWidth, ch = chapterCard.offsetHeight;
+    const dx = rect.x + rect.w / 2 - (chapterCard.offsetLeft + cw / 2), dy = rect.y + rect.h / 2 - (chapterCard.offsetTop + ch / 2);
+    const sc = Math.min(1, Math.max(0.05, rect.w / cw));
+    chapterCard.style.transform = `translate(${dx * p}px, ${dy * p}px) scale(${Math.pow(sc, p)})`;
+  }
+
+  // The crisp copy of the chalk sign's face (narrow screens): the sign's own canvas drawn once into .story-signface, then laid over
+  // the face by a perspective matrix. quad: { tl, tr, br, bl } or null; alpha 0..1 (acts.js signFaceAt); source: the chalk canvas.
+  const signFace = $('.story-signface');
+  let faceDrawn = false;
+  function placeSignFace(quad, alpha, source) {
+    if (source && !faceDrawn) { faceDrawn = true; signFace.getContext('2d').drawImage(source, 0, 0); }
+    const wPx = quad ? Math.hypot(quad.tr.x - quad.tl.x, quad.tr.y - quad.tl.y) : 0;
+    const o = alpha * smooth((wPx - SIGN_FACE.minW) / (SIGN_FACE.fullW - SIGN_FACE.minW));
+    if (!quad || !source || o <= 0.003) { if (!signFace.hidden) signFace.hidden = true; return; }
+    signFace.hidden = false;
+    signFace.style.opacity = o.toFixed(3);
+    signFace.style.transform = quadMatrix(256, 420, quad.tl, quad.tr, quad.br, quad.bl);
   }
 
   let lastKey = '';
@@ -245,7 +296,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     document.documentElement.classList.remove('story-lock');
   }
 
-  return { update, destroy, press, placeThread, view: () => dialogueView(dlg, getState(), dOpts), dialogue: () => dlg, resetDialogue: () => { dlg = initialDialogue(); } };
+  return { update, destroy, press, placeThread, placeSign, placeSignFace, view: () => dialogueView(dlg, getState(), dOpts), dialogue: () => dlg, resetDialogue: () => { dlg = initialDialogue(); } };
 }
 
 // No-WebGL fallback of the walk: the script's lines as numbered steps (the inner voice as it is, phone messages as "Name: text"),

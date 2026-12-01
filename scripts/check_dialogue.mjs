@@ -40,6 +40,7 @@ report(script['sit-again'].lines.length === 1 && script['sit-again'].lines[0].te
       if (l.kind === 'phone' && !(l.from === 'them' ? l.who === D.FRIEND : l.from === 'me' && l.who === 'Me')) bad.push(`${tag} phone message from "${l.from}" is signed "${l.who}"`);
       if (l.kind !== 'phone' && 'from' in l) bad.push(`${tag} only a phone message has a sender`);
       if (l.kind === 'title' && !l.sub && !l.art) bad.push(`${tag} chapter card has no subtitle`);
+      if ('land' in l && l.land !== null && !(l.land === 'sign' && l.kind === 'title')) bad.push(`${tag} land ${l.land} (only 'sign', only on a title)`);
       if (/[{}]/.test([l.who, l.text, l.sub].join(''))) bad.push(`${tag} has an unfilled {token}`);
     }
   }
@@ -286,7 +287,36 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   const cases = [['street', 1, 0], ['street', 4, 1], ['street', 9.5, null], ['wait', 1, 0], ['wait', 3, 1], ['wait', 5, 2], ['wait', 9, null], ['sit-two', 9, null], ['sit-two', 17, null], ['sit-mine', 6, 0], ['leave', 3, null], ['end', 12, null]];
   const bad = cases.filter(([id, local, k]) => { const d = D.dialogueAt(at0(id, { local }), opts); return (d.shown ? d.shown.k : null) !== k; });
   const d = D.dialogueAt(at0('street', { local: 4 }), opts);
-  report(bad.length === 0 && Math.abs(d.shown.age - 1.4) < 0.03, `dialogueAt gives the untouched line at a beat time (bad: ${bad.map((c) => c.join('@')).join(' ') || 'none'}; street@4 line age ${d.shown.age.toFixed(2)} s, 1.4)`);
+  report(bad.length === 0 && Math.abs(d.shown.age - 0.8) < 0.03, `dialogueAt gives the untouched line at a beat time (bad: ${bad.map((c) => c.join('@')).join(' ') || 'none'}; street@4 line age ${d.shown.age.toFixed(2)} s, 0.8)`);
+}
+
+{ // the street title flies to the chalk sign
+  const st = SCRIPT.street.lines, last = st[st.length - 1], next = null;
+  const v = dialogueView(D.dialogueAt(at0('street', { local: 1 }), opts), at0('street', { local: 1 }), opts);
+  const end = last.at + typeTime(last) + holdTime(last, next), len = BEATS[beatIndex('street')].len;
+  report(st[0].kind === 'title' && st[0].land === 'sign', 'the street title lands on the chalk sign (land "sign")');
+  report(holdTime(st[0]) === D.TITLE_LAND_S && D.LAND_START_S < D.TITLE_LAND_S, `the street title holds TITLE_LAND_S ${D.TITLE_LAND_S} s, standing ${D.LAND_START_S} s first`);
+  report(holdTime(SCRIPT.switch.lines[0]) === D.TITLE_HOLD_S, `the switch card still holds TITLE_HOLD_S ${D.TITLE_HOLD_S} s`);
+  report(v.kind === 'title' && v.land === 'sign', 'dialogueView of the street at local 1 has land "sign"');
+  report(end < len, `every street line has closed before the beat ends when untouched (${end.toFixed(2)} s < ${len} s)`);
+}
+
+{ // acts.js signFaceAt: the crisp sign face is up on the walk-up and gone in the last 0.6 s
+  const A = await import(pathToFileURL(path.join(root, 'web/cafe/acts.js')).href);
+  const f = (id, t) => A.signFaceAt(id, t, 10);
+  const mid = f('street', 9.7);
+  report(f('street', 0) === 1 && f('street', 9.4) === 1 && mid > 0 && mid < 1 && f('street', 10) === 0 && f('wait', 1) === 0,
+    `signFaceAt: 1 on the walk-up, ${mid.toFixed(2)} at 9.7 s, 0 at the end and in other beats`);
+}
+{ // storyui.js quadMatrix maps the rectangle's corners onto the quad
+  const { quadMatrix } = await import(pathToFileURL(path.join(root, 'web/cafe/storyui.js')).href);
+  const tl = { x: 100, y: 50 }, tr = { x: 300, y: 80 }, br = { x: 280, y: 400 }, bl = { x: 90, y: 360 };
+  const m = quadMatrix(256, 420, tl, tr, br, bl).match(/matrix3d\((.*)\)/)[1].split(',').map(Number);
+  const worst = [[0, 0, tl], [256, 0, tr], [256, 420, br], [0, 420, bl]].map(([x, y, q]) => {
+    const wd = m[3] * x + m[7] * y + m[15];
+    return Math.max(Math.abs((m[0] * x + m[4] * y + m[12]) / wd - q.x), Math.abs((m[1] * x + m[5] * y + m[13]) / wd - q.y));
+  }).reduce((a, b) => Math.max(a, b), 0);
+  report(m.length === 16 && worst < 0.01, `quadMatrix sends the four corners onto the quad (worst error ${worst.toExponential(1)} px)`);
 }
 
 process.exit(fails ? 1 : 0);

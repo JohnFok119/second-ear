@@ -18,9 +18,10 @@ import { createMarks } from './marks.js';
 import { createEarMeter } from './earmeter.js';
 import { createStoryCam } from './storycam.js';
 import { createPhoneHand } from './hand.js';
-import { friendWaveAt, baristaAt, handAt } from './acts.js';
+import { friendWaveAt, baristaAt, handAt, signFaceAt } from './acts.js';
 import { createStoryUI, createStorySteps } from './storyui.js';
 import { BEAT_TIME } from './path.js';
+import { SCRIPT } from './dialogue-data.js';
 
 const FALLBACK_SRC = 'assets/cafe/fallback.jpg';
 const FALLBACK_ALT = "A pixel-art café seen from Johnny's seat: a friend sits across a small round table, with the door on the left and the counter behind.";
@@ -79,6 +80,12 @@ const TEMPLATE = `
   </div>
 </div>
 `;
+
+// The words of the chalk sign are the street title's, from the script (never typed a second time); null when no line lands there.
+function signWords() {
+  const line = SCRIPT.street.lines.find((l) => l.land === 'sign');
+  return line ? { title: line.text, sub: line.sub } : null;
+}
 
 function webglAvailable() {
   try {
@@ -219,7 +226,7 @@ export async function mountCafe(root, opts = {}) {
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x14100d);
       const world = await buildWorld(THREE, scene, sceneData);
-      const outdoor = await buildOutdoor(THREE, scene, { light: stage.clientWidth < 600, walk: storyOn }); // the street, seen through the openings
+      const outdoor = await buildOutdoor(THREE, scene, { light: stage.clientWidth < 600, walk: storyOn, sign: storyOn ? signWords() : null }); // the street, seen through the openings
       const people = buildPeople(THREE, scene, clip);
       scene.add(people.group);
       const pass = createPixelPass(THREE, renderer, { height: 320 });
@@ -317,6 +324,12 @@ export async function mountCafe(root, opts = {}) {
             if (storyUi) storyUi.placeThread(threadOn ? gl3.hand.threadRect(stage.clientWidth, stage.clientHeight) : null);
           }
           storycam.update(cs, storyDt); storyDt = 0;
+          if (storyUi) storyUi.placeSign(storyUi.view().land === 'sign' ? outdoor.signRect(camera, stage.clientWidth, stage.clientHeight) : null);
+          // narrow screens (the pixel pass's low target, pixel.js phoneWidth 600): the sign's words are laid over its face, crisp, on the walk-up
+          if (storyUi) {
+            const fa = stage.clientWidth < 600 ? signFaceAt(sb.id, story.local, BEAT_TIME.street) : 0;
+            storyUi.placeSignFace(fa > 0 ? outdoor.signQuad(camera, stage.clientWidth, stage.clientHeight) : null, fa, outdoor.signCanvas);
+          }
           if (still && yawDeg && BEATS[story.i].cam === 'seat') firstPerson.setYaw(yawDeg); // ?yaw= also turns the seated story still
         }
         else if (!fixedCam) firstPerson.update();

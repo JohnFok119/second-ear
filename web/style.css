@@ -447,6 +447,13 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
 /* the chapter card, and the switch card as cinema bars with two ears */
 .cafe-stage .story-chapter { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
   padding:0 16px; background:rgba(20,16,13,.6); text-align:center; }
+/* narrow screens: the chalk sign's own canvas laid over its face in perspective (storyui.js placeSignFace), under every other story overlay */
+.cafe-stage .story-signface-wrap { position:absolute; inset:0; overflow:hidden; pointer-events:none !important; }
+.cafe-stage .story-signface { position:absolute; left:0; top:0; width:256px; height:420px; transform-origin:0 0; will-change:transform,opacity; pointer-events:none !important; }
+.story-signface[hidden] { display:none !important; }
+.cafe-stage .story-chapter-card { display:flex; flex-direction:column; align-items:center; gap:8px; transform-origin:50% 50%; will-change:transform,opacity; }
+/* the street title flies to the chalk sign (storyui.js placeSign): the dimming lifts as it goes */
+.cafe-stage .story-chapter.land { background:rgba(20,16,13, calc(.6 * (1 - var(--land, 0)))); }
 .cafe-stage .story-chapter-title { margin:0; font:700 clamp(32px, 6vw, 64px)/1.1 var(--toy-font); }
 .cafe-stage .story-chapter-sub { margin:0; font:700 clamp(16px, 2.2vw, 22px) var(--toy-font); color:var(--toy-gold); }
 .cafe-stage .story-chapter.cine { background:linear-gradient(#000 0 14%, rgba(0,0,0,.6) 14% 86%, #000 86%); gap:clamp(12px,2.4vw,28px); }

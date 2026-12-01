@@ -37,6 +37,7 @@ prop('door pot', -3.9, -3.58, 0.35);                                            
 prop('parasol', 3.6, -3.8, 0.45);                                                 // outdoor.js:402 (parasol and its table, :403)
 prop('chair', 2.85, -3.8, 0.30);                                                  // outdoor.js:404 (eye height 1.6 m is above the chair)
 prop('chair', 4.35, -3.8, 0.30);                                                  // outdoor.js:405
+prop('chalk sign', L.CHALK_SIGN.x, L.CHALK_SIGN.z, 0.6);                        // layout.js CHALK_SIGN (footprint half-diagonal 0.47 m + body)
 // world.js:247-249 counter front, :275 stools, :281 coat rack (dr + 0.45, Z0 + 0.4, dr = DOOR_X + DOOR_W / 2, DOOR_W 0.95)
 const COUNTER_FRONT = 3.49, STOOLS = [2.9, 3.6, 4.3].map((x) => ({ x, z: 2.6 }));
 const COAT_RACK = { x: L.DOOR_X + 0.95 / 2 + 0.45, z: L.ROOM.z0 + 0.4 };
@@ -129,6 +130,39 @@ for (const id of P.WALK_BEATS) {
     report(maxV < 1.6, `${tag}: max speed ${maxV.toFixed(2)} m/s (< 1.6), path ${P.pathLength(id).toFixed(1)} m in ${T} s`);
     results.push({ tag, maxV, worst });
   }
+}
+
+// ---------- the chalk sign (layout.js CHALK_SIGN) sits on the sidewalk and keeps clear of props and passers-by ----------
+{
+  const C = L.CHALK_SIGN, hx = C.d / 2, hz = C.w / 2;
+  const corners = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([a, b]) => ({ x: C.x + a, z: C.z + b }));
+  report(corners.every((c) => !footprint(c.x, c.z) && c.z >= KERB_Z + 0.25 && c.x >= KERB_X + 0.25), 'chalk sign footprint is on the sidewalk, outside the café footprint, 0.25 m off the kerbs');
+  let tight = [Infinity, ''];
+  for (const o of outdoorProps) {
+    if (o.kind === 'chalk sign') continue;
+    const m = dist(o, C) - (o.pad + 0.47);
+    if (m < tight[0]) tight = [m, `${o.kind} (${o.x.toFixed(2)}, ${o.z.toFixed(2)})`];
+  }
+  report(tight[0] >= 0, `chalk sign: closest other prop margin ${tight[0].toFixed(2)} m [${tight[1]}]`);
+  // passers-by lanes of the near sidewalks, copied from outdoor.js passerDefs (p3, p5, p6)
+  const lanes = {
+    p3: [[-4.55, 36], [-4.55, -40]],
+    p5: [[-40, -3.9], [-5.5, -3.9], [-5.5, 36]],
+    p6: [[44, -4.2], [-4.4, -4.2], [-4.4, -13.7], [-4.4, -30]],
+  };
+  const toRect = (x, z) => Math.hypot(Math.max(C.x - hx - x, 0, x - (C.x + hx)), Math.max(C.z - hz - z, 0, z - (C.z + hz)));
+  let lane = [Infinity, ''];
+  for (const [name, pts] of Object.entries(lanes)) {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [a, b] = [pts[i], pts[i + 1]];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len / 0.05));
+      for (let j = 0; j <= n; j++) {
+        const f = j / n, d = toRect(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
+        if (d < lane[0]) lane = [d, name];
+      }
+    }
+  }
+  report(lane[0] >= 0.3, `chalk sign: nearest passers-by lane ${lane[0].toFixed(2)} m (>= 0.30) [${lane[1]}]`);
 }
 
 // ---------- the poses at the joins ----------

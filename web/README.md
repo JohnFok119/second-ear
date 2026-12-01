@@ -48,6 +48,7 @@ then the next line, then the next beat. Left and wheel up go back a beat. Everyo
 length): three messages arrive on the raised phone, it goes back to its feed, and the walk stands there until a press;
 from that press the rest plays by itself, 74 s. The messages are DOM text laid over the 3D phone's screen
 (`hand.js` `threadRect`, `storyui.js` `placeThread`), because the pixel pass cannot carry a sentence on a phone screen.
+On the street the title card starts big in the centre, then flies to the chalk A-board on the sidewalk (`layout.js` `CHALK_SIGN`, built in `outdoor.js`; `signRect` gives its place on screen, `storyui.js` `placeSign` moves the card) and fades there.
 The screen layer also carries the beat dots, Pause, Stay, the ear chip and Sound (no sideways scroll at 390 px, 14 px
 minimum text). The boxes are plain until the look of story-walk-C21. On the end beat a card shows the one result line (two-ear 68%,
 one-ear 11% on this clip, from `clips/cafe_v5.json`), the two links and "Walk in again".

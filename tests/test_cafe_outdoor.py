@@ -42,3 +42,9 @@ def test_story_walk_draws_the_neighbours_outside_the_overview():
 def test_cafe_builds_the_outdoor_on_the_same_clock():
     src = (CAFE / "cafe.js").read_text(encoding="utf8")
     assert "buildOutdoor" in src and "outdoor.update(t)" in src
+
+
+def test_story_walk_has_a_chalk_sign_the_title_flies_to():
+    src = (CAFE / "outdoor.js").read_text(encoding="utf8")
+    assert "CHALK_SIGN" in src and "signRect" in src and "'tex:chalk'" in src and "signQuad" in src and "signCanvas" in src
+    assert "export const CHALK_SIGN" in (CAFE / "layout.js").read_text(encoding="utf8")

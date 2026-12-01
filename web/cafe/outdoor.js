@@ -1,5 +1,6 @@
 // The street corner outside the café: sky dome and haze, ground, kerbs, road markings, shops and houses (Kenney CC0,
 // scaled to real metres by Box3), trees that sway, lamps, cars, a few props and silent passers-by.
+// In the story walk a chalk A-board (layout.js CHALK_SIGN) stands on the sidewalk; signRect() says where it is on screen.
 // Static pieces are merged into a handful of meshes (one per material) to keep draw calls down.
 // update(t) is a pure function of the audio time t: no randomness, no accumulated state.
 //
@@ -10,6 +11,7 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCharacterFactory } from './people.js';
+import { CHALK_SIGN } from './layout.js';
 
 const STREET = 'assets/street/';
 const CAFE = 'assets/cafe/';
@@ -49,6 +51,9 @@ const CAFE_PIECES = ['tableRound', 'chair'];
 export async function buildOutdoor(THREE, scene, opts = {}) {
   const light = !!opts.light; // phone: fewer trees, props and passers-by
   const walk = !!opts.walk;   // the story walk goes outside: the café's neighbours are drawn all the time, not only in the overview
+  const signWords = walk && opts.sign ? opts.sign : null; // { title, sub }
+  let signCorners = null; // the chalk sign's front face, four THREE.Vector3 (for signRect), in the PlaneGeometry's order seen from the +X side: 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right
+  let signCanvas = null;  // the chalk sign's 512 x 840 canvas (storyui.js lays a crisp copy over the face on narrow screens)
   const group = new THREE.Group();
   group.name = 'cafe-outdoor';
   scene.add(group);
@@ -479,7 +484,7 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
   signTex.minFilter = THREE.LinearMipmapLinearFilter;
   maps.signs = signTex;
   // a plane facing +x / -x / -z with its uv pointing at a rectangle of the atlas (x0, y0, w, h in canvas pixels)
-  const signQuad = (facing, pos, a0, a1, y0, y1, rect) => {
+  const signPlane = (facing, pos, a0, a1, y0, y1, rect) => {
     const g = new THREE.PlaneGeometry(a1 - a0, y1 - y0);
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (rect[0] + uv.getX(i) * rect[2]) / 1024, 1 - (rect[1] + (1 - uv.getY(i)) * rect[3]) / 512);
@@ -490,17 +495,92 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
   };
   {
     const CX0 = -3.6, CZ0 = -3.2;
-    signQuad('-z', CZ0 - 0.04, -2.35, 2.55, 2.86, 3.5, [0, 0, 1024, 160]); // fascia over the shopfront awning
+    signPlane('-z', CZ0 - 0.04, -2.35, 2.55, 2.86, 3.5, [0, 0, 1024, 160]); // fascia over the shopfront awning
     boxAdd(4.96, 0.05, 0.1, 0.1, 3.52, CZ0 - 0.05, 0xd9a441, 'upper');
     // blade sign at the left corner, standing out from the front wall
     const bx = CX0 + 0.3;
-    signQuad('+x', bx, CZ0 - 1.0, CZ0 - 0.2, 3.0, 3.8, [0, 192, 320, 320]);
-    signQuad('-x', bx - 0.002, CZ0 - 1.0, CZ0 - 0.2, 3.0, 3.8, [0, 192, 320, 320]);
+    signPlane('+x', bx, CZ0 - 1.0, CZ0 - 0.2, 3.0, 3.8, [0, 192, 320, 320]);
+    signPlane('-x', bx - 0.002, CZ0 - 1.0, CZ0 - 0.2, 3.0, 3.8, [0, 192, 320, 320]);
     boxAdd(0.05, 0.05, 1.05, bx, 3.86, CZ0 - 0.55, 0x2a2520, 'upper'); // bracket arm
     // lantern by the door
     boxAdd(0.13, 0.22, 0.13, -3.78, 1.95, CZ0 - 0.1, 0xfff0c0);
     boxAdd(0.17, 0.025, 0.17, -3.78, 2.075, CZ0 - 0.1, 0x3a3128);
     boxAdd(0.17, 0.025, 0.17, -3.78, 1.825, CZ0 - 0.1, 0x3a3128);
+  }
+
+  // ---------- the chalk A-board of the story walk (static; its front face is where the street title lands) ----------
+  if (signWords) {
+    const S = CHALK_SIGN, foot = S.d / 2, lean = Math.asin(foot / S.h);
+    const panel = (sgn) => { // sgn +1 = the +X leg, -1 = the -X leg; the tops meet at x = S.x
+      const g = new THREE.BoxGeometry(0.04, S.h, S.w);
+      g.translate(0, S.h / 2, 0); g.rotateZ(sgn * lean); g.translate(S.x + sgn * foot, 0, S.z);
+      vcAdd(g, 0xa7754a);
+    };
+    panel(1); panel(-1);
+    boxAdd(0.1, 0.05, S.w + 0.04, S.x, S.h * Math.cos(lean), S.z, 0x7d5636); // top bar
+    boxAdd(2 * foot * 0.9, 0.03, 0.05, S.x, 0.35, S.z, 0x3a2618); // spreader bar between the panels
+    try { await Promise.race([document.fonts.load('700 100px Fredoka'), new Promise((r) => setTimeout(r, 3000))]); } catch { /* fallback font */ }
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 840;
+    signCanvas = cv;
+    const cx = cv.getContext('2d');
+    const FONT = (px) => `700 ${px}px Fredoka, "Trebuchet MS", sans-serif`;
+    // the largest font size (at most maxPx) at which some split of the words into at most maxLines lines fits maxW
+    const fitLines = (ctx, text, maxW, maxLines, maxPx) => {
+      const words = text.split(/\s+/).filter(Boolean);
+      const splits = []; // every way to cut the word list into 1..maxLines runs
+      const cut = (from, left, acc) => {
+        if (from === words.length) { splits.push(acc); return; }
+        if (left === 0) return;
+        for (let to = from + 1; to <= words.length; to++) cut(to, left - 1, [...acc, words.slice(from, to).join(' ')]);
+      };
+      cut(0, maxLines, []);
+      let best = null;
+      for (let px = maxPx; px >= 8 && !best; px -= 2) {
+        ctx.font = FONT(px);
+        const ok = splits.filter((ls) => ls.every((l) => ctx.measureText(l).width <= maxW));
+        if (ok.length) best = { lines: ok.sort((a, b) => a.length - b.length)[0], px };
+      }
+      return best || { lines: [text], px: 8 };
+    };
+    cx.fillStyle = '#26302b'; cx.fillRect(0, 0, 512, 840);
+    cx.fillStyle = 'rgba(246,241,228,0.05)';
+    for (let i = 0; i < 40; i++) { // faint chalk smudges
+      cx.save();
+      cx.translate(hash(i, 21) * 512, hash(i, 22) * 840);
+      cx.rotate((hash(i, 23) - 0.5) * 1.2);
+      cx.fillRect(-60 - hash(i, 24) * 60, -6, 120 + hash(i, 25) * 120, 12 + hash(i, 26) * 10);
+      cx.restore();
+    }
+    cx.textAlign = 'center'; cx.textBaseline = 'top';
+    const t = fitLines(cx, signWords.title, 440, 2, 190);
+    cx.fillStyle = '#f6f1e4'; cx.font = FONT(t.px);
+    let y = 50;
+    for (const l of t.lines) { cx.fillText(l, 256, y); y += t.px * 1.0; }
+    y += 28; // hand-drawn underline, one slightly curved stroke
+    cx.strokeStyle = '#f6f1e4'; cx.lineWidth = 10; cx.lineCap = 'round';
+    cx.beginPath(); cx.moveTo(106, y); cx.quadraticCurveTo(256, y + 12, 406, y - 4); cx.stroke();
+    y += 40;
+    if (signWords.sub) {
+      const u = fitLines(cx, signWords.sub, 420, 2, 100);
+      cx.fillStyle = '#f2c9a0'; cx.font = FONT(u.px);
+      for (const l of u.lines) { cx.fillText(l, 256, y); y += u.px * 1.0; }
+    }
+    if (800 - y >= 150) drawCup(cx, 256, (y + 800) / 2, 110, '#f6f1e4', true);
+    cx.fillStyle = 'rgba(38,48,43,0.55)';
+    for (let i = 0; i < 1400; i++) cx.fillRect(hash(i, 31) * 512, hash(i, 32) * 840, 3, 3); // chalk grain
+    const chalkTex = new THREE.CanvasTexture(cv);
+    chalkTex.colorSpace = THREE.SRGBColorSpace;
+    chalkTex.magFilter = THREE.NearestFilter;
+    chalkTex.minFilter = THREE.LinearMipmapLinearFilter;
+    maps.chalk = chalkTex;
+    const face = (sgn) => {
+      const g = new THREE.PlaneGeometry(S.w - 0.1, S.h - 0.1);
+      g.rotateY(sgn * Math.PI / 2); g.translate(sgn * 0.024, S.h / 2, 0); g.rotateZ(sgn * lean); g.translate(S.x + sgn * foot, 0, S.z);
+      if (sgn > 0) { const p = g.attributes.position; signCorners = Array.from({ length: p.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(p, i)); }
+      bucketAdd('tex:chalk', clean(g, IDENT, { textured: true, color: null, sway: null, boost: 1.5 }));
+    };
+    face(1); face(-1);
   }
 
   // ---------- soft sprites (one transparent atlas): clouds, the low sun, pools of warm light ----------
@@ -833,5 +913,38 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
   }
   setOverview(false);
 
-  return { group, update, setOverview, updateView, meshes };
+  // Where the chalk sign's front face is on screen, as { x, y, w, h } in stage pixels (the box around its four corners), or
+  // null: no sign in this build, or a corner is behind the camera. cafe.js calls it after the camera has moved.
+  const _v = new THREE.Vector3();
+  function signRect(camera, W, H) {
+    if (!signCorners) return null;
+    camera.updateMatrixWorld();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const c of signCorners) {
+      _v.copy(c).project(camera);
+      if (!(_v.z > -1 && _v.z < 1)) return null;
+      const x = (_v.x * 0.5 + 0.5) * W, y = (-_v.y * 0.5 + 0.5) * H;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  // The chalk sign's front face as four screen points { tl, tr, br, bl } in stage pixels, or null: no sign, a corner behind the
+  // camera, or the face seen from behind (its corners no longer run clockwise on screen). Runs only on the street beat on phones.
+  function signQuad(camera, W, H) {
+    if (!signCorners) return null;
+    camera.updateMatrixWorld();
+    const q = [];
+    for (const c of signCorners) {
+      _v.copy(c).project(camera);
+      if (!(_v.z > -1 && _v.z < 1)) return null;
+      q.push({ x: (_v.x * 0.5 + 0.5) * W, y: (-_v.y * 0.5 + 0.5) * H });
+    }
+    const tl = q[0], tr = q[1], br = q[3], bl = q[2], ring = [tl, tr, br, bl];
+    let area = 0;
+    for (let i = 0; i < 4; i++) { const a = ring[i], b = ring[(i + 1) % 4]; area += (a.x * b.y - b.x * a.y) / 2; }
+    return area > 0 ? { tl, tr, br, bl } : null;
+  }
+
+  return { group, update, setOverview, updateView, meshes, signRect, signQuad, signCanvas };
 }

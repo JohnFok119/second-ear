@@ -3,11 +3,12 @@
 Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-25 ("I approve the build"), to be
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
-## Start here after /clear (written 2026-11-30)
-- **Next: build story-walk-C22** (the chalk sign and the title). C21 is ticked: e8d6f68, Johnny's OK on the sheets
-  2026-11-30 ("looks good"); full pytest 309 passed, 1 xfailed. As built: `ARCHITECTURE.md`, "As built in
-  story-walk-C21". Still open, Johnny's call: where the branch goes (A push + PR, B merge to main = site goes live,
-  C stay local).
+## Start here after /clear (written 2026-11-30, after the C22 build)
+- **Next: Johnny's look at story-walk-C22** (the chalk sign and the title): built 2026-11-30, checks and pytest green
+  (310 passed, 1 xfailed), not ticked. Sheets: `docs/research/story-walk/c22/sheet-desktop.png` and `sheet-p390.png`
+  (top row the pixel-only sign, bottom row the crisp face on phones). As built: `ARCHITECTURE.md`, "As built in
+  story-walk-C22". On his OK: tick C22, then build story-walk-C23. Still open, Johnny's call: where the branch goes
+  (A push + PR, B merge to main = site goes live, C stay local).
 - **From C21 on the build goes to Sonnet crew** through the `crew-dispatch` gate; the First Mate decides, briefs,
   verifies and keeps the looks (the Admiral, 2026-11-28: C20 was edited by the First Mate itself, against `plan-build`).
 - C21 to C27 in order, each closed by Johnny's look.
@@ -20,11 +21,11 @@ built unattended by a fresh session.** Review page (history of the questions): `
   is only the walk); ending E1 (the receipt fills the screen). "Look A" of 2026-11-26 no longer stands.
 - **Done:** C18 and C19 ticked. Three scene fixes on 2026-11-28 (decbc86; stills in `docs/research/story-walk/c19-fixes/`):
   the wave hand has nails and knuckles, the visitor's seat has a chair, the café's neighbours are drawn in the walk.
-- **The code as C22 finds it:** everything on screen reads the `--toy-*` tokens on `.story-mode` (`web/style.css`);
-  no Continue panel, no dots, a `.story-tap` pill at the door; a `title` line can carry `art` (`'ears'` on the switch);
-  `--talk-h` lifts the caption chip over the talk box; `check_story_input.mjs` sweeps the layout at 390 and 1280 px;
-  `capture_pixel_cafe.py --story` shoots through `cdp_shot.mjs`, which waits for the font. The street title is still a
-  plain centred card (C22 moves it to the chalk sign) and the end card is the old one in the toy skin (C24).
+- **The code as C23 finds it:** everything on screen reads the `--toy-*` tokens on `.story-mode` (`web/style.css`);
+  a `title` line can carry `art` (`'ears'` on the switch) or `land` (`'sign'`: the street title flies to the chalk sign,
+  `storyui.js` `placeSign`); the sign is `CHALK_SIGN` in `layout.js`, built in `outdoor.js` for the walk only, with a crisp
+  DOM copy of its face under 600 px (`placeSignFace`); `capture_pixel_cafe.py --story` shoots stills,
+  `record_story.mjs <desktop|phone> <out> [seconds]` records. The end card is the old one in the toy skin (C24).
 - **Johnny is aboard.** Each chunk ends with his look: stills in chat, or a Lavish page when he needs to compare or
   choose; wait for his OK before the next chunk. He finds long review pages hard to scroll (finished rounds do not
   fold; relayed to the Admiral on 2026-11-28): keep a page short and fold answered parts by hand.
