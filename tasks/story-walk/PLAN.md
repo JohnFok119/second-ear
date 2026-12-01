@@ -3,12 +3,11 @@
 Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-25 ("I approve the build"), to be
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
-## Start here after /clear (written 2026-11-28)
-- **Next: Johnny's look at story-walk-C21** (built 2026-11-28, not ticked: it closes on his OK). Sheets:
-  `docs/research/story-walk/c21/sheet-desktop.png` and `sheet-p390.png`; 28 stills beside them. As built:
-  `ARCHITECTURE.md`, "As built in story-walk-C21". Three First Mate defaults he can overrule: "Headphones help." is
-  gone with the Continue panel; the `coffee` line opens at 0.5 s so the cup and the box never meet; the hint says
-  only "tap". After his OK: tick C21, then story-walk-C22 (the chalk sign and the title).
+## Start here after /clear (written 2026-11-30)
+- **Next: build story-walk-C22** (the chalk sign and the title). C21 is ticked: e8d6f68, Johnny's OK on the sheets
+  2026-11-30 ("looks good"); full pytest 309 passed, 1 xfailed. As built: `ARCHITECTURE.md`, "As built in
+  story-walk-C21". Still open, Johnny's call: where the branch goes (A push + PR, B merge to main = site goes live,
+  C stay local).
 - **From C21 on the build goes to Sonnet crew** through the `crew-dispatch` gate; the First Mate decides, briefs,
   verifies and keeps the looks (the Admiral, 2026-11-28: C20 was edited by the First Mate itself, against `plan-build`).
 - C21 to C27 in order, each closed by Johnny's look.
@@ -205,7 +204,7 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   clicked on the street also stops. *Done when:* node checks + pytest pass; stills of the door (each message, the feed)
   at desktop and 390 px in `docs/research/story-walk/c20/`; Johnny's look.
   *Done:* 48dab66; Johnny's OK on the stills, 2026-11-28 ("ok looks good"). The thread is a DOM overlay (the texture try failed).
-- [ ] **story-walk-C21 The look.** The box is **B2, toy** (Johnny, 2026-11-28: round corners, a thick outline with a
+- [x] **story-walk-C21 The look.** The box is **B2, toy** (Johnny, 2026-11-28: round corners, a thick outline with a
   solid drop under it, a soft round font, a round face; mock-ups on the look page, section 2). One set of tokens, used by everything on screen: talk box (name tab,
   face, move-on marker), objective line, the door thread if it is an overlay, **the sound boxes** (speech bubbles with
   their words and bars, the edge arrows, the caption chip, the ear meters) and the Pause / Stay / ear / Sound chips.
@@ -214,6 +213,8 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   `<link>`. Hands stay clear of the box. Read the `design-kit` skill first; its phone lines go in the brief.
   *Done when:* a desktop and a 390 px still of every beat in `docs/research/story-walk/c21/`; no sideways scroll at
   390 px; the browser check finds no overlap between the box, the bubbles' chips, the meters and the phone; Johnny's OK.
+  *Done:* e8d6f68; Johnny's OK on the two sheets, 2026-11-30 ("looks good"). "Headphones help." went with the Continue
+  panel; the `coffee` line opens at 0.5 s; the hint says only "tap".
 - [ ] **story-walk-C22 The chalk sign and the title.** A static 3D A-board to the right of the café door with "Second
   Ear, a walk to a café" in chalk (canvas texture), readable through the pixel pass on the walk-up. The title shows big
   in the centre of the screen, then travels to the sign's place on screen and fades as the real sign takes over.
