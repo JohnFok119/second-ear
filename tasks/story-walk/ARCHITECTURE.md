@@ -210,6 +210,30 @@ As built in story-walk-C20 (2026-11-28):
 - **Still plain:** the "Continue" panel stays until C21 (it moved to the top of the view, clear of the raised phone);
   the `info` kind, its fact card and `untouchedLength()` are removed.
 
+As built in story-walk-C21 (2026-11-28; waits for Johnny's look):
+
+- **One set of tokens**, declared on `.story-mode` in `web/style.css` (`--toy-font` Fredoka, `--toy-ink` #3a2618,
+  `--toy-paper` #fff8ea, `--toy-teal` #1f6f66, `--toy-gold` #ffcf5a, `--toy-red` #b8431f, `--toy-line`, `--toy-drop`,
+  `--toy-rad`, `--toy-gap`). Every overlay of the walk reads them: talk box, objective, chips, tap hint, chapter cards,
+  phone thread, end card, speech bubbles and their bars, edge arrows, mark chips, caption chip, look-around hint, ear
+  meters. `cafe.html` without `?story=1` keeps the old look. Font: one Google Fonts `<link>` in `index.html` and
+  `cafe.html`; stills and the browser check wait for it (`document.fonts.load`).
+- **Where things sit.** Talk box: bottom 5%, at most 940 px wide, with the round face, the "Me" tab and a teal move-on
+  marker whose gold ring is the hold (`--hold`). `storyui.js` writes the box's height to `--talk-h`, so the caption chip
+  and the look-around hint ride just above the box and drop to its line when it closes. Objective top left; chips top
+  right; ear meters under the chips (at 390 px: chips row, then objective left and meters right).
+- **Gone:** the Continue panel with "Headphones help." and the beat dots. At the door a small "tap" pill (not a button:
+  a tap on it is a tap on the stage) sits under the top row for the whole `wait` beat.
+- **Switch card:** a `title` line can carry `art`; `'ears'` draws cinema bars, "NOW MY EAR" and the two ear icons of the
+  ear meters (`earSvg`, `CROSS_SVG` exported from `earmeter.js`), the left one dimmed under a red cross.
+- **Hands and the box never share the screen** (`check_dialogue.mjs` proves it for normal and reduced motion): the
+  `coffee` line opens at 0.5 s (was 3 s) and closes at 6.2 s, before the cup arrives at 6.3 s (First Mate's default;
+  the footsteps it talks about start at 1.5 s); under reduced motion the held cup also shows only from 6.3 s.
+- **Sound boxes:** a bubble takes its natural width (`width:max-content`), so one pinned to the right edge is no longer
+  squeezed; bubbles pinned to the same side are stacked 8 px apart (`hearing.js`), and the browser check fails on any
+  overlap between them.
+- **Checks:** the layout sweep of `check_story_input.mjs` runs at 390 and 1280 px; 203 PASS lines.
+
 ### Decided by Johnny on the page (2026-11-26)
 
 | Question | His answer |

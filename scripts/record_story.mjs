@@ -1,7 +1,7 @@
 // Records the untouched story walk (index.html, live story mode) from the street to the end card, silent, as an mp4.
 // Usage: node scripts/record_story.mjs <desktop|phone> <out.mp4>
 //   desktop = 1280x800, phone = 390x844 (device metrics, mobile emulation). Node >= 22 (global WebSocket), Chrome and ffmpeg on PATH.
-// The visitor is simulated by one click on the Continue button as soon as the wait beat shows (since story-walk-C20 the door has no end of its own: without this click the walk would stand there). Frames come from Page.startScreencast
+// The visitor is simulated by one click on the empty stage once the door has played its three messages and the phone is back on its feed (since story-walk-C20 the door has no end of its own: without this click the walk would stand there). Frames come from Page.startScreencast
 // (jpeg + the real capture timestamps), then ffmpeg's concat demuxer holds each frame for its real duration and resamples to a steady rate.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -53,12 +53,13 @@ try {
   };
   await send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
 
-  // the visitor: click Continue the moment the wait beat shows it
-  const cont = await waitFor(() => rectOf('.story-continue'), 60000, 100);
-  if (!cont) throw new Error('the wait beat never showed Continue');
-  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cont.x, y: cont.y });
-  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cont.x, y: cont.y, button: 'left', buttons: 1, clickCount: 1 });
-  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cont.x, y: cont.y, button: 'left', buttons: 0, clickCount: 1 });
+  // the visitor: one click on the empty stage once the wait beat has played its messages (thread gone, feed back)
+  const atDoor = await waitFor(() => ev(`!!(window.__cafe.dialogue && window.__cafe.dialogue.thread.length === 0 && window.__cafe.story.i === 1 && /* the wait beat */  window.__cafe.story.local > 8)`), 60000, 100);
+  if (!atDoor) throw new Error('the wait beat never finished its messages');
+  const [cx, cy] = [300, 430];
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cx, y: cy });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cx, y: cy, button: 'left', buttons: 1, clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cx, y: cy, button: 'left', buttons: 0, clickCount: 1 });
 
   const end = await waitFor(() => rectOf('.story-end'), 180000, 200);
   if (!end) throw new Error('the end card never showed');

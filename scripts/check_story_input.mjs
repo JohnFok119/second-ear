@@ -105,8 +105,12 @@ const DOM_BOX = `(() => {
 const box = () => ev(DOM_BOX);
 const objText = () => ev(`(() => { const e = document.querySelector('.story-obj'); return e.hidden ? null : e.textContent; })()`);
 // a phone line: the newest bubble carries its words on its sender's side, under the friend's name
-const sameLine = (b, l) => b.kind === l.kind && b.text === l.text && (l.kind === 'title' ? b.sub === l.sub : l.kind === 'phone' ? b.from === l.from && b.who === DLG.FRIEND : b.who === l.who);
+const sameLine = (b, l) => b.kind === l.kind && b.text === l.text && (l.kind === 'title' ? (b.sub || null) === (l.sub || null) : l.kind === 'phone' ? b.from === l.from && b.who === DLG.FRIEND : b.who === l.who);
 const threadRect = () => rectOf('.story-thread');
+// the toy font comes from the web: load its three weights before anything is measured
+const loadFont = () => ev("Promise.all(['500','600','700'].map((w) => document.fonts.load(w + ' 16px Fredoka'))).then(() => true).catch(() => false)");
+// one press at the door walks in; the thread may still have messages to bring first, so up to five presses
+const walkIn = async () => { for (let n = 0; n < 5 && (await beat()) !== 'enter'; n++) { await press(); await sleep(80); } };
 const overlap = (a, b) => !!a && !!b && a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
 async function run() {
@@ -123,6 +127,7 @@ async function run() {
   const ready = !!(await waitFor(() => ev(`!!(window.__cafe && window.__cafe.story && document.querySelector('.story-ui') && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300));
   report(ready, 'page ready (story mode, webgl scene built)');
   if (!ready) return;
+  await loadFont();
   await sleep(1000);
 
   // 1. opens on the street
@@ -172,19 +177,19 @@ async function run() {
   report(ring1 > ring0 && ring3 === ring2 && Math.abs(holdVar - ring3) < 0.002, `the hold ring fills (${ring0.toFixed(2)} -> ${ring1.toFixed(2)}), Pause freezes it (${ring2.toFixed(3)} = ${ring3.toFixed(3)}), and the page draws it from that value (--hold ${holdVar})`);
   await clickSel('.story-pause'); await waitFor(async () => !(await st()).paused, 3000, 40);
 
-  // 3. wait beat: Continue
+  // 3. wait beat: the small "tap" hint
   await parkAt('wait'); // frozen; the door has no end of its own (see 8b)
-  const cr = await waitRect('.story-continue');
-  report(!!cr && cr.w > 0, 'on wait: Continue button visible');
+  const cr = await waitRect('.story-tap');
+  report(!!cr && cr.w > 0, 'on wait: the tap hint is visible');
   report((await box()).kind === null && !(await rectOf('.story-talk')), 'on wait, before any message: no thread and no talk box (the phone shows its feed)');
   await press(); await press(); await press(); // the three door messages
   await waitFor(async () => (await box()).n === 3, 3000, 40);
-  const tr = await threadRect(), wr = await rectOf('.story-wait'), br = await rectOf('.story-ctrls'), or = await rectOf('.story-obj');
+  const tr = await threadRect(), wr = await rectOf('.story-tap'), br = await rectOf('.story-ctrls'), or = await rectOf('.story-obj');
   const th = await ev(`(() => { const l = document.querySelector('.story-thread-list'), t = document.querySelector('.story-thread'); return { spill: l.scrollHeight - l.clientHeight, side: t.scrollWidth - t.clientWidth,
     font: Math.min(...[...t.querySelectorAll('.story-thread-name, .story-msg')].map((e) => parseFloat(getComputedStyle(e).fontSize))) }; })()`);
   report(sameLine(await box(), SCRIPT.wait.lines[2]) && !!tr && tr.w >= 150 && tr.x >= 0 && tr.y >= 0 && tr.x + tr.w <= 1280 && tr.y + tr.h <= 800, `on wait: the thread shows the three messages on the phone, inside the view (${tr ? [tr.x, tr.y, tr.w, tr.h].map(Math.round) : 'no thread'})`);
   report(th.spill <= 0 && th.side <= 0 && th.font >= 14, `on wait: the three messages fit the phone's thread area, type at least 14 px (spill ${th.spill} px, smallest type ${th.font} px)`);
-  report(!!tr && !!wr && !overlap(tr, wr) && !overlap(tr, br) && !overlap(tr, or), 'on wait: the thread is clear of the Continue panel, the control chips and the objective');
+  report(!!tr && !!wr && !overlap(tr, wr) && !overlap(tr, br) && !overlap(tr, or), 'on wait: the thread is clear of the tap hint, the control chips and the objective');
   // where the chat screen really is: its mesh's own corners through three's world matrices and Vector3.project (not hand.js's
   // threadRect, which placed the thread), the part above THREAD_FROM, as the rectangle inside the four projected corners
   const anchor = await ev(`(() => {
@@ -208,21 +213,13 @@ async function run() {
   // back from the café to the door on a running clock: the phone is down on its feed from the first frames, not left raised
   // by the earlier visit and gliding down (read two frames after the step back, before the first message is due)
   await unpark();
-  await clickSel('.story-continue'); await waitBeat('enter'); await sleep(200);
+  await walkIn(); await waitBeat('enter'); await sleep(200);
   const again = await ev(`(() => { window.__cafe.storyAct({ type: 'prev' }); return new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => {
     const c = window.__cafe; res({ i: c.story.i, local: c.story.local, raise: c.hand.raise, thread: c.dialogue.thread.length, mode: c.hand.mode }); }))); })()`);
   report(BEAT_IDS[again.i] === 'wait' && again.mode === 'phone' && again.local < 0.5 && again.raise === 0 && again.thread === 0, `back at the door after walking in: the phone is down on its feed at once (beat ${BEAT_IDS[again.i]}, ${again.local.toFixed(2)} s in, raise ${again.raise}, thread ${again.thread})`);
-  if (cr) await clickSel('.story-continue');
-  report((await waitBeat('enter')) === 'enter', `Continue leads to enter (got ${await beat()})`);
+  await walkIn();
+  report((await waitBeat('enter')) === 'enter', `a press at the door leads to enter (got ${await beat()})`);
   await unpark();
-
-  // 3b. dot click jumps
-  await parkAt('street'); await unpark(); // dots exist; jump by clicking the dot for sit-two (4th dot, wait has none)
-  await act({ type: 'pause' });
-  const dotIdx = await ev(`Array.from(document.querySelectorAll('.story-dot')).findIndex((d) => d.getAttribute('aria-label') === 'Two ears')`);
-  await click(...(await ev(`(() => { const r = document.querySelectorAll('.story-dot')[${dotIdx}].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`)));
-  await waitBeat('sit-two');
-  report((await beat()) === 'sit-two', `dot click jumps to sit-two (got ${await beat()})`);
 
   // 4. wheel
   await parkAt('leave'); await blur(); // leave has no line, so one press is the story's next
@@ -307,7 +304,7 @@ async function run() {
   const links = await ev(`Array.from(document.querySelectorAll('.story-end-links a')).map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel])`);
   report(links.length === 2 && links[0][1] === 'details.html' && links[1][1] === 'https://github.com/JohnFok119/second-ear' && links[1][2] === '_blank' && /noopener/.test(links[1][3]), `end: links have the right hrefs (${JSON.stringify(links)})`);
   report((await box()).kind === null && (await objText()) === null, 'end: no script box and no objective');
-  report(!!(await rectOf('.story-pause')) && (await ev(`document.querySelectorAll('.story-dot').length`)) > 0, 'end: dots and Pause stay');
+  report(!!(await rectOf('.story-pause')) && (await ev(`document.querySelectorAll('.story-dot').length`)) === 0 && (await ev(`document.querySelectorAll('.story-continue').length`)) === 0, 'end: Pause stays, no dots');
   // a click on a link must not advance or restart (cancel the navigation so the page stays)
   await ev(`document.querySelectorAll('.story-end-links a').forEach((a) => a.addEventListener('click', (e) => e.preventDefault())); true`);
   const before = await st();
@@ -346,54 +343,82 @@ async function run() {
   report(vw === 390, `layout viewport is 390 wide (innerWidth ${vw})`);
 
   // every beat, and on it every line of the script (opened by presses on the frozen clock): on screen, readable, clear of the chips
-  for (const id of BEAT_IDS) {
-    await parkAt(id);
-    if (id === 'end') await ev(`window.__cafe.story.local = 2; true`); // past the card delay
-    await sleep(900); // the end card fades in over 600 ms
-    const lines = SCRIPT[id].lines;
-    for (let k = -1; k < lines.length; k++) { // k = -1: the beat before any line
-      if (k < 0 && lines.length) continue;
-      if (k >= 0) { await press(); if (lines[k].kind === 'think') await press(); await sleep(120); } // open line k; a think line also needs its typing finished
-      const tag = k < 0 ? `phone ${id}` : `phone ${id} line ${k + 1}`;
-      if (k >= 0) { const shown = await box(); report(sameLine(shown, lines[k]) && (await beat()) === id, `${tag}: the screen shows "${lines[k].text.slice(0, 40)}" (${shown.kind})`); }
-      const info = await ev(`(() => {
-        const W = innerWidth, H = innerHeight, bad = [], small = [];
-        const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
-        for (const e of document.querySelectorAll('.story-talk, .story-thread, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-end, .story-end-line, .story-end-links, .story-end-links a, .story-again, .story-wait, .story-wait-note, .story-continue, .story-dots, .story-dot, .story-btn, .story-ctrls, .story-bar')) {
-          if (!vis(e)) continue;
-          const r = e.getBoundingClientRect();
-          if (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5) bad.push(e.className + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
-        }
-        for (const e of document.querySelectorAll('.story-talk-who, .story-talk-text, .story-thread-name, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-end-line, .story-end-links a, .story-again, .story-wait-note, .story-continue, .story-btn')) {
-          if (vis(e) && parseFloat(getComputedStyle(e).fontSize) < 14) small.push(e.className + ' ' + getComputedStyle(e).fontSize);
-        }
-        const talk = document.querySelector('.story-talk'), wait = document.querySelector('.story-wait'), text = document.querySelector('.story-talk-text');
-        const thread = document.querySelector('.story-thread'), list = document.querySelector('.story-thread-list');
-        const boxes = [talk, wait].filter((e) => e && vis(e)).map((e) => e.getBoundingClientRect());
-        const hit = [];
-        for (const c of document.querySelectorAll('.cafe-bub.edge, .cafe-mark-chip')) {
-          if (!vis(c)) continue;
-          const r = c.getBoundingClientRect();
-          for (const b of boxes) if (r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) hit.push(c.textContent.trim().slice(0, 24) + ' @' + Math.round(r.top));
-        }
-        if (boxes.length === 2 && boxes[0].top < boxes[1].bottom && boxes[0].bottom > boxes[1].top) hit.push('talk box over the Continue panel');
-        const over = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-        const em = document.querySelector('.cafe-em'), top = [...document.querySelectorAll('.story-obj')].filter(vis).map((e) => e.getBoundingClientRect());
-        if (em && vis(em)) for (const r of top) if (over(r, em.getBoundingClientRect())) hit.push('objective over the ear meters');
-        if (vis(thread)) { // the message thread on the phone: clear of everything else on screen, and its messages fit
-          const tr = thread.getBoundingClientRect();
-          for (const sel of ['.story-wait', '.story-ctrls', '.story-dots', '.story-obj', '.story-talk']) { const e = document.querySelector(sel); if (e && vis(e) && over(tr, e.getBoundingClientRect())) hit.push('thread over ' + sel); }
-          if (list.scrollHeight > list.clientHeight || thread.scrollWidth > thread.clientWidth) hit.push('the messages do not fit the thread area');
-          if (tr.width < 150) hit.push('thread only ' + Math.round(tr.width) + ' px wide');
-        }
-        const rows = vis(talk) ? Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight)) : 0;
-        return { bad, small, hit, rows };
-      })()`);
-      report(info.bad.length === 0, `${tag}: story UI inside the viewport${info.bad.length ? ' :: ' + info.bad.join('; ') : ''}`);
-      report(info.small.length === 0, `${tag}: story text >= 14 px${info.small.length ? ' :: ' + info.small.join('; ') : ''}`);
-      report(info.hit.length === 0, `${tag}: the talk box is clear of the edge chips and the Continue panel; the objective is clear of the ear meters; the phone thread is clear of them all and its messages fit${info.hit.length ? ' :: ' + info.hit.join('; ') : ''}`);
-      if (k >= 0 && lines[k].kind === 'think') report(info.rows >= 1 && info.rows <= 4, `${tag}: the talk box holds the line in ${info.rows} rows at 390 px (at most 4)`);
+  // and of each other. Run on the phone (390 wide, touch) and on the desktop (1280 wide).
+  const sweep = async (label, maxRows) => {
+    for (const id of BEAT_IDS) {
+      await parkAt(id);
+      if (id === 'end') await ev(`window.__cafe.story.local = 2; true`); // past the card delay
+      await sleep(900); // the end card fades in over 600 ms
+      const lines = SCRIPT[id].lines;
+      for (let k = -1; k < lines.length; k++) { // k = -1: the beat before any line
+        if (k < 0 && lines.length) continue;
+        if (k >= 0) { await press(); if (lines[k].kind === 'think') await press(); await sleep(350); } // open line k; a think line also needs its typing finished
+        const tag = k < 0 ? `${label} ${id}` : `${label} ${id} line ${k + 1}`;
+        if (k >= 0) { const shown = await box(); report(sameLine(shown, lines[k]) && (await beat()) === id, `${tag}: the screen shows "${lines[k].text.slice(0, 40)}" (${shown.kind})`); }
+        const info = await ev(`(() => {
+          const W = innerWidth, H = innerHeight, bad = [], small = [], hit = [];
+          const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
+          const all = (sel) => [...document.querySelectorAll(sel)].filter(vis);
+          const rc = (e) => e.getBoundingClientRect();
+          for (const e of all('.story-talk, .story-talk-face, .story-thread, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end, .story-end-line, .story-end-links, .story-end-links a, .story-again, .story-btn, .story-ctrls, .story-bar, .cafe-em, .cafe-caption')) {
+            const r = rc(e);
+            if (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5) bad.push(e.className + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
+          }
+          for (const e of all('.story-talk-who, .story-talk-text, .story-thread-name, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end-line, .story-end-links a, .story-again, .story-btn, .cafe-em-n, .cafe-caption, .cafe-hint')) {
+            if (parseFloat(getComputedStyle(e).fontSize) < 14) small.push(e.className + ' ' + getComputedStyle(e).fontSize);
+          }
+          const talkEl = document.querySelector('.story-talk'), text = document.querySelector('.story-talk-text'), who = document.querySelector('.story-talk-who');
+          const talkUp = !!talkEl && vis(talkEl);
+          const talk = talkUp ? rc(talkEl) : null;
+          if (talk && who && vis(who)) { const w = rc(who); talk.top = Math.min(talk.top, w.top); } // the "Me" tab sits on the top edge
+          const over = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+          const check = (name, A, sels) => { // every visible A against every visible element of the selectors
+            for (const sel of sels) for (const e of all(sel)) for (const a of A) if (over(a, rc(e))) hit.push(name + ' over ' + sel + (e.textContent ? ' "' + e.textContent.trim().slice(0, 16) + '"' : ''));
+          };
+          const one = (sel) => all(sel).map(rc);
+          if (talk) check('talk box', [talk], ['.cafe-bub.edge', '.cafe-mark-chip', '.cafe-em', '.story-ctrls', '.story-obj', '.cafe-caption', '.cafe-hint', '.story-tap']);
+          check('ear meters', one('.cafe-em'), ['.story-obj', '.story-ctrls', '.story-tap']);
+          check('objective', one('.story-obj'), ['.story-ctrls']);
+          const thread = document.querySelector('.story-thread'), list = document.querySelector('.story-thread-list');
+          if (thread && vis(thread)) { // the message thread on the phone: clear of everything else on screen, and its messages fit
+            check('thread', [rc(thread)], ['.story-tap', '.story-ctrls', '.story-obj', '.story-talk', '.cafe-em']);
+            if (list.scrollHeight > list.clientHeight || thread.scrollWidth > thread.clientWidth) hit.push('the messages do not fit the thread area');
+            if (rc(thread).width < 150) hit.push('thread only ' + Math.round(rc(thread).width) + ' px wide');
+          }
+          const edges = all('.cafe-bub.edge'); // pinned bubbles: none on top of another, none squeezed into a narrow column
+          for (let x = 0; x < edges.length; x++) {
+            const ra = rc(edges[x]), tx = edges[x].querySelector('.cafe-bub-t'), words = tx ? tx.textContent.trim() : '';
+            if (ra.width < 96 && words.length > 12) hit.push('pinned bubble only ' + Math.round(ra.width) + ' px wide: "' + words.slice(0, 20) + '"');
+            for (let y = x + 1; y < edges.length; y++) if (over(ra, rc(edges[y]))) hit.push('pinned bubbles overlap each other (' + edges[x].dataset.talker + ', ' + edges[y].dataset.talker + ')');
+          }
+          if (talkUp && window.__cafe.hand.mode !== 'none') hit.push('the hand (' + window.__cafe.hand.mode + ') is up with the talk box');
+          const rows = talkUp ? Math.round(rc(text).height / parseFloat(getComputedStyle(text).lineHeight)) : 0;
+          const ch = document.querySelector('.story-chapter');
+          const cine = ch && vis(ch) ? { cine: ch.classList.contains('cine'), ears: all('.story-chapter-art .story-art-ear > svg:not(.cafe-em-x)').length, text: document.querySelector('.cafe-stage').innerText } : null;
+          return { bad, small, hit, rows, cine };
+        })()`);
+        report(info.bad.length === 0, `${tag}: story UI inside the viewport${info.bad.length ? ' :: ' + info.bad.join('; ') : ''}`);
+        report(info.small.length === 0, `${tag}: story text >= 14 px${info.small.length ? ' :: ' + info.small.join('; ') : ''}`);
+        report(info.hit.length === 0, `${tag}: nothing overlaps (talk box, chips, objective, meters, tap hint, thread, hand) and the thread's messages fit${info.hit.length ? ' :: ' + info.hit.join('; ') : ''}`);
+        if (k >= 0 && lines[k].kind === 'think') report(info.rows >= 1 && info.rows <= maxRows, `${tag}: the talk box holds the line in ${info.rows} rows at ${label === 'phone' ? 390 : 1280} px (at most ${maxRows})`);
+        if (k >= 0 && lines[k].art === 'ears') report(!!info.cine && info.cine.cine && info.cine.ears === 2 && !/Left ear: off/.test(info.cine.text), `${tag}: the switch card is cinema bars with two ear icons and no "Left ear: off" (${JSON.stringify({ cine: info.cine && info.cine.cine, ears: info.cine && info.cine.ears })})`);
+      }
     }
+  };
+  await sweep('phone', 4);
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await sleep(800);
+  await sweep('desktop', 2);
+  { // two voices pinned on one side at once (sit-mine, clip 39 s): the bubbles stack, none on top of another
+    await parkAt('sit-mine'); await ev(`window.__cafe.story.local = 6; true`); await sleep(300);
+    const pb = await ev(`(() => [...document.querySelectorAll('.cafe-bub.edge')].filter((e) => !e.hidden && e.getBoundingClientRect().width > 0).map((e) => { const r = e.getBoundingClientRect();
+      return { talker: e.dataset.talker, side: e.classList.contains('edge-l') ? 'l' : 'r', x: r.x, y: r.y, w: r.width, h: r.height, label: e.querySelector('.cafe-bub-l').textContent }; }))()`);
+    const sideCount = (sd) => pb.filter((b) => b.side === sd).length;
+    let clash = 0;
+    for (let x = 0; x < pb.length; x++) for (let y = x + 1; y < pb.length; y++) if (overlap(pb[x], pb[y])) clash++;
+    console.log('INFO probe sit-mine local 6, 1280x800: ' + JSON.stringify(pb.map((b) => [b.talker, b.side, b.label, Math.round(b.y), Math.round(b.w)])));
+    report(Math.max(sideCount('l'), sideCount('r')) >= 2 && clash === 0, `sit-mine at 6 s: at least two pinned bubbles on one side and none overlaps (left ${sideCount('l')}, right ${sideCount('r')}, overlaps ${clash})`);
   }
 
   // 8b. the door waits: untouched and unclicked, the walk shows the street lines and the three messages, then stands at the door
@@ -404,8 +429,9 @@ async function run() {
   await cdp.send('Page.navigate', { url: URL });
   await sleep(500);
   await waitFor(() => ev(`!!(window.__cafe && window.__cafe.story && document.querySelector('.story-ui') && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300);
+  await loadFont();
   const seen = [], opened = [], domBad = [], objs = {}, onScreen = new Set();
-  let inviteOnWait = null, sawContinue = false, clickedEarly = false, lastLine = null, endCard = false, endWall = null;
+  let inviteOnWait = null, sawTap = false, clickedEarly = false, lastLine = null, endCard = false, endWall = null;
   // the glide of the phone is watched inside the page, on every frame (sampling it from here could miss its 0.35 s)
   await ev(`(() => { window.__raise = { mid: 0, max: 0 }; const f = () => { const h = window.__cafe && window.__cafe.hand; if (h) { const r = h.raise; if (r > 0 && r < 1) window.__raise.mid++; window.__raise.max = Math.max(window.__raise.max, r); } requestAnimationFrame(f); }; requestAnimationFrame(f); return true; })()`);
   // one sample of the story, the script and the screen; a phone message counts as on screen once the raised phone carries it
@@ -430,7 +456,7 @@ async function run() {
     if (s.clicked) clickedEarly = true;
     if (s.id === 'wait' && inviteOnWait === null) {
       inviteOnWait = await ev(`(() => { const b = document.querySelector('.story-sound'); const r = b.getBoundingClientRect(); return { text: b.textContent, shown: r.width > 0 && !b.hidden, filled: getComputedStyle(b).backgroundColor }; })()`);
-      sawContinue = !!(await rectOf('.story-continue'));
+      sawTap = !!(await rectOf('.story-tap'));
     }
     await sleep(80);
   }
@@ -442,8 +468,8 @@ async function run() {
   report(waitLines.every((x) => onScreen.has(x)) && glide.max === 1 && glide.mid >= 4, `untouched: each message is on the raised phone, its sender's side, under "${DLG.FRIEND}" (${[...onScreen].join(' ')}); the phone glides up and down (${glide.mid} frames mid way)`);
   report(s.kind === null && s.thread === 0 && s.box.kind === null && s.raise === 0, `untouched: after the messages the phone is back down on its feed (thread ${s.thread}, raise ${s.raise})`);
   report(!clickedEarly, 'untouched: clicked is never set (no click, no sound)');
-  report(!!inviteOnWait && inviteOnWait.shown && inviteOnWait.text === 'Turn sound on' && /255, 179, 71/.test(inviteOnWait.filled), `unclicked on wait: the Sound button reads "Turn sound on" in the filled accent style (${JSON.stringify(inviteOnWait)})`);
-  report(sawContinue, 'unclicked on wait: Continue is there');
+  report(!!inviteOnWait && inviteOnWait.shown && inviteOnWait.text === 'Turn sound on' && /255, 207, 90/.test(inviteOnWait.filled), `unclicked on wait: the Sound button reads "Turn sound on" in the filled gold style (${JSON.stringify(inviteOnWait)})`);
+  report(sawTap, 'unclicked on wait: the tap hint is there');
   // the one press of the visit: a real click on empty stage at the door
   await click(300, 430);
   const pressWall = Date.now();
@@ -473,6 +499,7 @@ async function run() {
     await cdp.send('Page.navigate', { url: URL + `&beat=sit-two&u=0.3&still=1&yaw=${yaw}` });
     await sleep(500);
     await waitFor(() => ev(`!!(window.__cafe && window.__cafe.camera && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300);
+    await loadFont();
     await sleep(500);
     const r = await ev(`(async () => {
       const md = await import('./cafe/marks-data.js'), hd = await import('./cafe/hearing-data.js');
@@ -506,16 +533,17 @@ async function run() {
   }
   await cdp.send('Page.navigate', { url: URL });
 
-  // 9. sound in a real browser: index.html live story, Continue at the wait beat, then 20 s of café sound
+  // 9. sound in a real browser: index.html live story, a press at the wait beat, then 20 s of café sound
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await cdp.send('Page.navigate', { url: URL.replace('cafe.html?story=1', 'index.html') });
   await sleep(500);
   const ready2 = !!(await waitFor(() => ev(`!!(window.__cafe && window.__cafe.story && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300));
   report(ready2, 'index.html live: story ready');
-  const contShown = !!(await waitFor(async () => !!(await rectOf('.story-continue')), 20000, 100));
-  report(contShown, 'index.html live: Continue shows at the wait beat');
-  if (contShown) await clickSel('.story-continue');
+  await loadFont();
+  const contShown = !!(await waitFor(async () => !!(await rectOf('.story-tap')), 20000, 100));
+  report(contShown, 'index.html live: the tap hint shows at the wait beat');
+  for (let n = 0; n < 5 && (await beat()) !== 'enter'; n++) { await click(300, 430); await sleep(150); } // the door brings its messages one press at a time, then walks in
   await waitBeat('enter');
   await sleep(1500);
   const aud = () => ev(`(() => { const a = window.__cafe.audio, s = window.__cafe.story; return { has: !!a, playing: !!(a && a.playing()), time: a ? a.time() : null, i: s.i, local: s.local }; })()`);

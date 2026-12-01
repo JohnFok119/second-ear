@@ -33,6 +33,11 @@ try {
   console.log(`title: ${JSON.stringify(title)}`);
   const iw = (await send('Runtime.evaluate', { expression: 'innerWidth', returnByValue: true })).result.value;
   console.log(`innerWidth: ${iw}`);
+  // the toy font comes from the web: load its weights and let the layout settle before the shot
+  await send('Runtime.evaluate', { expression: `Promise.all(['500','600','700'].map((w) => document.fonts.load(w + ' 16px Fredoka'))).then(() => true).catch(() => false)`, awaitPromise: true, returnByValue: true });
+  await sleep(400);
+  const fontOk = (await send('Runtime.evaluate', { expression: `document.fonts.check('600 16px Fredoka')`, returnByValue: true })).result.value;
+  console.log(fontOk ? 'fonts: Fredoka ok' : 'fonts: Fredoka missing');
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   writeFileSync(out, Buffer.from(shot.data, 'base64'));
   ws.close();

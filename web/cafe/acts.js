@@ -52,7 +52,7 @@ export function handAt(beatId, local, hold = false) {
     return s >= 0 && s <= HAND_WAVE.len ? { mode: 'wave', s, hold: false } : { mode: 'none', s: 0, hold: false };
   }
   if (beatId === 'coffee') {
-    if (hold) return { mode: 'cup', s: 1, hold: true };
+    if (hold) return local >= HANDOVER.give ? { mode: 'cup', s: 1, hold: true } : { mode: 'none', s: 0, hold: false };
     return local >= HANDOVER.give ? { mode: 'cup', s: local - HANDOVER.give, hold: false } : { mode: 'none', s: 0, hold: false };
   }
   return { mode: 'none', s: 0, hold: false };

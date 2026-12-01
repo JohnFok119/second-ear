@@ -9,6 +9,7 @@ const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v5.json'), 
 const S = await import(pathToFileURL(path.join(root, 'web/cafe/story.js')).href);
 const D = await import(pathToFileURL(path.join(root, 'web/cafe/dialogue-data.js')).href);
 const { BEATS, tick, act, initialState, beatIndex } = S;
+const { handAt } = await import(pathToFileURL(path.join(root, 'web/cafe/acts.js')).href);
 const { SCRIPT, dialogueTick, dialoguePress, dialogueView, initialDialogue, typeTime, holdTime } = D;
 
 let fails = 0;
@@ -38,7 +39,7 @@ report(script['sit-again'].lines.length === 1 && script['sit-again'].lines[0].te
       if (l.kind === 'think' && l.who !== 'Me') bad.push(`${tag} think line is not "Me"`);
       if (l.kind === 'phone' && !(l.from === 'them' ? l.who === D.FRIEND : l.from === 'me' && l.who === 'Me')) bad.push(`${tag} phone message from "${l.from}" is signed "${l.who}"`);
       if (l.kind !== 'phone' && 'from' in l) bad.push(`${tag} only a phone message has a sender`);
-      if (l.kind === 'title' && !l.sub) bad.push(`${tag} chapter card has no subtitle`);
+      if (l.kind === 'title' && !l.sub && !l.art) bad.push(`${tag} chapter card has no subtitle`);
       if (/[{}]/.test([l.who, l.text, l.sub].join(''))) bad.push(`${tag} has an unfilled {token}`);
     }
   }
@@ -88,6 +89,23 @@ report(script['sit-again'].lines.length === 1 && script['sit-again'].lines[0].te
     && w.map((l) => l.at).join() === '0.6,2.4,4.2' && w.map((l) => l.text).join(' | ') === "I'm inside, by the window | one sec | okay! No rush" && D.FRIEND === 'Sam',
   `the door has no length; its thread: ${w.map((l) => `${l.at} s ${l.who}: "${l.text}"`).join(', ')}`);
   report(Math.abs(feedAt - (4.2 + D.PHONE_LAST_S)) < 1e-9 && feedAt > 6 && feedAt < 9, `the last message stays ${D.PHONE_LAST_S} s, then the phone goes back to its feed at ${feedAt.toFixed(1)} s`);
+}
+
+{ // the hands never share the screen with the talk box
+  const bad = [];
+  for (const b of BEATS) {
+    if (b.len === null || b.len === undefined) continue;
+    for (const reduced of [false, true]) {
+      for (let n = 0; n * 0.05 <= b.len + 1e-9; n++) {
+        const local = n * 0.05, st = { ...initialState(), i: beatIndex(b.id), clicked: true, local };
+        const v = dialogueView(D.dialogueAt(st, { script, reduced }), st, { script, reduced });
+        const h = handAt(b.id, local, reduced);
+        if (v.kind === 'think' && h.mode !== 'none') { bad.push(`${b.id} ${local.toFixed(2)} s reduced=${reduced} hand ${h.mode}`); break; }
+      }
+    }
+  }
+  report(bad.length === 0, `no hand while the talk box is up, on every beat, normal and reduced motion (bad: ${bad.join('; ') || 'none'})`);
+  report(script.wait.lines.every((l) => l.kind === 'phone'), 'every line of the door is a phone message');
 }
 
 // ---------- runs ----------
@@ -235,7 +253,7 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   d = dialogueTick(d, st, 2.1, opts);
   const open = d.shown !== null;
   d = dialogueTick(d, st, 0.2, opts);
-  report(v.kind === 'title' && v.text === 'Now my ear' && v.sub === 'Left ear: off' && v.done && open && d.shown === null, 'a chapter card shows whole with its subtitle and closes after 2.2 s');
+  report(v.kind === 'title' && v.text === 'Now my ear' && v.sub === null && v.art === 'ears' && v.done && open && d.shown === null, 'a chapter card shows whole with its subtitle and closes after 2.2 s');
 }
 { // reduced motion: no typing for anyone
   const o = { script, reduced: true }, st = at0('sit-again', { local: 1 });

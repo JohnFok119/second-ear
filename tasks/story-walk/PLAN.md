@@ -4,10 +4,11 @@ Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-2
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
 ## Start here after /clear (written 2026-11-28)
-- **Next: story-walk-C21** (the look, box B2 toy). C20 is ticked: Johnny saw the door stills on 2026-11-28 and said
-  "ok looks good" (sheet: `docs/research/story-walk/c20/sheet.png`).
-  C20 as built: `ARCHITECTURE.md`, "As built in story-walk-C20". The thread is a DOM overlay on the raised 3D phone (the
-  texture try failed at both sizes); the "Continue" panel sits at the top of the view until C21 removes it.
+- **Next: Johnny's look at story-walk-C21** (built 2026-11-28, not ticked: it closes on his OK). Sheets:
+  `docs/research/story-walk/c21/sheet-desktop.png` and `sheet-p390.png`; 28 stills beside them. As built:
+  `ARCHITECTURE.md`, "As built in story-walk-C21". Three First Mate defaults he can overrule: "Headphones help." is
+  gone with the Continue panel; the `coffee` line opens at 0.5 s so the cup and the box never meet; the hint says
+  only "tap". After his OK: tick C21, then story-walk-C22 (the chalk sign and the title).
 - **From C21 on the build goes to Sonnet crew** through the `crew-dispatch` gate; the First Mate decides, briefs,
   verifies and keeps the looks (the Admiral, 2026-11-28: C20 was edited by the First Mate itself, against `plan-build`).
 - C21 to C27 in order, each closed by Johnny's look.
@@ -20,10 +21,11 @@ built unattended by a fresh session.** Review page (history of the questions): `
   is only the walk); ending E1 (the receipt fills the screen). "Look A" of 2026-11-26 no longer stands.
 - **Done:** C18 and C19 ticked. Three scene fixes on 2026-11-28 (decbc86; stills in `docs/research/story-walk/c19-fixes/`):
   the wave hand has nails and knuckles, the visitor's seat has a chair, the café's neighbours are drawn in the walk.
-- **The code as C21 finds it:** `wait` has no length and nobody skips it; `SCRIPT` has the three `phone` lines, no `info`
-  kind, the new `sit-again` line; `dialogueView().thread` is the phone thread; `hand.js` has `setThread`, `threadRect`
-  and the chat-screen texture; `storyui.js` has `.story-thread` and `placeThread`; `check_story_input.mjs` stands at the
-  door untouched, then makes one press and plays the 74 s. The boxes, the thread and the Continue panel are plain.
+- **The code as C22 finds it:** everything on screen reads the `--toy-*` tokens on `.story-mode` (`web/style.css`);
+  no Continue panel, no dots, a `.story-tap` pill at the door; a `title` line can carry `art` (`'ears'` on the switch);
+  `--talk-h` lifts the caption chip over the talk box; `check_story_input.mjs` sweeps the layout at 390 and 1280 px;
+  `capture_pixel_cafe.py --story` shoots through `cdp_shot.mjs`, which waits for the font. The street title is still a
+  plain centred card (C22 moves it to the chalk sign) and the end card is the old one in the toy skin (C24).
 - **Johnny is aboard.** Each chunk ends with his look: stills in chat, or a Lavish page when he needs to compare or
   choose; wait for his OK before the next chunk. He finds long review pages hard to scroll (finished rounds do not
   fold; relayed to the Admiral on 2026-11-28): keep a page short and fold answered parts by hand.

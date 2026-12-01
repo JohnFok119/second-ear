@@ -1,9 +1,11 @@
-// Story-mode screen layer (tasks/story-walk/ARCHITECTURE.md, "Page" and "Story-game text"): the script's lines (talk box,
-// chapter card, the message thread on the phone at the door, objective; plain boxes until the look of story-walk-C21), beat
-// dots, Pause, Stay, the ear chip, Sound, and the inputs. A press (click, tap, Space, Right, wheel down, swipe up) moves the
-// script one step through dialoguePress. No three.js; cafe.js hands in the callbacks and, every frame, where the phone's
-// screen is (placeThread). Reduced motion (prefers-reduced-motion: reduce): lines show whole.
+// Story-mode screen layer (tasks/story-walk/ARCHITECTURE.md, "Page" and "Story-game text"): the script's lines (talk box with
+// its face, chapter card or cinema bars with the two ears, the message thread on the phone at the door, objective), the small
+// "tap" hint at the door, the chips (Pause, Stay, ear, Sound), and the inputs, all in the toy look of story-walk-C21 (style.css,
+// the .story-mode tokens). A press (click, tap, Space, Right, wheel down, swipe up) moves the script one step through
+// dialoguePress. No three.js; cafe.js hands in the callbacks and, every frame, where the phone's screen is (placeThread).
+// Reduced motion (prefers-reduced-motion: reduce): lines show whole.
 import { BEATS } from './story.js';
+import { earSvg, CROSS_SVG } from './earmeter.js';
 import { SCRIPT, fillScript, initialDialogue, dialogueTick, dialoguePress, dialogueView, dialogueAt } from './dialogue-data.js';
 
 const WAIT_ID = 'wait';
@@ -16,11 +18,6 @@ const RESULT_LINE = 'In this café, the two-ear model found 68% of the sounds. W
 const REPO_URL = 'https://github.com/JohnFok119/second-ear';
 const WRITEUP_URL = 'details.html';
 
-// What each dot does, for screen readers (the beat's purpose, taken from the beat table's own names).
-const PURPOSE = {
-  'street': 'The street', 'enter': 'Walk in', 'sit-two': 'Two ears', 'switch': 'Switch ears',
-  'sit-mine': 'My ear', 'coffee': 'Coffee', 'sit-again': 'Sit again', 'leave': 'Leave', 'end': 'The end',
-};
 const FIRST_SEATED = BEATS.findIndex((b) => b.cam === 'seat');
 
 export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound, isSoundOn, reducedMotion, clip, still }) {
@@ -31,26 +28,23 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   const ui = document.createElement('div');
   ui.className = 'story-ui';
   ui.innerHTML = `
-    <div class="story-chapter" hidden><p class="story-chapter-title"></p><p class="story-chapter-sub"></p></div>
+    <div class="story-chapter" hidden><p class="story-chapter-title"></p><p class="story-chapter-sub"></p><div class="story-chapter-art" hidden aria-hidden="true"></div></div>
     <p class="story-obj" hidden></p>
     <div class="story-thread" hidden aria-hidden="true"><p class="story-thread-name"></p><ol class="story-thread-list"></ol></div>
     <div class="story-talk" hidden aria-hidden="true">
+      <span class="story-talk-face" aria-hidden="true"></span>
       <span class="story-talk-who"></span>
       <p class="story-talk-text"><span class="story-talk-typed"></span><span class="story-talk-rest"></span></p>
-      <span class="story-talk-more">&#9656;</span><span class="story-hold"></span>
+      <span class="story-hold"></span><span class="story-talk-more"><i>&#9660;</i></span>
     </div>
     <p class="story-say" aria-live="polite"></p>
-    <div class="story-wait" hidden>
-      <button type="button" class="story-continue">Continue</button>
-      <p class="story-wait-note">Headphones help.</p>
-    </div>
+    <p class="story-tap" hidden aria-hidden="true"><span class="story-tap-mark"><i>&#9660;</i></span>tap</p>
     <div class="story-end" hidden>
       <p class="story-end-line">${RESULT_LINE}</p>
       <p class="story-end-links"><a href="${WRITEUP_URL}">The write-up</a><a href="${REPO_URL}" target="_blank" rel="noopener">The code</a></p>
       <button type="button" class="story-again">Walk in again</button>
     </div>
     <div class="story-bar">
-      <div class="story-dots" role="group" aria-label="Story beats"></div>
       <div class="story-ctrls">
         <button type="button" class="story-btn story-pause">Pause</button>
         <button type="button" class="story-btn story-stay" aria-pressed="false" hidden>Stay</button>
@@ -60,28 +54,15 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     </div>`;
   stage.appendChild(ui);
   const $ = (s) => ui.querySelector(s);
-  const wait = $('.story-wait'), cont = $('.story-continue');
-  const chapter = $('.story-chapter'), chapterTitle = $('.story-chapter-title'), chapterSub = $('.story-chapter-sub');
+  const tap = $('.story-tap');
+  const chapter = $('.story-chapter'), chapterTitle = $('.story-chapter-title'), chapterSub = $('.story-chapter-sub'), chapterArt = $('.story-chapter-art');
   const thread = $('.story-thread'), threadName = $('.story-thread-name'), threadList = $('.story-thread-list');
   const talk = $('.story-talk'), talkWho = $('.story-talk-who'), talkTyped = $('.story-talk-typed'), talkRest = $('.story-talk-rest');
   const objLine = $('.story-obj'), say = $('.story-say');
   const endCard = $('.story-end'), againB = $('.story-again');
-  const dotsBox = $('.story-dots'), pauseB = $('.story-pause'), stayB = $('.story-stay'), earB = $('.story-ear'), soundB = $('.story-sound');
-
-  const dots = [];
-  BEATS.forEach((b, i) => {
-    if (b.id === WAIT_ID) return;
-    const d = document.createElement('button');
-    d.type = 'button';
-    d.className = 'story-dot';
-    d.setAttribute('aria-label', PURPOSE[b.id] || b.id);
-    d.addEventListener('click', () => go({ type: 'jump', id: b.id }));
-    dotsBox.appendChild(d);
-    dots.push({ el: d, i });
-  });
+  const pauseB = $('.story-pause'), stayB = $('.story-stay'), earB = $('.story-ear'), soundB = $('.story-sound');
 
   againB.addEventListener('click', () => go({ type: 'restart' }));
-  cont.addEventListener('click', () => act({ type: 'continue' }));
   pauseB.addEventListener('click', () => act({ type: getState().paused ? 'resume' : 'pause' }));
   stayB.addEventListener('click', () => act({ type: 'stay' }));
   earB.addEventListener('click', () => { if (BEATS[getState().i].cam === 'seat') setEar(getEar() === 'mine' ? 'two' : 'mine'); });
@@ -105,6 +86,14 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     if (r.action) act({ type: r.action });
     else renderDialogue(getState());
   }
+  // --talk-h: the talk box's height (plus a gap) while it is up, so the caption chip and the look-around hint ride just above it
+  let lastTalkH = '';
+  function syncTalkH() {
+    const h = talk.hidden ? '0px' : `${talk.offsetHeight + 12}px`;
+    if (h !== lastTalkH) { lastTalkH = h; root.style.setProperty('--talk-h', h); }
+  }
+  const talkObs = typeof ResizeObserver === 'function' ? new ResizeObserver(syncTalkH) : null;
+  if (talkObs) talkObs.observe(talk);
   let lastDKey = '', lastSaid = '', lastHold = '';
   function renderDialogue(state) {
     const v = dialogueView(dlg, state, dOpts);
@@ -123,10 +112,20 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
       talkTyped.textContent = v.typed;                    // the rest of the line is laid out but hidden, so the box never changes size
       talkRest.textContent = v.text.slice(v.typed.length);
       talk.classList.toggle('done', v.done);
-    } else if (v.kind === 'title') { chapterTitle.textContent = v.text; chapterSub.textContent = v.sub || ''; }
+    } else if (v.kind === 'title') {
+      const ears = v.art === 'ears';
+      chapterTitle.textContent = v.text; chapterSub.textContent = v.sub || '';
+      chapter.classList.toggle('cine', ears);
+      chapterSub.hidden = ears || !v.sub;
+      chapterArt.hidden = !ears;
+      if (ears && !chapterArt.firstChild) { // two ears side by side: the left one dimmed and crossed out (muted), the right one clear
+        chapterArt.innerHTML = `<span class="story-art-ear story-art-ear-l">${earSvg(false)}${CROSS_SVG}</span><span class="story-art-ear story-art-ear-r">${earSvg(true)}</span>`;
+      }
+    }
+    syncTalkH();
     // screen readers get each line once, whole (the typing box itself is aria-hidden)
     const said = v.kind ? `${state.i}|${v.k}` : '';
-    if (said !== lastSaid) { lastSaid = said; say.textContent = v.kind ? [v.who, v.text, v.sub].filter(Boolean).join('. ') : ''; }
+    if (said !== lastSaid) { lastSaid = said; say.textContent = v.kind ? [v.who, v.art === 'ears' ? v.text + '. Left ear muted' : v.text, v.sub].filter(Boolean).join('. ') : ''; }
   }
 
   // The message thread (phone lines): the friend's name on top, one bubble per message so far, theirs on the left and mine on
@@ -173,20 +172,13 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     if (key === lastKey) return;
     lastKey = key;
 
-    wait.hidden = !isWait;
+    tap.hidden = !isWait;
     if (endShown && endCard.hidden) { endCard.hidden = false; void endCard.offsetWidth; }
     endCard.classList.toggle('on', endShown);
     if (!endShown) endCard.hidden = true;
     root.classList.toggle('story-wait-on', isWait);
     root.classList.toggle('story-look', state.i === FIRST_SEATED);
     root.classList.toggle('story-quiet', !b.marks); // street, door and end: no café sound, so no café caption
-
-    let cur = 0;
-    dots.forEach((d, n) => { if (d.i <= state.i) cur = n; });
-    dots.forEach((d, n) => {
-      d.el.classList.toggle('on', n === cur);
-      if (n === cur) d.el.setAttribute('aria-current', 'step'); else d.el.removeAttribute('aria-current');
-    });
 
     pauseB.textContent = state.paused ? 'Play' : 'Pause';
     stayB.hidden = !b.stay;
@@ -246,6 +238,8 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     stage.removeEventListener('pointercancel', onCancel);
     stage.removeEventListener('wheel', onWheel);
     window.removeEventListener('keydown', onKey);
+    if (talkObs) talkObs.disconnect();
+    root.style.removeProperty('--talk-h');
     ui.remove();
     root.classList.remove('story-mode', 'story-wait-on', 'story-look', 'story-quiet');
     document.documentElement.classList.remove('story-lock');

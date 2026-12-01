@@ -44,10 +44,10 @@ export function barHeights(level, t, n = 5) {
 
 // ---------------- render half ----------------
 // an ear seen from the side: outer rim (a big C), inner curl, lobe. Drawn for the left ear; the right ear is mirrored.
-const earSvg = (flip) => `<svg viewBox="0 0 24 28" width="26" height="30" aria-hidden="true"${flip ? ' style="transform:scaleX(-1)"' : ''}>`
+export const earSvg = (flip) => `<svg viewBox="0 0 24 28" width="26" height="30" aria-hidden="true"${flip ? ' style="transform:scaleX(-1)"' : ''}>`
   + '<path d="M18 3 C9 0 3 7 4 14 C5 20 8 22 10 25 C12 28 16 26 16 22 C16 19 20 18 20 12 C20 7 19 4 18 3 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>'
   + '<path d="M9 9 C12 6 16 8 15 12 C14 15 11 14 11 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
-const CROSS_SVG = '<svg class="cafe-em-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4 L20 20 M20 4 L4 20" stroke="#ff6a4d" stroke-width="3.2" stroke-linecap="round"/></svg>';
+export const CROSS_SVG = '<svg class="cafe-em-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4 L20 20 M20 4 L4 20" stroke="#ff6a4d" stroke-width="3.2" stroke-linecap="round"/></svg>';
 const BARS = 5, BAR_PX = 26, FLAT_PX = 3, DROP_MS = 650;
 
 export function createEarMeter(root, clip, { reducedMotion = false } = {}) {

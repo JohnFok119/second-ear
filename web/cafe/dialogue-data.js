@@ -1,6 +1,7 @@
 // The story-game script and its pure state machine (tasks/story-walk/ARCHITECTURE.md, "Story-game text": "Changes decided
 // 2026-11-28", "The script" and "How a line lives"). Line kinds: `title` (chapter card), `think` (the inner voice, typed),
-// `phone` (a message on the phone at the door).
+// `phone` (a message on the phone at the door). A `title` may carry `art` ('ears'); the `coffee` line closes before the cup is handed over,
+// so the hand and the talk box are never up together.
 // No three.js, no DOM, so node can check it (scripts/check_dialogue.mjs). storyui.js draws what dialogueView returns.
 import { BEATS } from './story.js';
 
@@ -14,7 +15,8 @@ export const MAX_CHARS = 90;     // longest line (two lines of the box on deskto
 const think = (at, text) => ({ at, kind: 'think', who: 'Me', text, sub: null });
 // a message on the phone at the door: `from` is 'them' (the friend) or 'me'. It appears whole and joins the thread on the screen.
 const phone = (at, from, text) => ({ at, kind: 'phone', who: from === 'me' ? 'Me' : FRIEND, from, text, sub: null });
-const title = (at, text, sub) => ({ at, kind: 'title', who: null, text, sub });
+// `art` (or null): a picture the card draws instead of its subtitle; 'ears' = the two ear icons of the switch card (left one muted)
+const title = (at, text, sub, art = null) => ({ at, kind: 'title', who: null, text, sub, art });
 
 // Per beat id: `obj` (the objective line, or null) and the lines. `at` is seconds inside the beat (story.local) at which the
 // line opens when nobody presses. {two} and {one} (no line uses them until the receipt of story-walk-C24) are filled from
@@ -36,13 +38,13 @@ export const SCRIPT = {
     think(1, 'Two ears. I can tell where every sound is coming from.'),
   ] },
   'switch': { obj: 'Sit and listen', lines: [
-    title(0, 'Now my ear', 'Left ear: off'),
+    title(0, 'Now my ear', null, 'ears'),
   ] },
   'sit-mine': { obj: 'Sit and listen', lines: [
     think(4, "I hear a voice. I can't make out the words."),
   ] },
   'coffee': { obj: 'Get your coffee', lines: [
-    think(3, "A noise behind me. Or beside me? I can't tell."),
+    think(0.5, "A noise behind me. Or beside me? I can't tell."),
   ] },
   'sit-again': { obj: 'Sit and listen', lines: [
     think(1, 'Same café. I just struggle a lot more than others.'),
@@ -144,13 +146,13 @@ export function dialogueView(d, story, opts = {}) {
   const obj = script[id] ? script[id].obj : null;
   const lines = linesOf(script, id);
   const thread = d.beat === id ? threadOf(lines, d) : [];
-  if (d.beat !== id || !d.shown) return { kind: null, k: null, who: null, from: null, text: '', sub: null, typed: '', done: true, ring: 0, obj, thread };
+  if (d.beat !== id || !d.shown) return { kind: null, k: null, who: null, from: null, text: '', sub: null, typed: '', done: true, ring: 0, obj, thread, art: null };
   const line = lines[d.shown.k];
   const tt = typeTime(line, reduced), age = d.shown.age;
   const done = age >= tt;
   const typed = done ? line.text : line.text.slice(0, Math.floor(age * TYPE_CPS));
   const ring = done ? Math.min(1, Math.max(0, (age - tt) / holdTime(line, lines[d.shown.k + 1]))) : 0;
-  return { kind: line.kind, k: d.shown.k, who: line.who, from: line.from ?? null, text: line.text, sub: line.sub, typed, done, ring, obj, thread };
+  return { kind: line.kind, k: d.shown.k, who: line.who, from: line.from ?? null, text: line.text, sub: line.sub, art: line.art ?? null, typed, done, ring, obj, thread };
 }
 
 // The dialogue of an untouched walk at this story state (stills and captures, where no clock runs): replays the beat

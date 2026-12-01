@@ -92,7 +92,7 @@ def main() -> int:
 
     server = ensure_server()
     try:
-        if (a.size == "p390" or a.page != "cafe") and not a.stats:
+        if (a.size == "p390" or a.page != "cafe" or a.story) and not a.stats:
             node = shutil.which("node")
             if node is None:
                 print("p390 needs node (scripts/cdp_shot.mjs)")

@@ -385,33 +385,56 @@ section.cafe-hero { position:relative; height:100vh; height:100dvh; min-height:4
   .cafe-hint { white-space:normal; width:max-content; max-width:92%; text-align:center; }
 }
 
-/* ===== story mode (?story=1): the script's boxes, beat dots and controls (web/cafe/storyui.js) ===== */
+/* ===== story mode (?story=1): the script's boxes, chips and controls in the toy look (web/cafe/storyui.js, story-walk-C21) ===== */
+/* One set of tokens: every overlay below takes its font, colours, outline, radius and solid drop from these. Scoped to .story-mode,
+   so cafe.html without ?story=1 keeps its look. The font is Fredoka from the one <link> in the page head; system fonts stand in. */
+.story-mode { --toy-font:"Fredoka","Trebuchet MS",system-ui,sans-serif; --toy-ink:#3a2618; --toy-paper:#fff8ea; --toy-teal:#1f6f66; --toy-gold:#ffcf5a; --toy-red:#b8431f;
+  --toy-line:3px; --toy-drop:0 5px 0 var(--toy-ink); --toy-drop-s:0 3px 0 var(--toy-ink); --toy-rad:clamp(14px,2.4vw,26px); --toy-gap:clamp(8px,1.4vw,16px); }
+@media (min-width: 900px) { .story-mode { --toy-line:4px; } }
 html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:none; height:100%; }
 .story-mode .cafe-stage { touch-action:none; user-select:none; -webkit-user-select:none; }
 .story-mode .cafe-intro, .story-mode .cafe-bar, .story-mode .cafe-cue { display:none; } /* title box, slider, View and Listen-as rows, footer line */
 .story-mode .cafe-hint { display:none; }
-.story-mode.story-look .cafe-hint { display:block; bottom:auto; top:-64px; }
-.story-mode .cafe-bottom { bottom:112px; padding-bottom:0; }
+/* the caption chip and the look-around hint ride just above the talk box while it is up (--talk-h, set by storyui.js), else rest at its bottom line */
+.story-mode .cafe-bottom { bottom:calc(5% + var(--talk-h, 0px)); align-items:flex-end; padding:0 4.5%; transition:bottom .2s ease; }
+@media (prefers-reduced-motion: reduce) { .story-mode .cafe-bottom { transition:none; } }
 .story-mode.story-quiet .cafe-caption { display:none; }
 .story-ui { position:absolute; inset:0; z-index:3; pointer-events:none; }
 .story-ui > * { pointer-events:auto; }
-/* story-walk-C19: the script's boxes (dialogue-data.js), plain on purpose; the look is story-walk-C21. They let every
-   press through to the stage. --hold (0..1) is the move-on fill, set by storyui.js from dialogueView().ring. */
-.cafe-stage .story-talk, .cafe-stage .story-chapter, .cafe-stage .story-obj { pointer-events:none !important; color:#f4e9d4; }
-.story-talk[hidden], .story-chapter[hidden], .story-obj[hidden], .story-thread[hidden] { display:none !important; }
-.cafe-stage .story-talk { position:absolute; left:50%; bottom:27%; transform:translateX(-50%); width:min(760px, calc(100% - 32px)); box-sizing:border-box;
-  padding:10px 44px 16px 20px; background:rgba(20,16,13,.9); }
-.story-talk-who { display:block; font-size:14px; font-weight:800; color:#ffb347; }
-.cafe-stage .story-talk-text { margin:2px 0 0; font-size:clamp(18px, 2.2vw, 24px); font-weight:600; line-height:1.3; }
+/* the script's boxes (dialogue-data.js). They let every press through to the stage. --hold (0..1) is the move-on fill, set by
+   storyui.js from dialogueView().ring. */
+.cafe-stage .story-talk, .cafe-stage .story-chapter, .cafe-stage .story-obj, .cafe-stage .story-tap { pointer-events:none !important; }
+.cafe-stage .story-talk, .cafe-stage .story-obj, .cafe-stage .story-tap { color:var(--toy-ink); font-family:var(--toy-font); }
+.cafe-stage .story-chapter { color:#fff; font-family:var(--toy-font); }
+.story-talk[hidden], .story-chapter[hidden], .story-obj[hidden], .story-thread[hidden], .story-tap[hidden], .story-chapter-art[hidden], .story-chapter-sub[hidden] { display:none !important; }
+/* the talk box: paper, ink outline, solid drop; a round face on the left, the "Me" tab on its top edge, the move-on marker bottom right */
+.cafe-stage .story-talk { --face-w:clamp(52px,9vw,104px); --face-l:clamp(10px,1.6vw,20px); --more-s:clamp(26px,3.4vw,40px); --more-r:clamp(10px,1.6vw,18px); --more-b:clamp(10px,1.4vw,16px);
+  position:absolute; left:50%; bottom:5%; transform:translateX(-50%); width:min(940px, 91%); box-sizing:border-box; min-height:clamp(96px,17vh,150px);
+  display:flex; align-items:center; padding:14px calc(var(--more-r) + var(--more-s) + 8px) 14px calc(var(--face-l) + var(--face-w) + clamp(10px,1.4vw,18px));
+  background:var(--toy-paper); border:var(--toy-line) solid var(--toy-ink); border-radius:var(--toy-rad); box-shadow:var(--toy-drop); }
+.story-talk-face { position:absolute; left:var(--face-l); top:50%; transform:translateY(-50%); width:var(--face-w); aspect-ratio:1; box-sizing:border-box; border-radius:50%; border:var(--toy-line) solid var(--toy-ink);
+  background-color:#e8b894;
+  background-image:radial-gradient(circle at 34% 56%, #3a2618 0 6%, transparent 7%), radial-gradient(circle at 66% 56%, #3a2618 0 6%, transparent 7%), radial-gradient(circle at 22% 70%, #f0a08a 0 8%, transparent 9%), radial-gradient(circle at 78% 70%, #f0a08a 0 8%, transparent 9%), linear-gradient(#5a341d 0 32%, transparent 32%); }
+.story-talk-who { position:absolute; left:calc(var(--face-l) + var(--face-w) + 8px); top:0; transform:translateY(-60%); padding:1px 14px; background:var(--toy-teal); color:#fff;
+  border:var(--toy-line) solid var(--toy-ink); border-radius:999px; font:600 14px/1.3 var(--toy-font); }
+.cafe-stage .story-talk-text { margin:0; font:600 clamp(18px, 2.3vw, 28px)/1.3 var(--toy-font); }
 .story-talk-rest { visibility:hidden; }
-.story-talk-more { position:absolute; right:14px; bottom:12px; font-size:20px; line-height:1; color:#ffb347; visibility:hidden; }
+.story-talk-more { position:absolute; right:var(--more-r); bottom:var(--more-b); width:var(--more-s); height:var(--more-s); border-radius:50%; background:var(--toy-teal); color:#fff;
+  display:grid; place-items:center; visibility:hidden; }
 .story-talk.done .story-talk-more { visibility:visible; }
-.story-hold { position:absolute; left:0; right:0; bottom:0; height:4px; background:#ffb347; transform-origin:left center; transform:scaleX(var(--hold, 0)); }
-/* story-walk-C20: the message thread at the door. It lies over the raised 3D phone's screen (storyui.js placeThread sets left,
-   top, width and height from hand.js every frame; without a place it stays out of sight). The words are DOM because the pixel
-   pass cannot carry a sentence on a phone screen. Sizes follow the thread's own width (cqw), never under 14 px. Plain look. */
+.story-talk-more i, .story-tap-mark i { display:block; font-style:normal; line-height:1; animation:story-bob .7s ease-in-out infinite alternate; }
+.story-talk-more i { font-size:clamp(14px,1.7vw,20px); }
+@keyframes story-bob { to { transform:translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .story-talk-more i, .story-tap-mark i { animation:none; } }
+/* the move-on ring round the marker: same centre, 5 px wider on every side, behind it */
+.story-hold { display:none; position:absolute; right:calc(var(--more-r) - 5px); bottom:calc(var(--more-b) - 5px); width:calc(var(--more-s) + 10px); height:calc(var(--more-s) + 10px); border-radius:50%;
+  background:conic-gradient(var(--toy-gold) calc(var(--hold, 0) * 360deg), rgba(58,38,24,.18) 0); }
+.story-talk.done .story-hold { display:block; }
+/* the message thread at the door. It lies over the raised 3D phone's screen (storyui.js placeThread sets left, top, width and
+   height from hand.js every frame; without a place it stays out of sight). The words are DOM because the pixel pass cannot carry
+   a sentence on a phone screen. Sizes follow the thread's own width (cqw), never under 14 px. */
 .cafe-stage .story-thread { position:absolute; left:0; top:0; box-sizing:border-box; display:flex; flex-direction:column; overflow:hidden; visibility:hidden;
-  pointer-events:none !important; container-type:inline-size; background:#fff8dc; color:#1b1613; }
+  pointer-events:none !important; container-type:inline-size; background:var(--toy-paper); color:var(--toy-ink); font-family:var(--toy-font); }
 .cafe-stage .story-thread.placed { visibility:visible; }
 .cafe-stage .story-thread-name { position:relative; margin:0; padding:.4em .5em .4em 2.1em; background:#fff; border-bottom:2px solid #e3dccb;
   font-size:clamp(14px, 8.6cqw, 24px); font-weight:800; line-height:1.2; }
@@ -419,60 +442,87 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
 .cafe-stage .story-thread-list { flex:1 1 auto; min-height:0; margin:0; padding:.45em .4em; list-style:none; display:flex; flex-direction:column; gap:.4em;
   font-size:clamp(14px, 8.6cqw, 24px); font-weight:600; line-height:1.2; }
 .story-msg { max-width:88%; padding:.3em .55em; border-radius:.8em; overflow-wrap:break-word; }
-.story-msg.them { align-self:flex-start; background:#fff; border:1px solid #e3dccb; border-bottom-left-radius:.2em; }
-.story-msg.me { align-self:flex-end; background:#2f6b62; color:#f4e9d4; border:1px solid #2f6b62; border-bottom-right-radius:.2em; }
+.story-msg.them { align-self:flex-start; background:#fff; border:2px solid var(--toy-ink); border-bottom-left-radius:.2em; }
+.story-msg.me { align-self:flex-end; background:var(--toy-teal); color:#fff; border:2px solid var(--toy-ink); border-bottom-right-radius:.2em; }
+/* the chapter card, and the switch card as cinema bars with two ears */
 .cafe-stage .story-chapter { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
   padding:0 16px; background:rgba(20,16,13,.6); text-align:center; }
-.cafe-stage .story-chapter-title { font-size:clamp(32px, 6vw, 64px); font-weight:800; line-height:1.1; }
-.cafe-stage .story-chapter-sub { font-size:clamp(16px, 2.2vw, 22px); font-weight:700; color:#ffb347; }
-.cafe-stage .story-obj { position:absolute; left:12px; top:12px; padding:4px 10px; background:rgba(20,16,13,.78); font-size:14px; font-weight:700; }
+.cafe-stage .story-chapter-title { margin:0; font:700 clamp(32px, 6vw, 64px)/1.1 var(--toy-font); }
+.cafe-stage .story-chapter-sub { margin:0; font:700 clamp(16px, 2.2vw, 22px) var(--toy-font); color:var(--toy-gold); }
+.cafe-stage .story-chapter.cine { background:linear-gradient(#000 0 14%, rgba(0,0,0,.6) 14% 86%, #000 86%); gap:clamp(12px,2.4vw,28px); }
+.cafe-stage .story-chapter.cine .story-chapter-title { font-weight:600; text-transform:uppercase; letter-spacing:.14em; font-size:clamp(28px, 5.2vw, 64px); }
+.story-chapter-art { display:flex; align-items:center; justify-content:center; gap:clamp(20px,5vw,56px); color:#fff; }
+.story-art-ear { position:relative; display:block; line-height:0; width:clamp(44px,7vw,84px); }
+.story-art-ear svg { display:block; width:100%; height:auto; }
+.story-art-ear-l > svg:first-child { opacity:.55; }
+.story-art-ear-l .cafe-em-x { display:block; position:absolute; left:0; top:0; width:100%; height:100%; }
+.cafe-stage .story-obj { position:absolute; left:var(--toy-gap); top:var(--toy-gap); margin:0; padding:3px 14px; background:var(--toy-paper); border:var(--toy-line) solid var(--toy-ink); border-radius:999px;
+  box-shadow:var(--toy-drop-s); font:600 clamp(14px, 1.5vw, 18px) var(--toy-font); }
+.story-obj::before { content:"\27A1\FE0E"; margin-right:.35em; color:var(--toy-red); }
 .story-say { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-.story-wait { position:absolute; left:50%; top:13%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:10px;
-  padding:16px 24px; border-radius:16px; background:rgba(20,16,13,.78); }
-.story-wait[hidden] { display:none; }
-.story-continue { min-height:56px; min-width:200px; padding:10px 36px; border:3px solid #ffb347; border-radius:32px; background:#ffb347; color:#1b1613;
-  font:inherit; font-size:24px; font-weight:800; cursor:pointer; }
-.cafe-stage .story-wait-note { margin:0; font-size:18px; font-weight:600; color:#f4e9d4; }
-.story-bar { position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column; align-items:center; gap:6px; padding:0 12px 10px; pointer-events:none !important; }
+/* the small "tap" hint at the door: where a press goes (a tap on it is a tap on the stage) */
+.cafe-stage .story-tap { position:absolute; left:50%; top:13%; transform:translateX(-50%); margin:0; display:flex; align-items:center; gap:8px; padding:5px 16px 5px 6px;
+  background:var(--toy-paper); border:var(--toy-line) solid var(--toy-ink); border-radius:999px; box-shadow:var(--toy-drop-s); font:600 16px/1 var(--toy-font); }
+.story-tap-mark { display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--toy-teal); color:#fff; font-size:14px; }
+.story-bar { position:absolute; top:var(--toy-gap); right:var(--toy-gap); left:auto; bottom:auto; display:flex; flex-direction:column; align-items:flex-end; gap:6px; padding:0; pointer-events:none !important; }
 .story-bar > * { pointer-events:auto; }
-.story-dots { display:flex; gap:2px; padding:0 6px; border-radius:20px; background:rgba(20,16,13,.72); }
-.story-dot { position:relative; width:28px; height:28px; padding:0; border:0; background:transparent; cursor:pointer; }
-.story-dot::before { content:''; position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; box-sizing:border-box;
-  border-radius:50%; border:2px solid #d9cbb3; background:transparent; }
-.story-dot.on::before { width:14px; height:14px; margin:-7px 0 0 -7px; border-color:#ffb347; background:#ffb347; }
-.story-ctrls { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:6px 8px; border-radius:14px; background:rgba(20,16,13,.82); }
-.story-btn { min-height:40px; min-width:84px; padding:4px 16px; border:2px solid #ffb347; border-radius:26px; background:transparent; color:#f4e9d4;
-  font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+.story-ctrls { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; padding:0; }
+.story-btn { min-height:40px; min-width:84px; padding:4px 16px; border:var(--toy-line) solid var(--toy-ink); border-radius:999px; background:var(--toy-paper); color:var(--toy-ink);
+  box-shadow:var(--toy-drop-s); font:600 14px var(--toy-font); white-space:nowrap; cursor:pointer; }
 .story-btn[hidden] { display:none; }
-.story-btn[aria-pressed=true] { background:#ffb347; color:#1b1613; }
-.story-btn.story-sound-invite { background:#ffb347; color:#1b1613; min-width:150px; font-size:16px; }
-.story-btn:disabled { opacity:.55; cursor:default; border-color:#8a7d6b; }
+.story-btn[aria-pressed=true] { background:var(--toy-teal); color:#fff; }
+.story-btn.story-sound-invite { background:var(--toy-gold); color:var(--toy-ink); min-width:150px; font-size:16px; }
+.story-btn:disabled { opacity:.55; cursor:default; }
 .story-ui :focus-visible { outline:3px solid #6ec6ff; outline-offset:2px; }
 /* end card: the one result line, two links, Walk in again (shown on the end beat after a short walk) */
 .story-end { position:absolute; left:50%; top:42%; transform:translate(-50%,-50%); width:min(560px, calc(100% - 32px)); box-sizing:border-box; display:flex; flex-direction:column;
-  align-items:center; gap:14px; padding:20px 24px; border-radius:16px; background:rgba(20,16,13,.84); text-align:center; opacity:0; transition:opacity .6s ease; }
+  align-items:center; gap:14px; padding:20px 24px; border-radius:var(--toy-rad); background:var(--toy-paper); border:var(--toy-line) solid var(--toy-ink); box-shadow:var(--toy-drop);
+  color:var(--toy-ink); font-family:var(--toy-font); text-align:center; opacity:0; transition:opacity .6s ease; }
 .story-end.on { opacity:1; }
 .story-end[hidden] { display:none; }
-.cafe-stage .story-end-line { margin:0; font-size:clamp(20px, 2.4vw, 26px); font-weight:700; line-height:1.3; color:#f4e9d4; }
-.cafe-stage .story-end-links { margin:0; display:flex; flex-wrap:wrap; justify-content:center; gap:10px 22px; font-size:18px; font-weight:700; }
-.story-end-links a { color:#ffb347; text-underline-offset:4px; padding:8px 4px; }
-.story-again { min-height:48px; padding:8px 30px; border:3px solid #ffb347; border-radius:30px; background:#ffb347; color:#1b1613; font:inherit; font-size:20px; font-weight:800; cursor:pointer; }
+.cafe-stage .story-end-line { margin:0; font-size:clamp(20px, 2.4vw, 26px); font-weight:600; line-height:1.3; color:var(--toy-ink); }
+.cafe-stage .story-end-links { margin:0; display:flex; flex-wrap:wrap; justify-content:center; gap:10px 22px; font-size:18px; font-weight:600; }
+.story-end .story-end-links a { color:var(--toy-teal); text-underline-offset:4px; padding:8px 4px; }
+.story-again { min-height:48px; padding:8px 30px; border:var(--toy-line) solid var(--toy-ink); border-radius:999px; background:var(--toy-teal); color:#fff; box-shadow:var(--toy-drop-s);
+  font:600 20px var(--toy-font); cursor:pointer; }
 @media (prefers-reduced-motion: reduce) { .story-end { transition:none; } }
+/* the look-around hint (shown with .story-look): above the caption chip, inside .cafe-bottom */
+.story-mode.story-look .cafe-hint { display:block; position:static; transform:none; order:-1; margin:0; padding:3px 14px; background:var(--toy-paper); color:var(--toy-ink);
+  border:2px solid var(--toy-ink); border-radius:999px; font:600 14px/1.3 var(--toy-font); }
+/* ear meters (earmeter.js): paper panel under the chips row */
+.story-mode .cafe-em { top:calc(var(--toy-gap) + 56px); right:var(--toy-gap); bottom:auto; left:auto; transform:none; background:var(--toy-paper); border:var(--toy-line) solid var(--toy-ink);
+  border-radius:16px; box-shadow:var(--toy-drop-s); color:var(--toy-ink); }
+.story-mode .cafe-em-bars i { background:var(--toy-teal); }
+.story-mode .cafe-em-n { font:600 14px/1.1 var(--toy-font); color:var(--toy-ink); }
+.story-mode .cafe-em-g.cut .cafe-em-bars i { background:#b9ab95; }
+.story-mode .cafe-em-g.cut .cafe-em-n { color:var(--toy-red); }
+.story-mode .cafe-em-x path { stroke:var(--toy-red); }
+/* sound boxes: speech bubbles, mark chips and the caption chip take the same look */
+.story-mode .cafe-bub { width:max-content; --bg:var(--toy-paper); --ink:var(--toy-ink); --line:var(--toy-ink); border:3px solid var(--line); border-radius:14px; box-shadow:0 4px 0 var(--line);
+  font:600 16px/1.25 var(--toy-font); letter-spacing:0; }
+.story-mode .cafe-bub::after { border-top-color:var(--line); }
+.story-mode .cafe-bub.edge .cafe-bub-l { font-size:14px; }
+.story-mode .cafe-bub-bars i { border:2px solid var(--line); border-radius:3px 3px 0 0; background:rgba(31,111,102,var(--f,0)); }
+.story-mode .cafe-bub.edge .cafe-bub-ar { background:var(--line); }
+.story-mode .cafe-bub.muffled { --bg:#e6dcc6; --ink:#85766a; --line:#85766a; border-color:var(--line); }
+.story-mode .cafe-bub.lossy { --bg:#cfc3a8; --ink:#5a4c40; }
+.story-mode .cafe-bub.muffled .cafe-bub-ic { background:var(--toy-paper); border:2px solid var(--toy-ink); border-radius:50%; }
+.story-mode .cafe-scrib { text-decoration-color:var(--toy-ink); }
+.story-mode .cafe-mark-chip { background:var(--toy-ink); color:var(--toy-paper); border:0; border-radius:999px; padding:4px 10px; font:600 14px/1.2 var(--toy-font); letter-spacing:.02em; text-transform:none; }
+.story-mode .cafe-caption { background:var(--toy-ink); color:var(--toy-paper); border-radius:999px; font:500 clamp(14px, 1.6vw, 18px) var(--toy-font) !important; }
+.story-mode .cafe-caption::before { content:"\266A"; margin-right:.35em; color:var(--toy-gold); }
 @media (max-width: 600px) {
-  .story-mode .cafe-bottom { bottom:106px; padding:0 8px; }
-  .story-mode.story-look .cafe-hint { top:-56px; }
-  .cafe-stage .story-talk { bottom:30%; padding:8px 38px 14px 14px; }
-  .cafe-stage .story-talk-text { font-size:18px; }
-  .cafe-stage .story-obj { top:76px; } /* below the ear meters, which sit at the top on a phone */
-  .story-wait { top:118px; padding:12px 16px; } /* under the objective line, above the raised phone */
+  .story-bar { left:var(--toy-gap); align-items:stretch; }
+  .story-ctrls { flex-wrap:nowrap; justify-content:space-between; gap:4px; }
+  .story-btn { min-height:44px; min-width:0; padding:4px 8px; flex:0 1 auto; white-space:nowrap; }
+  .story-btn.story-sound-invite { min-width:0; }
+  .cafe-stage .story-obj { top:calc(var(--toy-gap) + 52px); } /* under the chips row, at the left; the ear meters take the right */
+  .story-mode .cafe-em { top:calc(var(--toy-gap) + 52px); gap:10px; padding:6px 10px; }
+  .story-mode .cafe-em-g { min-width:84px; }
+  .cafe-stage .story-tap { top:118px; } /* under the objective line, above the raised phone */
   .story-end { top:38%; width:calc(100% - 24px); padding:14px 14px; gap:10px; }
   .cafe-stage .story-end-line { font-size:18px; }
   .cafe-stage .story-end-links { font-size:16px; }
-  .story-continue { min-width:180px; font-size:22px; }
-  .story-bar { padding:0 6px 6px; gap:4px; }
-  .story-ctrls { flex-wrap:nowrap; gap:4px; padding:4px; }
-  .story-btn { min-height:44px; min-width:0; padding:4px 10px; flex:0 1 auto; white-space:nowrap; }
-  .story-mode .cafe-mark-chip { transform:translateY(calc(-50% - 120px)); } /* edge chips ride above the talk box (it sits at 30% from the bottom) */
 }
 
 /* ===== story walk without WebGL (web/cafe/storyui.js createStorySteps): still image on top, numbered steps, result line + links, then the café controls ===== */

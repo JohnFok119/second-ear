@@ -190,6 +190,18 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
       tk.bub.style.setProperty('--e', e.toFixed(3));
       tk.bub.style.setProperty('--tail', `${(px - clampX).toFixed(1)}px`); // the tail keeps pointing at the talker
     }
+    // bubbles pinned to the same side must not sit on top of each other: walk them top to bottom (a pinned bubble is centred on its top)
+    for (const side of ['edge-l', 'edge-r']) {
+      let nextTop = -Infinity;
+      for (const id of ids) {
+        const b = talkers[id].bub;
+        if (b.hidden || !b.classList.contains(side)) continue;
+        const half = b.offsetHeight / 2;
+        let top = parseFloat(b.style.top);
+        if (top - half < nextTop) { top = nextTop + half; b.style.top = `${top.toFixed(1)}px`; }
+        nextTop = top + half + 8;
+      }
+    }
   }
 
   function setVisible(on) {

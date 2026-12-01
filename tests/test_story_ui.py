@@ -10,9 +10,10 @@ def _read(*parts: str) -> str:
 
 def test_storyui_has_the_story_strings():
     src = _read("cafe", "storyui.js")
-    for needle in ("createStoryUI", "Continue", "Headphones help.", "WHEEL_MS = 600", "prefers-reduced-motion",
-                   "passive: false", "story-dot", "aria-label", "Move on", "Two ears", "My ear",
-                   "dialoguePress", "dialogueTick", "dialogueView", "story-talk", "story-thread", "placeThread", "story-chapter", "story-obj"):
+    for needle in ("createStoryUI", "WHEEL_MS = 600", "prefers-reduced-motion",
+                   "passive: false", "aria-label", "Move on", "Two ears", "My ear",
+                   "dialoguePress", "dialogueTick", "dialogueView", "story-talk", "story-thread", "placeThread", "story-chapter", "story-obj",
+                   "story-tap", "story-talk-face", "story-chapter-art"):
         assert needle in src, needle
     # the words come from the script (dialogue-data.js), not from the beat table or the screen layer
     assert "line:" not in _read("cafe", "story.js")
@@ -28,9 +29,19 @@ def test_cafe_js_hooks_the_story_ui():
 
 def test_story_css_block_and_old_strings():
     css = _read("style.css")
-    for needle in ("story mode", ".story-mode", ".story-talk", ".story-thread", ".story-msg", ".story-chapter", ".story-obj", ".story-dot", "touch-action:none",
+    for needle in ("story mode", ".story-mode", ".story-talk", ".story-thread", ".story-msg", ".story-chapter", ".story-obj", ".story-tap", "--toy-ink", "Fredoka", "touch-action:none",
                    "@media (max-width: 600px)"):
         assert needle in css, needle
+    for gone in ("story-continue", "story-dot"):
+        assert gone not in css, gone
+        assert gone not in _read("cafe", "storyui.js"), gone
     js = _read("cafe", "cafe.js")
     for old in ("Second Ear", "Drag to look around", "Computer-made café", "Listen as:", "View:", "Sit in my seat", "See from above"):
         assert old in js, old
+
+
+def test_pages_load_the_toy_font_once():
+    for page in ("index.html", "cafe.html"):
+        links = [ln for ln in _read(page).splitlines() if "fonts.googleapis.com" in ln]
+        assert len(links) == 1, page
+        assert "Fredoka" in links[0], page
