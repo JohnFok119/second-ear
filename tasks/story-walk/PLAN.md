@@ -3,11 +3,33 @@
 Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-25 ("I approve the build"), to be
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
-## Start here after /clear (written 2026-11-30, after the C22 build)
-- **Overnight run, 2026-12-01** (his go: "go overnight and inform the admiral"): C23, C24, C25, C26 in order, one
-  local commit each, no tick, no push; contract in "Captain, 2026-12-01 (overnight run)" below. Where it stands: see
-  the *Built* lines under the chunks.
-- **Next: Johnny's look at story-walk-C22** (the chalk sign and the title): built 2026-11-30, checks and pytest green
+## Start here after /clear (written 2026-12-02, 00:45 Pacific, in the overnight run, after the C23 commit)
+- **Overnight run** (his go, 2026-12-01: "go overnight and inform the admiral"; contract in "Captain, 2026-12-01
+  (overnight run)" below). **Where it stands: C23 is built and committed (e6ed6dd), not ticked. Next: story-walk-C24,
+  then C25, then C26**, one local commit each, no tick, no push, no pull request.
+- **The briefs are written**: `tasks/story-walk/briefs/brief-C24.md`, `brief-C25.md`, `brief-C26.md` (the First Mate's
+  design decisions are in them; C24 was drafted before C23 landed, so things are found by name, and C25 already knows
+  C23's `out: true` and `openLeaveLine`). Dispatch each as it is to `crew-builder`, `model: sonnet`.
+- **How a chunk runs tonight** (other ships share the gpu lease, the laptop is on limited power after a crash at 22:30):
+  round 1, the crew does every edit, the node-only checks and ruff, and stops. Then the First Mate asks for the lease
+  (`node C:/Users/johnn/personal/fleet/lease.mjs request gpu --holder story-walk-C2x --what "headless Chrome: story
+  checks and stills" --peak "one headless Chrome with WebGL at a time"`), waits in a background loop on `lease.mjs holds
+  gpu --holder story-walk-C2x`, and resumes the same crew with SendMessage for round 2 (the browser check, pytest, the
+  stills; one Chrome job at a time, long timeouts: pytest takes about 370 s). The First Mate then looks at the stills,
+  runs `uv run pytest -q` itself, releases the lease at once, writes "As built in story-walk-C2x" in `ARCHITECTURE.md`
+  and a *Built* line under the chunk, and commits `[FEAT] - story-walk-C2x: …` with the stills. A check that fails
+  three times is parked in `BLOCKED.md`.
+- **When C26 is committed or parked and pytest passes:** one short morning page for Johnny (a sheet per chunk C23 to
+  C26, the First Mate's decisions, what is still his: the look at C22 and at each chunk, the old viewer's JavaScript
+  that C26 leaves unreachable, where the branch goes, and everything "beyond the plan"), the ping
+  `[second-ear-story] done — <one line>`, then the worklog wrap-up (the brain's day log `12-02-2026.md` is started).
+- **After that, his word for the night through the Admiral** (2026-12-01, 22:46 Pacific: "keep going with any evals,
+  testing, and feature development … research … Anything to imrpove the builds"): until the weekly reset at 04:00
+  Pacific, extra checks and small improvements, each in its own commit with pytest green, marked "beyond the plan" on
+  the morning page; anything that changes a decision of his is a written proposal, not a build. Candidates: the
+  not-checked rows of the WCAG table in the brain's day log `12-02-2026.md`. Usage: read `fleet\state\usage.json`; at
+  90 percent of the 5-hour window finish the step, start no crew, wait for the reset.
+- **Also waiting: Johnny's look at story-walk-C22** (the chalk sign and the title): built 2026-11-30, checks and pytest green
   (310 passed, 1 xfailed), not ticked. Sheets: `docs/research/story-walk/c22/sheet-desktop.png` and `sheet-p390.png`
   (top row the pixel-only sign, bottom row the crisp face on phones). As built: `ARCHITECTURE.md`, "As built in
   story-walk-C22". On his OK: tick C22, then build story-walk-C23. Still open, Johnny's call: where the branch goes
