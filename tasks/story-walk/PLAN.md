@@ -312,6 +312,9 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   page; browser check 248 PASS, pytest 309 passed, 1 xfailed. As built: `ARCHITECTURE.md`, "As built in story-walk-C28".
 - [ ] **story-walk-C29 (beyond the plan) Fresh-eyes review of C23 to C26.** A review crew reads the night's code; real
   bugs are fixed, each proven by a check. *Done when:* the findings are fixed or written down as his call; pytest passes.
+  *Built* 2026-12-02, waits for Johnny's look, not ticked: three defects fixed (the receipt waits for the cup and is
+  never skipped, the no-WebGL list prints it once, a held key is one press); browser check 252 PASS, pytest 309 passed,
+  1 xfailed. As built: `ARCHITECTURE.md`, "As built in story-walk-C29".
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [ ] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).

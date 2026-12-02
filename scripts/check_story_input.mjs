@@ -67,11 +67,11 @@ async function clickSel(sel) {
   await click(r.x + r.w / 2, r.y + r.h / 2);
 }
 const wheel = (dy, x = 640, y = 300) => cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: dy });
-async function key(k, modifiers = 0) {
+async function key(k, modifiers = 0, autoRepeat = false) {
   const map = { ArrowRight: [39, 'ArrowRight'], ArrowLeft: [37, 'ArrowLeft'], ' ': [32, 'Space'], Enter: [13, 'Enter'], Tab: [9, 'Tab'] };
   const [vk, code] = map[k];
   const base = { key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers };
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...base, ...(k === ' ' ? { text: ' ' } : k === 'Enter' ? { text: '\r' } : {}) });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...base, ...(autoRepeat ? { autoRepeat: true } : {}), ...(k === ' ' ? { text: ' ' } : k === 'Enter' ? { text: '\r' } : {}) });
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
 }
 async function touch(points) {
@@ -254,6 +254,14 @@ async function run() {
   await key('ArrowRight'); await waitFor(async () => (await dv()).done, 3000, 40);
   const kb = await box();
   report((await beat()) === 'sit-again' && sameLine(kb, SCRIPT['sit-again'].lines[0]) && kb.typed === kb.text, `Space opens the line, ArrowRight finishes its typing, the beat stays (got ${await beat()}, "${kb.typed}")`);
+  // a held key is one press: auto-repeat keydowns change nothing (the finished line is still up)
+  const rep0 = JSON.stringify(await ds());
+  for (const rk of [' ', 'Enter', 'ArrowRight']) {
+    await key(rk, 0, true); await sleep(150);
+    const nowS = await ds();
+    report((await beat()) === 'sit-again' && !!nowS.shown && nowS.shown.k === JSON.parse(rep0).shown.k && nowS.k === JSON.parse(rep0).k,
+      `a held ${rk === ' ' ? 'Space' : rk} (auto-repeat keydown) is not a press: the dialogue is unchanged (${JSON.stringify(nowS)})`);
+  }
   await key(' '); await waitBeat('leave');
   report((await beat()) === 'leave', `the next Space, with no line left, moves on (got ${await beat()})`);
   // Enter is a press like Space
@@ -412,11 +420,11 @@ async function run() {
           const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
           const all = (sel) => [...document.querySelectorAll(sel)].filter(vis);
           const rc = (e) => e.getBoundingClientRect();
-          for (const e of all('.cafe-bub.say, .story-talk, .story-talk-face, .story-thread, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end, .story-end-slip, .story-receipt, .story-end-line, .story-end-links, .story-end-links a, .story-again, .story-btn, .story-ctrls, .story-bar, .cafe-em, .cafe-caption')) {
+          for (const e of all('.cafe-bub.say, .story-talk, .story-talk-face, .story-thread, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end, .story-end-slip, .story-receipt, .story-end-links, .story-end-links a, .story-again, .story-btn, .story-ctrls, .story-bar, .cafe-em, .cafe-caption')) {
             const r = rc(e);
             if (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5) bad.push(e.className + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
           }
-          for (const e of all('.story-talk-who, .story-talk-text, .story-thread-name, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end-line, .story-end-links a, .story-again, .story-btn, .story-slip-row, .story-slip em, .story-slip-head, .cafe-em-n, .cafe-caption, .cafe-hint')) {
+          for (const e of all('.story-talk-who, .story-talk-text, .story-thread-name, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end-links a, .story-again, .story-btn, .story-slip-row, .story-slip em, .story-slip-head, .cafe-em-n, .cafe-caption, .cafe-hint')) {
             if (parseFloat(getComputedStyle(e).fontSize) < 14) small.push(e.className + ' ' + getComputedStyle(e).fontSize);
           }
           const talkEl = document.querySelector('.story-talk'), text = document.querySelector('.story-talk-text'), who = document.querySelector('.story-talk-who');
@@ -648,6 +656,9 @@ async function run() {
     const got = await ev(`Array.from(document.querySelectorAll('.story-steps-list li')).map((e) => e.textContent)`);
     const want = BEAT_IDS.flatMap((id) => SCRIPT[id].lines.filter((l) => l.kind !== 'title').map((l) => (l.kind === 'phone' || l.kind === 'say' ? `${l.who}: ${l.text}` : l.text)));
     report(got.length === want.length && got.every((t, k) => t === want[k]), `no WebGL: the steps list is every script line that is not a title, in order, phone and say as "Name: text" (${got.length} of ${want.length})`);
+    const rsent = SCRIPT.coffee.lines.find((l) => l.kind === 'receipt').text;
+    const rcount = await ev(`document.body.innerText.split(${JSON.stringify(rsent)}).length - 1`);
+    report(rcount === 1, `no WebGL: the receipt sentence "${rsent}" is printed exactly once on the page (${rcount})`);
     report(!!(await ev(`!!document.querySelector('.cafe-fallback')`)), 'no WebGL: the still image .cafe-fallback is there');
   }
 

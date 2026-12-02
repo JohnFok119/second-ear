@@ -108,6 +108,30 @@ report(script['sit-again'].lines.length === 1 && script['sit-again'].lines[0].te
   report(Object.values(D.RECEIPT).every((w) => typeof w === 'string' && !/\d\d|%/.test(w)), 'RECEIPT has no % and no two-digit number in any value (the numbers come from the clip; "1 coffee" keeps its single 1)');
 }
 
+{ // the receipt waits for the cup
+  const anch = ids.flatMap((id) => script[id].lines.map((l, k) => ({ id, k, l }))).filter((x) => x.l.anchored);
+  report(anch.length === 1 && anch[0].id === 'coffee' && anch[0].l.kind === 'receipt' && anch[0].l.anchored === true, `only the coffee receipt is anchored (${anch.map((x) => `${x.id}#${x.k}`).join(', ')})`);
+  const ci = beatIndex('coffee'), mk = (local, paused = false) => ({ ...initialState(), i: ci, clicked: true, local, paused });
+  let d = dialogueTick(initialDialogue(), mk(0.7), 0.1, opts);
+  report(d.shown && d.shown.k === 0, 'running, coffee 0.7 s: the think line shows');
+  const p1 = dialoguePress(d, mk(0.7), opts);
+  report(p1.action === null && p1.d.shown && p1.d.shown.k === 0, 'a press at 0.7 s finishes the typing');
+  const p2 = dialoguePress(p1.d, mk(1.3), opts);
+  report(p2.action === null && p2.d.shown === null && p2.d.k === 1, `a second press at 1.3 s only closes the think line, the receipt does not open (k ${p2.d.k}, shown ${p2.d.shown})`);
+  const t63 = dialogueTick(p2.d, mk(6.3), 0.05, opts);
+  report(t63.shown === null, 'at 6.3 s the receipt is still not shown');
+  const t64 = dialogueTick(p2.d, mk(6.4), 0.05, opts);
+  report(t64.shown && t64.shown.k === 1 && dialogueView(t64, mk(6.4), opts).kind === 'receipt', 'at 6.4 s the receipt opens with the cup');
+  const p3 = dialoguePress(p2.d, mk(3), opts);
+  report(p3.action === null && p3.d.k === 1 && p3.d.shown === null, 'running, nothing shown, a press at 3 s does nothing (action null, k 1, shown null)');
+  const t64b = dialogueTick(p3.d, mk(6.4), 0.05, opts);
+  const p5 = t64b.shown ? dialoguePress(t64b, mk(6.4), opts) : null;
+  report(t64b.shown && t64b.shown.k === 1 && p5.d.shown === null && p5.action === 'next', 'from there the tick at 6.4 s opens the receipt, a press on it closes it and gives next');
+  const typed = { beat: 'coffee', k: 0, shown: { k: 0, age: typeTime(script.coffee.lines[0]) } };
+  const p4 = dialoguePress(typed, mk(1.3, true), opts);
+  report(p4.action === null && p4.d.shown && p4.d.shown.k === 1, 'paused at 1.3 s, a press opens the receipt at once');
+}
+
 { // the hands never share the screen with the talk box
   const bad = [];
   for (const b of BEATS) {
@@ -148,7 +172,8 @@ function walk({ dt, seconds, start = initialState(), press = () => false, o = op
         if (r.action || v1.k !== v0.k || !v1.done || v1.typed !== v0.text || v1.ring !== 0) broken.push(`t=${time.toFixed(2)} press while typing did more than finish ${ids[i0]}#${v0.k}`);
       } else {
         const nextK = before.beat === ids[i0] ? (before.shown ? before.shown.k + 1 : before.k) : 0;
-        if (nextK < lines.length) { if (r.action || !d.shown || d.shown.k !== nextK || d.shown.age !== 0) broken.push(`t=${time.toFixed(2)} press did not open ${ids[i0]}#${nextK}`); }
+        const waitsNext = nextK < lines.length && lines[nextK].anchored && story.local < lines[nextK].at; // an anchored line not yet due: the press leaves it to the clock
+        if (nextK < lines.length) { if (waitsNext ? (r.action || d.shown) : (r.action || !d.shown || d.shown.k !== nextK || d.shown.age !== 0)) broken.push(`t=${time.toFixed(2)} press did not open ${ids[i0]}#${nextK}`); }
         else if (r.action !== 'next' || d.shown) broken.push(`t=${time.toFixed(2)} press with no line left on ${ids[i0]} did not ask for next`);
       }
       note(before, d);

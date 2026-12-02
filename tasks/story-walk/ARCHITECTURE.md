@@ -33,7 +33,7 @@ One table in `web/cafe/story.js`, pure data plus pure functions (node-checkable,
 | 6 | `coffee` | 12 s | seat, counter, seat | mine | t 48 to 60 | "Someone calls my order. I don't know from where." |
 | 7 | `sit-again` | 6.5 s (was 8 until story-walk-C23) | seat, free look | mine | t 60 to 66.5 | none |
 | 8 | `leave` | 7.5 s (was 6 until story-walk-C23) | the goodbye at the seat (1.8 s), then seat to the door and back along the street we came (Johnny 2026-11-25) | mine, fading out | t 66.5 to 74, fades over the walk | none |
-| 9 | `end` | waits | outside, walking away slowly | none | off | one result line, links, "Walk in again" |
+| 9 | `end` | waits | outside, walking away slowly | none | off | the big receipt (both numbers with bars), "walk in again", "the code" (since story-walk-C24) |
 
 Untouched, the walk plays the 10 s walk-up and then stands at the door; from the press there the rest plays by itself, 74 s of café clip. With `cafe_v5` the left talker says one
 sentence with two ears (t 12.3 to 18.7, beat 3) and a different sentence with my ear (t 36.2 to 42.5, beat 5); the
@@ -329,6 +329,20 @@ As built in story-walk-C28 (2026-12-02, beyond the plan; waits for Johnny's look
   change for these.
 - **The dead link is gone:** the plain café's footer line keeps "Computer-made café, not a recording." and loses
   "Scroll for how it works".
+
+As built in story-walk-C29 (2026-12-02, beyond the plan; waits for Johnny's look):
+
+A review crew read the code of C23 to C26 and found three defects; each is fixed and has a check.
+
+- **The receipt waits for the cup.** Two quick presses at the start of `coffee` used to open the receipt about 5 s
+  before the hand-over, because a press opens a beat's next line at once. The receipt line is now `anchored`: while the
+  clock runs, a press before its time (6.4 s) closes the line on screen and does nothing more; the receipt opens with
+  the cup and no press skips it ("every line shows once, none skipped" still holds over 200 random pressed runs).
+  Paused, a press still steps to it, so reduced motion (which starts paused) is unchanged. A first try that let the
+  press move on to the next beat was dropped: it skipped the receipt, against that rule.
+- **The no-WebGL list prints the receipt sentence once** (it was a step of the list and again a line under it).
+- **A held key is one press** (`e.repeat` is ignored): holding Space, Enter or Right no longer races through the walk.
+- Also removed: two CSS rules nothing used (`.eyebrow`, `.story-end-line`).
 
 ### Decided by Johnny on the page (2026-11-26)
 

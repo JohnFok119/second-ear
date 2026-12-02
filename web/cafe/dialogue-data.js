@@ -23,7 +23,8 @@ const phone = (at, from, text) => ({ at, kind: 'phone', who: from === 'me' ? 'Me
 // a line someone in the scene says out loud, shown whole in a speech bubble over that person; `by` is the person's id in people.js ('friend')
 const say = (at, by, text) => ({ at, kind: 'say', who: FRIEND, by, text, sub: null });
 // a paper receipt on screen: it appears whole and a press puts it away. `text` (the filled sentence) is what a screen reader and the no-WebGL list get; the receipt's own words are RECEIPT.
-const receipt = (at) => ({ at, kind: 'receipt', who: null, text: 'Two ears {two}%. One ear {one}%.', sub: null });
+// `anchored`: the line is tied to something that happens in the scene (the cup), so a press never opens it early while the clock runs.
+const receipt = (at) => ({ at, kind: 'receipt', who: null, text: 'Two ears {two}%. One ear {one}%.', sub: null, anchored: true });
 // The words printed on the receipt (the small one at the counter, the big one at the end). The two numbers are never here: scriptNumbers(clip).
 export const RECEIPT = { head: 'THE CAFÉ', item: '1 coffee', visit: '1 coffee · 1 visit', note: 'sounds found', two: 'two ears', one: 'one ear', foot: 'same café, same model', again: 'walk in again', code: 'the code' };
 // `art` (or null): a picture the card draws instead of its subtitle; 'ears' = the two ear icons of the switch card (left one muted)
@@ -126,17 +127,20 @@ export function dialogueTick(d, story, dt, opts = {}) {
 }
 
 // One press = one step. Still typing: finish the typing. Otherwise close the line and open the beat's next line at
-// once; with no line left, `action` is 'next' (the caller hands { type: 'next' } to story.act). Works while paused.
+// once, unless that line is anchored and its time has not come: then the press only closes the shown line (or does nothing),
+// the anchored line opens at its time, and no press skips it. With no line left, `action` is 'next' (the caller hands { type: 'next' } to story.act). Works while paused.
 export function dialoguePress(d, story, opts = {}) {
   const { script = SCRIPT, reduced = false } = opts;
   d = synced(d, story);
   const lines = linesOf(script, d.beat);
+  // an anchored line (the receipt: it comes with the cup) is not opened early by a press while the clock runs; paused, a press still steps to it
+  const waits = (line) => !!line.anchored && !story.paused && story.local < line.at;
   if (d.shown) {
     const tt = typeTime(lines[d.shown.k], reduced);
     if (d.shown.age < tt) return { d: { ...d, shown: { k: d.shown.k, age: tt } }, action: null };
     d = { ...d, k: d.shown.k + 1, shown: null };
   }
-  if (d.k < lines.length) return { d: { ...d, shown: { k: d.k, age: 0 } }, action: null };
+  if (d.k < lines.length) return waits(lines[d.k]) ? { d, action: null } : { d: { ...d, shown: { k: d.k, age: 0 } }, action: null };
   return { d, action: 'next' };
 }
 

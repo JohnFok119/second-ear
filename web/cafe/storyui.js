@@ -286,6 +286,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   const onKey = (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     if (own(e)) return;
+    if (e.repeat) return; // a held key is one press, not a run through the walk
     if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ' || e.code === 'Space') { e.preventDefault(); press(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); act({ type: 'prev' }); }
   };
@@ -336,9 +337,7 @@ export function createStorySteps(root, stage, clip) {
   panel.appendChild(ol);
   const end = document.createElement('div');
   end.className = 'story-steps-end';
-  const rl = clip ? script.coffee.lines.find((l) => l.kind === 'receipt') : null;
-  end.innerHTML = `${rl ? `<p class="story-end-line">${rl.text}</p>` : ''}
-    <p class="story-end-links"><a href="${REPO_URL}" target="_blank" rel="noopener">${RECEIPT.code}</a></p>`;
+  end.innerHTML = `<p class="story-end-links"><a href="${REPO_URL}" target="_blank" rel="noopener">${RECEIPT.code}</a></p>`;
   panel.appendChild(end);
   stage.insertBefore(panel, stage.querySelector('.cafe-bottom'));
   return panel;

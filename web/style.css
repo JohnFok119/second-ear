@@ -23,7 +23,6 @@ h2 { margin:0 0 .6rem; font-size:1.6rem; line-height:1.2; }
 h3 { margin:0 0 .35rem; font-size:1.05rem; color:var(--accent); }
 p { margin:.5rem 0; }
 .wrap { max-width:980px; margin:0 auto; padding:0 16px; }
-.eyebrow { text-transform:uppercase; letter-spacing:.08em; font-size:.75rem; color:var(--accent); margin:0; }
 .lead { font-size:1.1rem; }
 .small { font-size:.85rem; color:var(--muted); }
 .tag { display:inline-block; font-size:.68rem; line-height:1; padding:3px 6px; margin-left:.4em; border-radius:10px;
@@ -380,13 +379,11 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
 .cafe-stage .story-steps-list { margin:0; padding-left:1.6em; font-size:clamp(16px, 2vw, 22px); font-weight:700; line-height:1.35; }
 .story-steps-list li { margin:0 0 6px; padding-left:4px; }
 .story-steps-end { display:flex; flex-direction:column; gap:8px; }
-.cafe-stage .story-steps-end .story-end-line { margin:0; font-size:clamp(16px, 2vw, 22px); font-weight:700; line-height:1.35; color:inherit; }
 .story-steps-end .story-end-links a { color:#ffb347; text-underline-offset:4px; padding:8px 4px; }
 @media (max-width: 600px) {
   .cafe-steps-mode .cafe-fallback { flex-basis:22%; height:22%; }
   .cafe-steps-mode .cafe-bottom { padding:0 8px 6px; }
   .story-steps { padding:8px 12px; }
   .cafe-stage .story-steps-list { font-size:16px; }
-  .cafe-stage .story-steps-end .story-end-line { font-size:16px; }
   .cafe-stage .story-steps-end .story-end-links { font-size:16px; }
 }

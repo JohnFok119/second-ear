@@ -30,10 +30,8 @@ never autoplays (audio needs a click), so `play=0` is the default behaviour.
 | `cafe.html` | the standalone dev and capture page for the same mount (see below) |
 
 The walk ends on a receipt with both numbers, "walk in again" and "the code". A small receipt with the same two numbers comes up at the counter when the cup is handed over.
-Numbers that will change after retraining sit in `data-pending="c5"` elements with an "updated soon" tag. The
-"Hear it with my ear" player needs headphones and simply silences the left channel; it is a simulation, not a
-model of real hearing. `advanced.js` also takes `?focus=1`, which hides everything but the advanced viewer
-section for headless screenshots.
+The scripts of the earlier viewer (`problem.js`, `advanced.js`, `main.js`, `scene.js`, `perception.js`, `timeline.js`,
+`ui.js`, `floor.js`, `scenes/`) are still in this folder but no page loads them since the write-up page was removed.
 
 ## The story walk
 
@@ -41,16 +39,17 @@ section for headless screenshots.
 the beat table in `story.js` (street, wait, enter, sit-two, switch, sit-mine, coffee, sit-again, leave, end) drives
 the camera, the café and street sound, the marks and the screen layer. The words are a script in `dialogue-data.js`:
 per beat an objective line and a list of lines (the inner voice in a talk box, chapter cards, the friend's messages
-on the phone at the door). A line opens at its time, an inner-voice line types out, it stays 4.5 s and moves on by
+on the phone at the door, the friend's "Bye!" in a speech bubble over his head, the paper receipt at the counter). A line opens at its time, an inner-voice line types out, it stays 4.5 s and moves on by
 itself; a press (click or tap on empty stage, Space, Enter, Right, wheel down, swipe up outside the seat) moves the script one step at once: finish the typing,
-then the next line, then the next beat. Left and wheel up go back a beat; a swipe down does nothing, and on a seated beat a touch drag turns the head and is never a press. Everyone stops at the door (`wait` has no
+then the next line, then the next beat. The receipt is tied to the cup: while the walk runs a press never opens it before the hand-over and never skips it (it waits for the cup). Left and wheel up go back a beat; a swipe down does nothing, and on a seated beat a touch drag turns the head and is never a press. Everyone stops at the door (`wait` has no
 length): three messages arrive on the raised phone, it goes back to its feed, and the walk stands there until a press;
 from that press the rest plays by itself, 74 s. The messages are DOM text laid over the 3D phone's screen
 (`hand.js` `threadRect`, `storyui.js` `placeThread`), because the pixel pass cannot carry a sentence on a phone screen.
 On the street the title card starts big in the centre, then flies to the chalk A-board on the sidewalk (`layout.js` `CHALK_SIGN`, built in `outdoor.js`; `signRect` gives its place on screen, `storyui.js` `placeSign` moves the card) and fades there.
-The screen layer also carries the beat dots, Pause, Stay, the ear chip and Sound (no sideways scroll at 390 px, 14 px
-minimum text). The boxes are plain until the look of story-walk-C21. On the end beat a card shows the one result line (two-ear 68%,
-one-ear 11% on this clip, from `clips/cafe_v5.json`), the two links and "Walk in again".
+The screen layer also carries Pause, Stay, the ear chip and Sound (no sideways scroll at 390 px, 14 px
+minimum text; every control is at least 24 px, shows a focus ring and is reached by Tab). On the end beat the street
+dims and a big receipt shows the two numbers with bars (two ears 68%, one ear 11% on this clip, read from
+`clips/cafe_v5.json`, never typed), "walk in again" and one link, "the code".
 
 Story modules in `cafe/` (all plain ES modules):
 
@@ -65,11 +64,11 @@ Story modules in `cafe/` (all plain ES modules):
 | `marks.js` | draws the marks over the café: ripples, edge arrow chips, faint true rings |
 | `storyui.js` | the screen layer and inputs: draws what `dialogueView` returns, sends presses through `dialoguePress`; also the no-WebGL numbered steps (`createStorySteps`) |
 | `hand.js` | the first-person hand: phone, wave, cup |
-| `acts.js` | the timed hand acts: the friend's wave, the wave back, the cup hand-over |
+| `acts.js` | the timed acts: the friend's wave, the wave back, the cup hand-over, the goodbye on `leave`, the friend's sips of coffee |
 
 **No WebGL** (or `?nowebgl=1` on `index.html`, or a renderer error): the walk cannot run, so the page shows the
-still image (`assets/cafe/fallback.jpg`), the script's lines as a numbered list of steps, the end card's result line
-and the two links, and the café controls underneath (Play, time, Listen as with the ear switch, Sound), which keep
+still image (`assets/cafe/fallback.jpg`), the script's lines as a numbered list of steps (the receipt's sentence with both numbers is one of them)
+and the link to the code, and the café controls underneath (Play, time, Listen as with the ear switch, Sound), which keep
 the audio working.
 
 Honesty notes (computed from the model's output, which exists for the seat only):
