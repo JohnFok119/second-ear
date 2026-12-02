@@ -272,6 +272,9 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   page: the street dims, the receipt fills the screen with two bars, "walk in again" and "the code" (the GitHub repo,
   `REPO_URL` in `storyui.js`); no notebook link. `check_dialogue.mjs` proves the receipt fits in the `coffee` beat.
   *Done when:* checks + pytest pass; stills of both receipts at desktop and 390 px; Johnny's OK.
+  *Built* 2026-12-02 (overnight run), waits for Johnny's look, not ticked: the receipt at coffee 6.4 s for 4.6 s, the end
+  card is the big receipt; pytest 310 passed, 1 xfailed. Stills: `docs/research/story-walk/c24/`. As built:
+  `ARCHITECTURE.md`, "As built in story-walk-C24".
 - [ ] **story-walk-C25 Input and stops.** Input map per ARCHITECTURE "Input" (press on click, tap, Space, Enter, Right,
   wheel down, swipe up; `prev` on Left and wheel up; a head-turn drag is not a press; the press at the door starts the
   sound); reduced motion gets whole lines and cuts; the no-WebGL fallback lists the script lines.

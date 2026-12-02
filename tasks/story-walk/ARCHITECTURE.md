@@ -276,6 +276,21 @@ As built in story-walk-C23 (2026-12-01, overnight run; waits for Johnny's look):
 - **Checks:** `check_dialogue.mjs` (the `say` rules, the goodbye order, four sips and none within the margin of his
   speech), `check_story_sound.mjs` (full sound until the walk starts), `check_story_input.mjs` reads the bubble as a line.
 
+As built in story-walk-C24 (2026-12-02, overnight run; waits for Johnny's look):
+
+- **`receipt` is a new line kind**: a paper receipt on screen. It appears whole (no typing), holds `RECEIPT_HOLD_S` 4.6 s,
+  and its `text` ("Two ears 68%. One ear 11%.") is what the screen reader and the no-WebGL list get. The numbers come
+  from `scriptNumbers(clip)`, never typed; the printed words are `RECEIPT` in `dialogue-data.js` (Johnny edits them in C27).
+- **The counter receipt** opens at coffee 6.4 s, just after `HANDOVER.give` 6.3, top left on desktop (tilted 4 degrees),
+  left-anchored under the ear meters on phones so the right edge keeps room for a pinned sound bubble (First Mate's fix
+  after the first 390 px still, where it covered the "Behind you" bubble). It is the beat's last line, so a press on it
+  closes it and moves on to `sit-again`, like any last line (First Mate's call; the brief had a press that only closes it).
+- **The end card is ending E1**: the street dims, the big receipt (Courier Prime, two bars, "walk in again" as a bordered
+  block, one link "the code" to the repo). No write-up link. Courier Prime rides in the same one Google Fonts `<link>`.
+- **Checks:** `check_dialogue.mjs` (the receipt fits the beat and closes by 12 s; `RECEIPT` holds no `%` and no two-digit
+  number: "1 coffee" stays), `check_story_input.mjs` (reads the receipt as a line; it overlaps no objective, controls, ear
+  meters, pinned bubble or mark chip; the end card's rows, bar widths and its one link).
+
 ### Decided by Johnny on the page (2026-11-26)
 
 | Question | His answer |

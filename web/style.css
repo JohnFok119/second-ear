@@ -481,18 +481,28 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
 .story-btn.story-sound-invite { background:var(--toy-gold); color:var(--toy-ink); min-width:150px; font-size:16px; }
 .story-btn:disabled { opacity:.55; cursor:default; }
 .story-ui :focus-visible { outline:3px solid #6ec6ff; outline-offset:2px; }
-/* end card: the one result line, two links, Walk in again (shown on the end beat after a short walk) */
-.story-end { position:absolute; left:50%; top:42%; transform:translate(-50%,-50%); width:min(560px, calc(100% - 32px)); box-sizing:border-box; display:flex; flex-direction:column;
-  align-items:center; gap:14px; padding:20px 24px; border-radius:var(--toy-rad); background:var(--toy-paper); border:var(--toy-line) solid var(--toy-ink); box-shadow:var(--toy-drop);
-  color:var(--toy-ink); font-family:var(--toy-font); text-align:center; opacity:0; transition:opacity .6s ease; }
+/* receipts (story-walk-C24): the small one at the counter, the big one is the end card over the dimmed street. Paper look, own font. */
+.story-end { position:absolute; inset:0; opacity:0; transition:opacity .6s ease; }
 .story-end.on { opacity:1; }
 .story-end[hidden] { display:none; }
-.cafe-stage .story-end-line { margin:0; font-size:clamp(20px, 2.4vw, 26px); font-weight:600; line-height:1.3; color:var(--toy-ink); }
-.cafe-stage .story-end-links { margin:0; display:flex; flex-wrap:wrap; justify-content:center; gap:10px 22px; font-size:18px; font-weight:600; }
-.story-end .story-end-links a { color:var(--toy-teal); text-underline-offset:4px; padding:8px 4px; }
-.story-again { min-height:48px; padding:8px 30px; border:var(--toy-line) solid var(--toy-ink); border-radius:999px; background:var(--toy-teal); color:#fff; box-shadow:var(--toy-drop-s);
-  font:600 20px var(--toy-font); cursor:pointer; }
-@media (prefers-reduced-motion: reduce) { .story-end { transition:none; } }
+.story-end-dim { position:absolute; inset:0; background:rgba(20,16,13,.55); }
+.story-end-slip { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-2deg); width:min(420px, calc(100% - 48px)); filter:drop-shadow(0 10px 18px rgba(0,0,0,.5)); }
+.story-slip { box-sizing:border-box; padding:22px 20px 34px; background:#fdfbf5; color:#23201c; font:400 17px/1.45 "Courier Prime","Courier New",monospace; text-align:center;
+  clip-path:polygon(0 0, 100% 0, 100% 96%, 94% 100%, 88% 96%, 82% 100%, 76% 96%, 70% 100%, 64% 96%, 58% 100%, 52% 96%, 46% 100%, 40% 96%, 34% 100%, 28% 96%, 22% 100%, 16% 96%, 10% 100%, 4% 96%, 0 100%); }
+.story-slip.big { font-size:clamp(17px, 2.2vw, 21px); }
+.story-slip-head { display:block; font-size:1.2em; font-weight:700; letter-spacing:.1em; text-align:center; }
+.story-slip em { display:block; font-style:normal; text-align:center; }
+.story-slip hr { border:0; border-top:2px dashed #23201c; margin:10px 0; }
+.story-slip-row { display:flex; justify-content:space-between; gap:12px; font-weight:700; font-size:1.25em; text-align:left; }
+.story-slip-bar { height:12px; margin:4px 0 10px; background:#d9d2c4; }
+.story-slip-bar span { display:block; height:100%; background:#23201c; }
+.story-again { display:block; box-sizing:border-box; width:100%; min-height:48px; margin-top:12px; padding:8px 12px; border:3px solid #23201c; border-radius:0; background:transparent; color:#23201c; font:700 1em "Courier Prime","Courier New",monospace; cursor:pointer; }
+.cafe-stage .story-end-links { margin:10px 0 0; text-align:center; font-size:16px; font-weight:400; }
+.story-end .story-end-links a { color:#23201c; text-decoration:underline; text-underline-offset:4px; padding:8px 4px; font-size:16px; }
+.story-receipt { position:absolute; left:6%; top:16%; width:min(280px, 30%); transform:rotate(4deg); transform-origin:50% 0; filter:drop-shadow(0 10px 18px rgba(0,0,0,.5)); pointer-events:none !important; animation:story-slip-in .35s ease-out; }
+.story-receipt[hidden] { display:none !important; }
+@keyframes story-slip-in { from { transform:translateY(40px) rotate(8deg); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .story-end { transition:none; } .story-receipt { animation:none; } }
 /* the look-around hint (shown with .story-look): above the caption chip, inside .cafe-bottom */
 .story-mode.story-look .cafe-hint { display:block; position:static; transform:none; order:-1; margin:0; padding:3px 14px; background:var(--toy-paper); color:var(--toy-ink);
   border:2px solid var(--toy-ink); border-radius:999px; font:600 14px/1.3 var(--toy-font); }
@@ -529,9 +539,8 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
   .story-mode .cafe-em { top:calc(var(--toy-gap) + 52px); gap:10px; padding:6px 10px; }
   .story-mode .cafe-em-g { min-width:84px; }
   .cafe-stage .story-tap { top:118px; } /* under the objective line, above the raised phone */
-  .story-end { top:38%; width:calc(100% - 24px); padding:14px 14px; gap:10px; }
-  .cafe-stage .story-end-line { font-size:18px; }
-  .cafe-stage .story-end-links { font-size:16px; }
+  .story-receipt { left:28px; top:148px; width:min(216px, 56%); } /* left-anchored on phones: the right edge keeps room for a pinned sound bubble */
+  .story-end-slip { width:calc(100% - 40px); }
 }
 
 /* ===== story walk without WebGL (web/cafe/storyui.js createStorySteps): still image on top, numbered steps, result line + links, then the café controls ===== */
@@ -543,6 +552,7 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
 .cafe-stage .story-steps-list { margin:0; padding-left:1.6em; font-size:clamp(16px, 2vw, 22px); font-weight:700; line-height:1.35; }
 .story-steps-list li { margin:0 0 6px; padding-left:4px; }
 .story-steps-end { display:flex; flex-direction:column; gap:8px; }
+.cafe-stage .story-steps-end .story-end-line { margin:0; font-size:clamp(16px, 2vw, 22px); font-weight:700; line-height:1.35; color:inherit; }
 .story-steps-end .story-end-links a { color:#ffb347; text-underline-offset:4px; padding:8px 4px; }
 @media (max-width: 600px) {
   .cafe-steps-mode .cafe-fallback { flex-basis:22%; height:22%; }

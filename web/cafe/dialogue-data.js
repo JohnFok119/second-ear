@@ -1,6 +1,6 @@
 // The story-game script and its pure state machine (tasks/story-walk/ARCHITECTURE.md, "Story-game text": "Changes decided
 // 2026-11-28", "The script" and "How a line lives"). Line kinds: `title` (chapter card), `think` (the inner voice, typed),
-// `phone` (a message on the phone at the door), `say` (a line the friend says out loud, in a speech bubble over him). A `title` may carry `art` ('ears') or `land` ('sign': it flies to the chalk sign); the `coffee` line closes before the cup is handed over,
+// `phone` (a message on the phone at the door), `say` (a line the friend says out loud, in a speech bubble over him), `receipt` (a paper receipt with both percentages, up at the counter after the cup is handed over; a press puts it away). A `title` may carry `art` ('ears') or `land` ('sign': it flies to the chalk sign); the `coffee` line closes before the cup is handed over,
 // so the hand and the talk box are never up together.
 // No three.js, no DOM, so node can check it (scripts/check_dialogue.mjs). storyui.js draws what dialogueView returns.
 import { BEATS } from './story.js';
@@ -14,6 +14,7 @@ export const LAND_START_S = 1.3; // of those seconds, the card stands still in t
 export const PHONE_LAST_S = 3.3; // the last message of a phone thread stays this long, then the phone goes back to its feed
 export const SAY_HOLD_S = 1.8;   // a spoken line in a bubble over a person stays this long
 export const FRIEND = 'Sam';     // the friend on the phone (a made-up name; Johnny can change it in story-walk-C27)
+export const RECEIPT_HOLD_S = 4.6; // a receipt stays this long unless a press puts it away
 export const MAX_CHARS = 90;     // longest line (two lines of the box on desktop, four at 390 px)
 
 const think = (at, text) => ({ at, kind: 'think', who: 'Me', text, sub: null });
@@ -21,12 +22,16 @@ const think = (at, text) => ({ at, kind: 'think', who: 'Me', text, sub: null });
 const phone = (at, from, text) => ({ at, kind: 'phone', who: from === 'me' ? 'Me' : FRIEND, from, text, sub: null });
 // a line someone in the scene says out loud, shown whole in a speech bubble over that person; `by` is the person's id in people.js ('friend')
 const say = (at, by, text) => ({ at, kind: 'say', who: FRIEND, by, text, sub: null });
+// a paper receipt on screen: it appears whole and a press puts it away. `text` (the filled sentence) is what a screen reader and the no-WebGL list get; the receipt's own words are RECEIPT.
+const receipt = (at) => ({ at, kind: 'receipt', who: null, text: 'Two ears {two}%. One ear {one}%.', sub: null });
+// The words printed on the receipt (the small one at the counter, the big one at the end). The two numbers are never here: scriptNumbers(clip).
+export const RECEIPT = { head: 'THE CAFÉ', item: '1 coffee', visit: '1 coffee · 1 visit', note: 'sounds found', two: 'two ears', one: 'one ear', foot: 'same café, same model', again: 'walk in again', code: 'the code' };
 // `art` (or null): a picture the card draws instead of its subtitle; 'ears' = the two ear icons of the switch card (left one muted)
 // `land` (or null) names a thing in the scene the card travels to and fades on; 'sign' = the chalk sign outside (layout.js CHALK_SIGN)
 const title = (at, text, sub, art = null, land = null) => ({ at, kind: 'title', who: null, text, sub, art, land });
 
 // Per beat id: `obj` (the objective line, or null) and the lines. `at` is seconds inside the beat (story.local) at which the
-// line opens when nobody presses. {two} and {one} (no line uses them until the receipt of story-walk-C24) are filled from
+// line opens when nobody presses. {two} and {one} (the receipt line uses them) are filled from
 // web/clips/cafe_v5.json by fillScript, never typed by hand. Drafts: Johnny edits the words in story-walk-C27.
 // The door (`wait`) has no end of its own: its three messages play, the phone goes back to its feed, and the walk stands
 // there until a press.
@@ -52,6 +57,7 @@ export const SCRIPT = {
   ] },
   'coffee': { obj: 'Get your coffee', lines: [
     think(0.5, "A noise behind me. Or beside me? I can't tell."),
+    receipt(6.4), // just after HANDOVER.give (6.3 in acts.js): the cup is in the visitor's hand
   ] },
   'sit-again': { obj: 'Sit and listen', lines: [
     think(0.5, 'Same café. I just struggle a lot more than others.'),
@@ -84,6 +90,7 @@ export function typeTime(line, reduced = false) {
 export function holdTime(line, next = null) {
   if (line.kind === 'title') return line.land ? TITLE_LAND_S : TITLE_HOLD_S;
   if (line.kind === 'say') return SAY_HOLD_S;
+  if (line.kind === 'receipt') return RECEIPT_HOLD_S;
   if (line.kind === 'phone') return next && next.kind === 'phone' ? next.at - line.at : PHONE_LAST_S;
   return HOLD_S;
 }

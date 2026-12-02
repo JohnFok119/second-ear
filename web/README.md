@@ -30,7 +30,7 @@ never autoplays (audio needs a click), so `play=0` is the default behaviour.
 | `details.html` | the write-up and the earlier viewer, moved here from the old `index.html` word for word: `header.hero`, `#problem` (human numbers, the "hear it with my ear" player and the drag-the-sound toy, `problem.js`), `#advanced-view` (the `<details id="advanced">` earlier viewer, `advanced.js` loads `main.js` and friends only when it is opened or with `?advanced=1`) and `#how` (pipeline diagram, ML work cards, model card). The first line is a link back to the walk ("Walk through the café"). The café is not mounted here. |
 | `cafe.html` | the standalone dev and capture page for the same mount (see below) |
 
-The walk's end card links to `details.html` as "The write-up" and to the GitHub repository as "The code".
+The walk ends on a receipt with both numbers, "walk in again" and "the code". A small receipt with the same two numbers comes up at the counter when the cup is handed over.
 Numbers that will change after retraining sit in `data-pending="c5"` elements with an "updated soon" tag. The
 "Hear it with my ear" player needs headphones and simply silences the left channel; it is a simulation, not a
 model of real hearing. `advanced.js` also takes `?focus=1`, which hides everything but the advanced viewer

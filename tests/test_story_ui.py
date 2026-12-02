@@ -13,8 +13,9 @@ def test_storyui_has_the_story_strings():
     for needle in ("createStoryUI", "WHEEL_MS = 600", "prefers-reduced-motion",
                    "passive: false", "aria-label", "Move on", "Two ears", "My ear",
                    "dialoguePress", "dialogueTick", "dialogueView", "story-talk", "story-thread", "placeThread", "story-chapter", "story-obj",
-                   "story-tap", "story-talk-face", "story-chapter-art", "placeSign", "story-chapter-card", "placeSignFace", "story-signface", "quadMatrix"):
+                   "story-tap", "story-talk-face", "story-chapter-art", "placeSign", "story-chapter-card", "placeSignFace", "story-signface", "quadMatrix", "story-receipt", "story-slip", "scriptNumbers"):
         assert needle in src, needle
+    assert "RESULT_LINE" not in src and "68%" not in src  # the numbers come from the clip, never typed here
     # the words come from the script (dialogue-data.js), not from the beat table or the screen layer
     assert "line:" not in _read("cafe", "story.js")
     assert "Come with me." in _read("cafe", "dialogue-data.js")
@@ -29,7 +30,7 @@ def test_cafe_js_hooks_the_story_ui():
 
 def test_story_css_block_and_old_strings():
     css = _read("style.css")
-    for needle in ("story mode", ".story-mode", ".story-talk", ".story-thread", ".story-msg", ".story-chapter", ".story-obj", ".story-tap", ".story-signface", "--toy-ink", "Fredoka", "touch-action:none",
+    for needle in ("story mode", ".story-mode", ".story-talk", ".story-thread", ".story-msg", ".story-chapter", ".story-obj", ".story-tap", ".story-signface", ".story-slip", ".story-receipt", "--toy-ink", "Fredoka", "touch-action:none",
                    "@media (max-width: 600px)"):
         assert needle in css, needle
     for gone in ("story-continue", "story-dot"):
@@ -45,3 +46,4 @@ def test_pages_load_the_toy_font_once():
         links = [ln for ln in _read(page).splitlines() if "fonts.googleapis.com" in ln]
         assert len(links) == 1, page
         assert "Fredoka" in links[0], page
+        assert "Courier+Prime" in links[0], page

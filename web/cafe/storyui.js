@@ -7,17 +7,22 @@
 import { BEATS } from './story.js';
 import { earSvg, CROSS_SVG } from './earmeter.js';
 import { SIGN_FACE } from './acts.js';
-import { TITLE_LAND_S, LAND_START_S, SCRIPT, fillScript, initialDialogue, dialogueTick, dialoguePress, dialogueView, dialogueAt } from './dialogue-data.js';
+import { TITLE_LAND_S, LAND_START_S, SCRIPT, RECEIPT, scriptNumbers, fillScript, initialDialogue, dialogueTick, dialoguePress, dialogueView, dialogueAt } from './dialogue-data.js';
 
 const WAIT_ID = 'wait';
 const WHEEL_MS = 600;   // one wheel step per 600 ms
 const SWIPE_PX = 40;    // a touch swipe must travel at least this far, clearly vertical
 const TAP_PX = 10;      // a press that moves less than this is a tap
 const END_CARD_S = 1.5;  // the end card fades in after this many seconds of walking away (shown at once under reduced motion)
-// The one result line: numbers from web/clips/cafe_v5.json (recall20: two-ear 0.682, one-ear 0.113), as in ARCHITECTURE.md "Sound marks".
-const RESULT_LINE = 'In this café, the two-ear model found 68% of the sounds. With one ear, 11%.';
 const REPO_URL = 'https://github.com/JohnFok119/second-ear';
-const WRITEUP_URL = 'details.html';
+const WRITEUP_URL = 'details.html'; // only the no-WebGL list still links it (story-walk-C26 removes it)
+
+// The inner HTML of a receipt (the small one at the counter, the big one at the end): words from RECEIPT, numbers from n =
+// scriptNumbers(clip). The big one adds a bar under each number and says "visit" instead of the plain item.
+function slipHtml(n, big) {
+  const row = (label, pct) => `<div class="story-slip-row"><span>${label}</span><span>${pct}%</span></div>${big ? `<div class="story-slip-bar"><span style="width:${pct}%"></span></div>` : ''}`;
+  return `<b class="story-slip-head">${RECEIPT.head}</b><em>${big ? RECEIPT.visit : RECEIPT.item}</em><hr>${big ? '' : `<em>${RECEIPT.note}</em>`}${row(RECEIPT.two, n.two)}${row(RECEIPT.one, n.one)}<hr><em>${RECEIPT.foot}</em>`;
+}
 
 const FIRST_SEATED = BEATS.findIndex((b) => b.cam === 'seat');
 
@@ -38,6 +43,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   root.classList.add('story-mode');
   document.documentElement.classList.add('story-lock');
 
+  const nums = clip ? scriptNumbers(clip) : null; // null: no clip, so the receipts stay empty and hidden
   const ui = document.createElement('div');
   ui.className = 'story-ui';
   ui.innerHTML = `
@@ -51,12 +57,12 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
       <p class="story-talk-text"><span class="story-talk-typed"></span><span class="story-talk-rest"></span></p>
       <span class="story-hold"></span><span class="story-talk-more"><i>&#9660;</i></span>
     </div>
+    <div class="story-receipt" hidden aria-hidden="true"><div class="story-slip"></div></div>
     <p class="story-say" aria-live="polite"></p>
     <p class="story-tap" hidden aria-hidden="true"><span class="story-tap-mark"><i>&#9660;</i></span>tap</p>
     <div class="story-end" hidden>
-      <p class="story-end-line">${RESULT_LINE}</p>
-      <p class="story-end-links"><a href="${WRITEUP_URL}">The write-up</a><a href="${REPO_URL}" target="_blank" rel="noopener">The code</a></p>
-      <button type="button" class="story-again">Walk in again</button>
+      <div class="story-end-dim"></div>
+      <div class="story-end-slip"><div class="story-slip big">${nums ? slipHtml(nums, true) : ''}<button type="button" class="story-again">${RECEIPT.again}</button><p class="story-end-links"><a href="${REPO_URL}" target="_blank" rel="noopener">${RECEIPT.code}</a></p></div></div>
     </div>
     <div class="story-bar">
       <div class="story-ctrls">
@@ -72,6 +78,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   const chapter = $('.story-chapter'), chapterTitle = $('.story-chapter-title'), chapterSub = $('.story-chapter-sub'), chapterArt = $('.story-chapter-art'), chapterCard = $('.story-chapter-card');
   const thread = $('.story-thread'), threadName = $('.story-thread-name'), threadList = $('.story-thread-list');
   const talk = $('.story-talk'), talkWho = $('.story-talk-who'), talkTyped = $('.story-talk-typed'), talkRest = $('.story-talk-rest');
+  const receipt = $('.story-receipt'), receiptSlip = $('.story-receipt .story-slip');
   const objLine = $('.story-obj'), say = $('.story-say');
   const endCard = $('.story-end'), againB = $('.story-again');
   const pauseB = $('.story-pause'), stayB = $('.story-stay'), earB = $('.story-ear'), soundB = $('.story-sound');
@@ -119,6 +126,11 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     objLine.hidden = !v.obj;
     objLine.textContent = v.obj || '';
     talk.hidden = v.kind !== 'think';
+    receipt.hidden = v.kind !== 'receipt' || !nums;
+    if (v.kind === 'receipt' && nums) {
+      if (!receiptSlip.firstChild) receiptSlip.innerHTML = slipHtml(nums, false); // filled once, the first time it shows
+      receipt.dataset.line = v.text;
+    }
     chapter.hidden = v.kind !== 'title';
     chapter.classList.toggle('land', v.kind === 'title' && v.land === 'sign');
     renderThread(v.thread);
@@ -300,7 +312,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
 }
 
 // No-WebGL fallback of the walk: the script's lines as numbered steps (the inner voice as it is, phone messages as "Name: text"),
-// then the result line and the two links.
+// then the receipt sentence and the two links.
 // Sits between the still image and the café controls (Play, time, Listen as, Sound), which keep the audio and the ear switch.
 export function createStorySteps(root, stage, clip) {
   root.classList.add('cafe-steps-mode');
@@ -320,7 +332,8 @@ export function createStorySteps(root, stage, clip) {
   panel.appendChild(ol);
   const end = document.createElement('div');
   end.className = 'story-steps-end';
-  end.innerHTML = `<p class="story-end-line">${RESULT_LINE}</p>
+  const rl = clip ? script.coffee.lines.find((l) => l.kind === 'receipt') : null;
+  end.innerHTML = `${rl ? `<p class="story-end-line">${rl.text}</p>` : ''}
     <p class="story-end-links"><a href="${WRITEUP_URL}">The write-up</a><a href="${REPO_URL}" target="_blank" rel="noopener">The code</a></p>`;
   panel.appendChild(end);
   stage.insertBefore(panel, stage.querySelector('.cafe-bottom'));

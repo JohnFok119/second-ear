@@ -101,6 +101,7 @@ const DOM_BOX = `(() => {
     const last = msgs[msgs.length - 1];
     return { kind: 'phone', who: txt('.story-thread-name'), from: last.from, text: last.text, n: msgs.length, msgs };
   }
+  if (vis(q('.story-receipt'))) return { kind: 'receipt', text: q('.story-receipt').dataset.line };
   if (vis(q('.cafe-bub.say'))) return { kind: 'say', text: txt('.cafe-bub.say .cafe-bub-t'), who: ${JSON.stringify(DLG.FRIEND)} };
   if (vis(q('.story-chapter'))) return { kind: 'title', text: txt('.story-chapter-title'), sub: txt('.story-chapter-sub') };
   return { kind: null };
@@ -108,10 +109,10 @@ const DOM_BOX = `(() => {
 const box = () => ev(DOM_BOX);
 const objText = () => ev(`(() => { const e = document.querySelector('.story-obj'); return e.hidden ? null : e.textContent; })()`);
 // a phone line: the newest bubble carries its words on its sender's side, under the friend's name
-const sameLine = (b, l) => b.kind === l.kind && b.text === l.text && (l.kind === 'say' ? b.who === l.who : l.kind === 'title' ? (b.sub || null) === (l.sub || null) : l.kind === 'phone' ? b.from === l.from && b.who === DLG.FRIEND : b.who === l.who);
+const sameLine = (b, l) => b.kind === l.kind && b.text === l.text && (l.kind === 'receipt' ? true : l.kind === 'say' ? b.who === l.who : l.kind === 'title' ? (b.sub || null) === (l.sub || null) : l.kind === 'phone' ? b.from === l.from && b.who === DLG.FRIEND : b.who === l.who);
 const threadRect = () => rectOf('.story-thread');
 // the toy font comes from the web: load its three weights before anything is measured
-const loadFont = () => ev("Promise.all(['500','600','700'].map((w) => document.fonts.load(w + ' 16px Fredoka'))).then(() => true).catch(() => false)");
+const loadFont = () => ev("Promise.all([...['500','600','700'].map((w) => document.fonts.load(w + ' 16px Fredoka')), document.fonts.load('700 16px \"Courier Prime\"')]).then(() => true).catch(() => false)");
 // one press at the door walks in; the thread may still have messages to bring first, so up to five presses
 const walkIn = async () => { for (let n = 0; n < 5 && (await beat()) !== 'enter'; n++) { await press(); await sleep(80); } };
 const overlap = (a, b) => !!a && !!b && a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -305,10 +306,14 @@ async function run() {
   await act({ type: 'pause' }); await sleep(900);
   const card1 = await rectOf('.story-end');
   report(!!card1 && card1.w > 0, `end: card appears after the delay (local ${(await st()).local.toFixed(2)})`);
-  const line = await ev(`document.querySelector('.story-end-line').textContent`);
-  report(/68%/.test(line) && /11%/.test(line), `end: result line carries the clip numbers (${line})`);
+  const n = DLG.scriptNumbers(JSON.parse(readFileSync(path.join(ROOT, 'web/clips/cafe_v5.json'), 'utf8')));
+  const rows = await ev(`Array.from(document.querySelectorAll('.story-end .story-slip-row')).map((e) => e.textContent)`);
+  report(rows.length === 2 && rows[0].endsWith(`${n.two}%`) && rows[1].endsWith(`${n.one}%`), `end: the receipt rows end with the clip numbers (${JSON.stringify(rows)})`);
+  const bars = await ev(`Array.from(document.querySelectorAll('.story-end .story-slip-bar > span')).map((e) => e.style.width)`);
+  report(bars.length === 2 && bars[0] === `${n.two}%` && bars[1] === `${n.one}%`, `end: the two bars are as wide as the numbers (${JSON.stringify(bars)})`);
   const links = await ev(`Array.from(document.querySelectorAll('.story-end-links a')).map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel])`);
-  report(links.length === 2 && links[0][1] === 'details.html' && links[1][1] === 'https://github.com/JohnFok119/second-ear' && links[1][2] === '_blank' && /noopener/.test(links[1][3]), `end: links have the right hrefs (${JSON.stringify(links)})`);
+  const detailsLinks = await ev(`Array.from(document.querySelectorAll('.story-end a')).filter((a) => (a.getAttribute('href') || '').includes('details.html')).length`);
+  report(links.length === 1 && links[0][1] === 'https://github.com/JohnFok119/second-ear' && links[0][2] === '_blank' && /noopener/.test(links[0][3]) && detailsLinks === 0, `end: one link, to the code, no link to details.html (${JSON.stringify(links)})`);
   report((await box()).kind === null && (await objText()) === null, 'end: no script box and no objective');
   report(!!(await rectOf('.story-pause')) && (await ev(`document.querySelectorAll('.story-dot').length`)) === 0 && (await ev(`document.querySelectorAll('.story-continue').length`)) === 0, 'end: Pause stays, no dots');
   // a click on a link must not advance or restart (cancel the navigation so the page stays)
@@ -367,11 +372,11 @@ async function run() {
           const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
           const all = (sel) => [...document.querySelectorAll(sel)].filter(vis);
           const rc = (e) => e.getBoundingClientRect();
-          for (const e of all('.cafe-bub.say, .story-talk, .story-talk-face, .story-thread, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end, .story-end-line, .story-end-links, .story-end-links a, .story-again, .story-btn, .story-ctrls, .story-bar, .cafe-em, .cafe-caption')) {
+          for (const e of all('.cafe-bub.say, .story-talk, .story-talk-face, .story-thread, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end, .story-end-slip, .story-receipt, .story-end-line, .story-end-links, .story-end-links a, .story-again, .story-btn, .story-ctrls, .story-bar, .cafe-em, .cafe-caption')) {
             const r = rc(e);
             if (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5) bad.push(e.className + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
           }
-          for (const e of all('.story-talk-who, .story-talk-text, .story-thread-name, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end-line, .story-end-links a, .story-again, .story-btn, .cafe-em-n, .cafe-caption, .cafe-hint')) {
+          for (const e of all('.story-talk-who, .story-talk-text, .story-thread-name, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end-line, .story-end-links a, .story-again, .story-btn, .story-slip-row, .story-slip em, .story-slip-head, .cafe-em-n, .cafe-caption, .cafe-hint')) {
             if (parseFloat(getComputedStyle(e).fontSize) < 14) small.push(e.className + ' ' + getComputedStyle(e).fontSize);
           }
           const talkEl = document.querySelector('.story-talk'), text = document.querySelector('.story-talk-text'), who = document.querySelector('.story-talk-who');
@@ -386,6 +391,8 @@ async function run() {
           if (talk) check('talk box', [talk], ['.cafe-bub.edge', '.cafe-mark-chip', '.cafe-em', '.story-ctrls', '.story-obj', '.cafe-caption', '.cafe-hint', '.story-tap']);
           check('ear meters', one('.cafe-em'), ['.story-obj', '.story-ctrls', '.story-tap']);
           check('objective', one('.story-obj'), ['.story-ctrls']);
+          const slip = document.querySelector('.story-receipt');
+          if (slip && vis(slip)) check('receipt', [rc(slip)], ['.story-obj', '.story-ctrls', '.cafe-em', '.cafe-bub.edge', '.cafe-mark-chip']); // the counter receipt keeps clear of the objective, the controls, the ear meters, the pinned sound bubbles and the mark chips
           const thread = document.querySelector('.story-thread'), list = document.querySelector('.story-thread-list');
           if (thread && vis(thread)) { // the message thread on the phone: clear of everything else on screen, and its messages fit
             check('thread', [rc(thread)], ['.story-tap', '.story-ctrls', '.story-obj', '.story-talk', '.cafe-em']);

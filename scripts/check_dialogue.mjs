@@ -9,7 +9,7 @@ const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v5.json'), 
 const S = await import(pathToFileURL(path.join(root, 'web/cafe/story.js')).href);
 const D = await import(pathToFileURL(path.join(root, 'web/cafe/dialogue-data.js')).href);
 const { BEATS, tick, act, initialState, beatIndex } = S;
-const { handAt, BYE, SIP, friendByeAt, friendWaveAt, friendSipAt, sipStarts } = await import(pathToFileURL(path.join(root, 'web/cafe/acts.js')).href);
+const { handAt, BYE, HANDOVER, SIP, friendByeAt, friendWaveAt, friendSipAt, sipStarts } = await import(pathToFileURL(path.join(root, 'web/cafe/acts.js')).href);
 const { SCRIPT, dialogueTick, dialoguePress, dialogueView, initialDialogue, typeTime, holdTime } = D;
 
 let fails = 0;
@@ -33,7 +33,7 @@ report(script['sit-again'].lines.length === 1 && script['sit-again'].lines[0].te
   for (const id of ids) {
     for (const [k, l] of script[id].lines.entries()) {
       const tag = `${id}#${k}`;
-      if (!['think', 'phone', 'title', 'say'].includes(l.kind)) bad.push(`${tag} kind ${l.kind}`);
+      if (!['think', 'phone', 'title', 'say', 'receipt'].includes(l.kind)) bad.push(`${tag} kind ${l.kind}`);
       if (!(typeof l.at === 'number' && l.at >= 0)) bad.push(`${tag} at ${l.at}`);
       if (!l.text || l.text.length > D.MAX_CHARS) bad.push(`${tag} text is ${l.text ? l.text.length : 0} characters`);
       if (l.kind === 'think' && l.who !== 'Me') bad.push(`${tag} think line is not "Me"`);
@@ -92,6 +92,20 @@ report(script['sit-again'].lines.length === 1 && script['sit-again'].lines[0].te
     && w.map((l) => l.at).join() === '0.6,2.4,4.2' && w.map((l) => l.text).join(' | ') === "I'm inside, by the window | one sec | okay! No rush" && D.FRIEND === 'Sam',
   `the door has no length; its thread: ${w.map((l) => `${l.at} s ${l.who}: "${l.text}"`).join(', ')}`);
   report(Math.abs(feedAt - (4.2 + D.PHONE_LAST_S)) < 1e-9 && feedAt > 6 && feedAt < 9, `the last message stays ${D.PHONE_LAST_S} s, then the phone goes back to its feed at ${feedAt.toFixed(1)} s`);
+}
+
+{ // the receipt at the counter
+  const cl = script.coffee.lines, th = cl[0], rc = cl[1], len = BEATS[beatIndex('coffee')].len;
+  report(cl.length === 2 && th.kind === 'think' && rc && rc.kind === 'receipt', 'coffee has two lines: the think line, then the receipt');
+  report(rc.at >= HANDOVER.give && rc.at < HANDOVER.give + 0.5, `the receipt opens at ${rc.at} s, just after the cup is handed over (HANDOVER.give ${HANDOVER.give} s)`);
+  report(th.at + typeTime(th) + holdTime(th) <= rc.at, `the think line has closed (${(th.at + typeTime(th) + holdTime(th)).toFixed(2)} s) before the receipt opens (${rc.at} s)`);
+  report(rc.at + D.RECEIPT_HOLD_S <= len && holdTime(rc) === D.RECEIPT_HOLD_S, `the receipt closes at ${(rc.at + D.RECEIPT_HOLD_S).toFixed(2)} s, at or before the beat's ${len} s`);
+  const st = at0('coffee', { local: 8 }), d = D.dialogueAt(st, opts), v = dialogueView(d, st, opts);
+  report(v.kind === 'receipt' && v.text === 'Two ears 68%. One ear 11%.', `untouched at coffee 8 s the receipt shows: "${v.text}"`);
+  // NOTE (brief C24 said: first press action === null, second 'next'): the receipt is the LAST line of the beat, so dialoguePress closes it AND asks for next at once, like any last line
+  const r1 = dialoguePress(d, st, opts);
+  report(r1.d.shown === null && dialogueView(r1.d, st, opts).kind === null && r1.action === 'next', `a press on the receipt puts it away; being the beat's last line, the same press gives next (action ${r1.action})`);
+  report(Object.values(D.RECEIPT).every((w) => typeof w === 'string' && !/\d\d|%/.test(w)), 'RECEIPT has no % and no two-digit number in any value (the numbers come from the clip; "1 coffee" keeps its single 1)');
 }
 
 { // the hands never share the screen with the talk box
