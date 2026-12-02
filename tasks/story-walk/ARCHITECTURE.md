@@ -306,6 +306,19 @@ As built in story-walk-C25 (2026-12-02, overnight run; waits for Johnny's look):
   `run-clicked-desktop.mp4` (31 s, clicked through), scaled to 960 px wide for the repo, with contact sheets; the
   fallback at desktop and 390 px.
 
+As built in story-walk-C26 (2026-12-02, overnight run; waits for Johnny's look):
+
+- **Gone:** `web/details.html`, `scripts/check_details_page.mjs`, `tests/test_details_page.py`, the `--page details`
+  capture option, about 185 lines of CSS only that page used (`.bigbtn` and `.seg` stay: the plain café uses them), and
+  every link and mention (`WRITEUP_URL`, the no-WebGL list's write-up link, the noscript line now links to the code).
+  `test_no_link_to_the_write_up_page_is_left` keeps it that way.
+- **Nothing else moved on screen:** the street, the seat, the plain café (desktop and 390 px) are pixel-identical before
+  and after; the no-WebGL page differs only in its links line. Stills in `docs/research/story-walk/c26/`.
+- **Orphaned, kept (Johnny's call):** `web/problem.js`, `advanced.js`, `main.js`, `scene.js`, `perception.js`,
+  `timeline.js`, `ui.js`, `floor.js` and `web/scenes/`. The no-orphan test lists exactly these as kept, so any new
+  unreachable module still fails. Also left: the plain `cafe.html` cue "Scroll for how it works" points at `#problem`,
+  an anchor no page has now.
+
 ### Decided by Johnny on the page (2026-11-26)
 
 | Question | His answer |

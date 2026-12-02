@@ -5,8 +5,8 @@ built unattended by a fresh session.** Review page (history of the questions): `
 
 ## Start here after /clear (written 2026-12-02, 00:45 Pacific, in the overnight run, after the C23 commit)
 - **Overnight run** (his go, 2026-12-01: "go overnight and inform the admiral"; contract in "Captain, 2026-12-01
-  (overnight run)" below). **Where it stands (02:20 Pacific): C23 (e6ed6dd), C24 (033e12c) and C25 are built and committed,
-  not ticked. Next: story-walk-C26**, one local commit each, no tick, no push, no pull request.
+  (overnight run)" below). **Where it stands (02:20 Pacific): C23 to C26 are built and committed, not ticked. Next: the
+  morning page, the ping, the wrap-up**, one local commit each, no tick, no push, no pull request.
 - **The briefs are written**: `tasks/story-walk/briefs/brief-C24.md`, `brief-C25.md`, `brief-C26.md` (the First Mate's
   design decisions are in them; C24 was drafted before C23 landed, so things are found by name, and C25 already knows
   C23's `out: true` and `openLeaveLine`). Dispatch each as it is to `crew-builder`, `model: sonnet`.
@@ -288,6 +288,9 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   its styles, `check_details_page.mjs`, `tests/test_details_page.py` and `--page details` are removed (they stay in
   git history) and every link to the write-up is updated (`README.md`, `web/README.md`, the no-WebGL fallback).
   *Done when:* checks + pytest pass; no link to `details.html` is left in `web/` or the READMEs; Johnny's OK.
+  *Built* 2026-12-02 (overnight run), waits for Johnny's look, not ticked: the write-up page, its check, test, styles
+  and links are gone; the old viewer's scripts stay unreachable for his call; pytest 309 passed, 1 xfailed. Stills:
+  `docs/research/story-walk/c26/`. As built: `ARCHITECTURE.md`, "As built in story-walk-C26".
 - [ ] **story-walk-C27 Words and final media.** Johnny edits every line, message and receipt word (text in chat, his edits
   go into `SCRIPT`); `check_dialogue.mjs` still passes; ARCHITECTURE beat table and `web/README.md` brought up to date;
   final desktop + 390 px stills of every beat, both walk recordings and `.lavish/story-walk/final/` re-shot.

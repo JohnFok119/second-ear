@@ -1,7 +1,7 @@
 // One headless-Chrome screenshot at a true CSS viewport width (headless --window-size will not lay out narrower than 500 px).
-// Used by capture_pixel_cafe.py for --size p390 and for the real pages (index.html, details.html). Usage: node scripts/cdp_shot.mjs <url> <out.png> <w> <h> [desktop]
+// Used by capture_pixel_cafe.py for --size p390 and for the real page (index.html). Usage: node scripts/cdp_shot.mjs <url> <out.png> <w> <h> [desktop]
 // Prints "title: <document.title>" once the page title starts with ready/failed (or "title: " on timeout), then writes the PNG.
-// A page with a café mount (index.html) reports ready when the mount is flagged: the title is then "ready errors=<data-cafe-errors>"; a page without one (details.html) is shot after 3 s.
+// A page with a café mount (index.html) reports ready when the mount is flagged: the title is then "ready errors=<data-cafe-errors>".
 // The 5th argument "desktop" turns mobile emulation off.
 import { existsSync, writeFileSync } from 'node:fs';
 import { launchChrome, sleep } from './cdp_util.mjs';
@@ -28,7 +28,6 @@ try {
       title = (await send('Runtime.evaluate', { expression: `(() => { const r = document.querySelector('[data-cafe-ready="1"]'); return r ? 'ready errors=' + r.dataset.cafeErrors : document.title; })()`, returnByValue: true })).result.value || '';
     } catch { title = ''; }
     if (/^(ready|failed)/.test(title)) break;
-    if (/\/details\.html/.test(url) && i >= 11) { title = 'ready errors=n/a (see check_details_page)'; break; }
   }
   console.log(`title: ${JSON.stringify(title)}`);
   const iw = (await send('Runtime.evaluate', { expression: 'innerWidth', returnByValue: true })).result.value;

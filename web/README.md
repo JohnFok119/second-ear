@@ -6,7 +6,7 @@ Run locally from the repo root:
 
     uv run python -m http.server -d web 8000
 
-then open http://localhost:8000 and use headphones. Do not open `index.html` or `details.html` as a `file://` URL
+then open http://localhost:8000 and use headphones. Do not open `index.html` as a `file://` URL
 (the browser blocks loading the JSON files).
 
 Data for the advanced (earlier) viewer:
@@ -26,8 +26,7 @@ never autoplays (audio needs a click), so `play=0` is the default behaviour.
 
 | page | what it is |
 |---|---|
-| `index.html` | the story walk: one full-screen stage (`<section class="cafe-hero" id="showcase">` holding `<div id="cafe-root">`, 100vh then 100dvh, `html, body { overflow: hidden }` on this page only). It opens already walking, with no start screen. `cafe/site.js` mounts it with `mountCafe(root, { story: true })`. A `<noscript>` line links to the write-up. |
-| `details.html` | the write-up and the earlier viewer, moved here from the old `index.html` word for word: `header.hero`, `#problem` (human numbers, the "hear it with my ear" player and the drag-the-sound toy, `problem.js`), `#advanced-view` (the `<details id="advanced">` earlier viewer, `advanced.js` loads `main.js` and friends only when it is opened or with `?advanced=1`) and `#how` (pipeline diagram, ML work cards, model card). The first line is a link back to the walk ("Walk through the café"). The café is not mounted here. |
+| `index.html` | the story walk: one full-screen stage (`<section class="cafe-hero" id="showcase">` holding `<div id="cafe-root">`, 100vh then 100dvh, `html, body { overflow: hidden }` on this page only). It opens already walking, with no start screen. `cafe/site.js` mounts it with `mountCafe(root, { story: true })`. A `<noscript>` line says the walk needs JavaScript and links to the code. |
 | `cafe.html` | the standalone dev and capture page for the same mount (see below) |
 
 The walk ends on a receipt with both numbers, "walk in again" and "the code". A small receipt with the same two numbers comes up at the counter when the cup is handed over.
@@ -127,7 +126,7 @@ Behaviour:
 
 Scripts (need headless Chrome and the dev server on port 8777; they start one if it is down):
 - `scripts/capture_pixel_cafe.py`: screenshot with an error check; `--page index` shoots the walk (`index.html`),
-  `--page details` the top of `details.html`, `--nowebgl` the fallback, `--story --beat <id>` one beat. Output goes to `docs/research/pixel-cafe/` unless `--out` says otherwise.
+  `--nowebgl` the fallback, `--story --beat <id>` one beat. Output goes to `docs/research/pixel-cafe/` unless `--out` says otherwise.
 - `scripts/record_pixel_cafe.py`: the 30 s walkthrough as `docs/research/pixel-cafe/recording.gif`.
 - `scripts/check_overview_markers.mjs`: node check of the overview marker maths (`node scripts/check_overview_markers.mjs`).
 
@@ -138,4 +137,3 @@ Checks (node; the browser ones need Chrome, the rest only node):
 - `scripts/check_story_sound.mjs`: the per-beat sound table against the beat table.
 - `scripts/check_marks.mjs`: the sound-marks data against `clips/cafe_v5.json`.
 - `scripts/check_story_input.mjs`: the walk in real headless Chrome (presses step the script; click, wheel, keys, Stay, Pause, swipe, end card; untouched the walk waits at the door with the messages on the phone, then one press there runs the 74 s to the end card with every line once; 390 px, 14 px floor, no console errors).
-- `scripts/check_details_page.mjs`: `details.html` (and `?advanced=1`) in real headless Chrome with no console errors.

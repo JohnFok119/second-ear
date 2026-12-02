@@ -23,25 +23,14 @@ def test_index_is_the_stage_only():
     first = re.search(r"<(section|header|main|nav|div)[ >]", body)
     assert first and first.group(1) == "section"
     assert 'id="cafe-root"' in _hero_section()
-    # the write-up and the earlier viewer moved to details.html; nothing of them stays on the stage page
+    # the site is only the walk; nothing of the old write-up or the earlier viewer stays on the stage page
     for gone in ('class="hero"', 'id="problem"', 'id="advanced"', 'id="advanced-view"', 'id="how"', "<main", "<footer"):
         assert gone not in html, gone
     assert re.search(r"html,\s*body\s*\{[^}]*overflow:\s*hidden", html)  # one full-screen stage: nothing scrolls
     assert '<script type="importmap">' in html
-    assert "<noscript>" in html and 'href="details.html"' in html
+    assert "<noscript>" in html and 'href="https://github.com/JohnFok119/second-ear"' in html.split("<noscript>")[1].split("</noscript>")[0]
+    assert "write-up" not in html.split("<noscript>")[1].split("</noscript>")[0]
     assert "Second Ear: where do you hear it?" in html and 'name="description"' in html
-
-
-def test_details_page_carries_the_write_up():
-    html = _read("details.html")
-    body = html[html.index("<body>"):]
-    assert 'id="cafe-root"' not in html and 'id="showcase"' not in html and "cafe/site.js" not in html
-    assert 'href="index.html">Walk through the café' in html
-    assert body.index("Walk through the café") < body.index('<header class="hero">')
-    assert body.index('id="problem"') < body.index('id="advanced"') < body.index('id="how"')
-    assert not re.search(r'href="#showcase"', html)
-    for need in ('src="problem.js"', 'src="advanced.js"', '<script type="importmap">'):
-        assert need in html, need
 
 
 def test_hero_css_fills_the_viewport():
@@ -77,8 +66,6 @@ def test_no_showcase_js_script_tag():
     assert not (WEB / "showcase.js").exists()
     assert 'src="cafe/site.js"' in html
     assert 'src="advanced.js"' not in html and 'src="problem.js"' not in html
-    details = _read("details.html")
-    assert 'src="problem.js"' in details and 'src="advanced.js"' in details
 
 
 def test_site_mounts_the_story_walk():
@@ -123,7 +110,7 @@ def test_relative_imports_exist():
 
 
 def test_page_module_scripts_resolve_and_no_orphan_modules():
-    """Every module script of index.html and details.html exists and its relative imports resolve; every web/*.js and
+    """Every module script of index.html exists and its relative imports resolve; every web/*.js and
     web/cafe/*.js is reached from a page (directly or through imports, including the lazy import of main.js)."""
     reached: set[Path] = set()
 
@@ -136,12 +123,28 @@ def test_page_module_scripts_resolve_and_no_orphan_modules():
         for rel in _IMPORT.findall(js.read_text(encoding="utf-8")):
             walk(js.parent / rel)
 
-    for page in ("index.html", "details.html"):
+    for page in ("index.html",):
         scripts = _MODULE_SCRIPT.findall(_read(page))
         assert scripts, page
         for src in scripts:
             walk(WEB / src)
     # cafe.html (the capture page) loads cafe/cafe.js inline
     walk(WEB / "cafe" / "cafe.js")
+    # The old viewer's scripts were loaded only by the write-up page, removed in story-walk-C26. They stay on disk
+    # until Johnny decides whether they go; this list is exact, so any new unreachable module still fails.
+    kept_unreached = {"problem.js", "advanced.js", "main.js", "scene.js", "perception.js", "timeline.js", "ui.js", "floor.js"}
     on_disk = {p.resolve() for p in [*WEB.glob("*.js"), *(WEB / "cafe").glob("*.js")]}
-    assert on_disk - reached == set(), sorted(p.name for p in on_disk - reached)
+    unreached = {p.name for p in on_disk - reached}
+    assert unreached <= kept_unreached, sorted(unreached - kept_unreached)
+
+
+def test_no_link_to_the_write_up_page_is_left():
+    root = WEB.parent
+    gone = "details" + ".html"
+    assert not (WEB / gone).exists()
+    files = [p for pat in ("*.html", "*.js", "*.css", "*.md") for p in WEB.rglob(pat)]
+    files += [root / "README.md", *(p for p in (root / "scripts").rglob("*") if p.is_file()), *(p for p in (root / "tests").rglob("*.py"))]
+    for p in files:
+        if p.resolve() == Path(__file__).resolve() or not p.is_file() or "__pycache__" in p.parts:
+            continue
+        assert gone not in p.read_text(encoding="utf-8", errors="ignore"), f"{p} still mentions {gone}"

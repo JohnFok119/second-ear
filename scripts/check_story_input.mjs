@@ -350,8 +350,7 @@ async function run() {
   const bars = await ev(`Array.from(document.querySelectorAll('.story-end .story-slip-bar > span')).map((e) => e.style.width)`);
   report(bars.length === 2 && bars[0] === `${n.two}%` && bars[1] === `${n.one}%`, `end: the two bars are as wide as the numbers (${JSON.stringify(bars)})`);
   const links = await ev(`Array.from(document.querySelectorAll('.story-end-links a')).map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel])`);
-  const detailsLinks = await ev(`Array.from(document.querySelectorAll('.story-end a')).filter((a) => (a.getAttribute('href') || '').includes('details.html')).length`);
-  report(links.length === 1 && links[0][1] === 'https://github.com/JohnFok119/second-ear' && links[0][2] === '_blank' && /noopener/.test(links[0][3]) && detailsLinks === 0, `end: one link, to the code, no link to details.html (${JSON.stringify(links)})`);
+  report(links.length === 1 && links[0][1] === 'https://github.com/JohnFok119/second-ear' && links[0][2] === '_blank' && /noopener/.test(links[0][3]), `end: one link, to the code (${JSON.stringify(links)})`);
   report((await box()).kind === null && (await objText()) === null, 'end: no script box and no objective');
   report(!!(await rectOf('.story-pause')) && (await ev(`document.querySelectorAll('.story-dot').length`)) === 0 && (await ev(`document.querySelectorAll('.story-continue').length`)) === 0, 'end: Pause stays, no dots');
   // a click on a link must not advance or restart (cancel the navigation so the page stays)

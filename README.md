@@ -25,14 +25,14 @@ Design: [ARCHITECTURE.md](ARCHITECTURE.md) · Plain-English write-up of each pha
 
 The front page ([index.html](web/index.html)) is now one first-person walk through the café: you come in from the
 street, hear it with two ears, then with my ear, get a coffee, and leave. It starts walking on its own, and you can
-step between moments by clicking, scrolling, using the arrow keys or swiping. The write-up and the earlier viewer
-live on [details.html](web/details.html), and the walk's last card links to both.
+step between moments by clicking, scrolling, using the arrow keys or swiping. The site is the walk alone: it ends on a
+receipt with a link to the code.
 
 Honesty notes: the café sound is computed for the seat only, the walking sound is approximate, and the marks on screen
 are the model's guesses, not the truth.
 
 Run the checks with `uv run pytest -q`. The node check scripts (the walk's beats, path, sound, marks, inputs in a real
-headless Chrome, and the details page) are listed in [web/README.md](web/README.md).
+headless Chrome) are listed in [web/README.md](web/README.md).
 
 ## Results
 

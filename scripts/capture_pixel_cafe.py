@@ -5,7 +5,6 @@ Runs Chrome once with --dump-dom to read the page title (ready errors=N), then o
 --size p390 is a true 390x844 CSS layout (scripts/cdp_shot.mjs, DevTools device metrics): headless --window-size will not lay out narrower than 500 px.
 Usage: uv run python scripts/capture_pixel_cafe.py --size desktop --cam seat --out docs/research/pixel-cafe/x.png
        --page index shoots index.html (the story walk, opens on the street beat; no capture params; reads data-cafe-errors from the mount);
-       --page details shoots the top of details.html (the write-up; errors are checked by scripts/check_details_page.mjs).
        --nowebgl forces the still-image fallback path (cafe.html, or index.html with --page index: the walk's steps + audio fallback).
        --story --beat <id> --u <0..1> shoots one beat of the story walk (cafe.html?story=1&beat=..&u=..).
 """
@@ -61,7 +60,7 @@ def main() -> int:
     ap.add_argument("--noroof", action="store_true", help="with --cam free: hide the ceiling")
     ap.add_argument("--yaw", type=float, default=0.0, help="seat camera yaw in degrees, + = turn left")
     ap.add_argument("--ear", default=None, choices=["two", "mine"], help="passed through as ?ear= (Listen as)")
-    ap.add_argument("--page", default="cafe", choices=["cafe", "index", "details"], help="cafe.html (default), index.html (the walk) or details.html (the write-up)")
+    ap.add_argument("--page", default="cafe", choices=["cafe", "index"], help="cafe.html (default) or index.html (the walk)")
     ap.add_argument("--story", action="store_true", help="the story walk (cafe.html only); needs --beat")
     ap.add_argument("--beat", default=None, help="with --story: the beat id (street, wait, enter, sit-two, ...)")
     ap.add_argument("--u", type=float, default=0.0, help="with --story: how far through the beat, 0..1")
@@ -74,8 +73,6 @@ def main() -> int:
     w, h = SIZES[a.size]
     if a.page == "index":
         url = f"http://127.0.0.1:{PORT}/index.html" + ("?nowebgl=1" if a.nowebgl else "")
-    elif a.page == "details":
-        url = f"http://127.0.0.1:{PORT}/details.html"
     else:
         query = (f"still=1&t={a.t}&cam={a.cam}" + (f"&mode={a.mode}" if a.mode else "")
                  + (f"&yaw={a.yaw}" if a.yaw else "") + (f"&ear={a.ear}" if a.ear else "") + ("&nowebgl=1" if a.nowebgl else "")
@@ -100,9 +97,6 @@ def main() -> int:
             r = subprocess.run([node, str(ROOT / "scripts" / "cdp_shot.mjs"), url, str(out), str(w), str(h), *(["desktop"] if a.size != "p390" else [])],
                                check=False, capture_output=True, text=True, timeout=240, cwd=ROOT)
             sys.stdout.write(r.stdout)
-            if a.page == "details":
-                print(f"wrote {out} (details.html: console errors are checked by scripts/check_details_page.mjs)")
-                return 0 if r.returncode == 0 else 1
             m = re.search(r"ready errors=(\d+)", r.stdout)
             if r.returncode != 0 or not m:
                 sys.stderr.write(r.stderr)
