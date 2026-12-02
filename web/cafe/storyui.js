@@ -1,7 +1,7 @@
 // Story-mode screen layer (tasks/story-walk/ARCHITECTURE.md, "Page" and "Story-game text"): the script's lines (talk box with
 // its face, chapter card or cinema bars with the two ears, the message thread on the phone at the door, objective), the small
 // "tap" hint at the door, the chips (Pause, Stay, ear, Sound), and the inputs, all in the toy look of story-walk-C21 (style.css,
-// the .story-mode tokens). A press (click, tap, Space, Right, wheel down, swipe up) moves the script one step through
+// the .story-mode tokens). A press (click, tap, Space, Enter, Right, wheel down, swipe up outside the seat) moves the script one step through
 // dialoguePress. No three.js; cafe.js hands in the callbacks and, every frame, where the phone's screen is (placeThread) and where the chalk sign is (placeSign: the street title flies there; placeSignFace: on narrow screens its crisp canvas is laid over the sign's face).
 // Reduced motion (prefers-reduced-motion: reduce): lines show whole.
 import { BEATS } from './story.js';
@@ -261,6 +261,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   const own = (e) => e.target && e.target.closest && e.target.closest('button, input, a, summary, select, textarea');
   let downAt = null, lastWheel = -1e9;
 
+  // press: click or tap on empty stage, Space, Enter, Right, wheel down, swipe up (not on a seated beat); prev: Left, wheel up
   const onDown = (e) => {
     if (own(e) || (e.pointerType === 'mouse' && e.button !== 0)) { downAt = null; return; }
     downAt = { x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType === 'touch' };
@@ -270,7 +271,8 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y, touch = downAt.touch;
     downAt = null;
     const adx = Math.abs(dx), ady = Math.abs(dy);
-    if (touch && ady >= SWIPE_PX && ady > 2 * adx) { if (dy < 0) press(); else act({ type: 'prev' }); } // clearly vertical; a sideways or diagonal drag is look-around
+    // a touch drag of SWIPE_PX or more, clearly vertical: up is a press, but not on a seated beat, where any touch drag is the head turn; down does nothing (it is not in the input map)
+    if (touch && ady >= SWIPE_PX && ady > 2 * adx) { if (dy < 0 && BEATS[getState().i].cam !== 'seat') press(); }
     else if (adx < TAP_PX && ady < TAP_PX) press();                                                    // a tap on empty stage
   };
   const onCancel = () => { downAt = null; };
@@ -285,7 +287,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   const onKey = (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     if (own(e)) return;
-    if (e.key === 'ArrowRight' || e.key === ' ' || e.code === 'Space') { e.preventDefault(); press(); }
+    if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ' || e.code === 'Space') { e.preventDefault(); press(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); act({ type: 'prev' }); }
   };
   stage.addEventListener('pointerdown', onDown);
@@ -308,7 +310,10 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
     document.documentElement.classList.remove('story-lock');
   }
 
-  return { update, destroy, press, placeThread, placeSign, placeSignFace, view: () => dialogueView(dlg, getState(), dOpts), dialogue: () => dlg, resetDialogue: () => { dlg = initialDialogue(); } };
+  return { update, destroy, press, placeThread, placeSign, placeSignFace, view: () => dialogueView(dlg, getState(), dOpts), dialogue: () => dlg,
+    // how many lines of the current beat have not closed yet (a shown line counts as left)
+    linesLeft: () => { const id = BEATS[getState().i].id; const n = (dOpts.script[id] ? dOpts.script[id].lines : []).length; return dlg.beat !== id ? n : Math.max(0, n - (dlg.shown ? dlg.shown.k : dlg.k)); },
+    resetDialogue: () => { dlg = initialDialogue(); } };
 }
 
 // No-WebGL fallback of the walk: the script's lines as numbered steps (the inner voice as it is, phone messages as "Name: text"),

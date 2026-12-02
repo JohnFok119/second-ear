@@ -5,8 +5,8 @@ built unattended by a fresh session.** Review page (history of the questions): `
 
 ## Start here after /clear (written 2026-12-02, 00:45 Pacific, in the overnight run, after the C23 commit)
 - **Overnight run** (his go, 2026-12-01: "go overnight and inform the admiral"; contract in "Captain, 2026-12-01
-  (overnight run)" below). **Where it stands: C23 is built and committed (e6ed6dd), not ticked. Next: story-walk-C24,
-  then C25, then C26**, one local commit each, no tick, no push, no pull request.
+  (overnight run)" below). **Where it stands (02:20 Pacific): C23 (e6ed6dd), C24 (033e12c) and C25 are built and committed,
+  not ticked. Next: story-walk-C26**, one local commit each, no tick, no push, no pull request.
 - **The briefs are written**: `tasks/story-walk/briefs/brief-C24.md`, `brief-C25.md`, `brief-C26.md` (the First Mate's
   design decisions are in them; C24 was drafted before C23 landed, so things are found by name, and C25 already knows
   C23's `out: true` and `openLeaveLine`). Dispatch each as it is to `crew-builder`, `model: sonnet`.
@@ -280,6 +280,9 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   sound); reduced motion gets whole lines and cuts; the no-WebGL fallback lists the script lines.
   `check_story_input.mjs` keeps the sound-drift assertion (under 0.3 s). *Done when:* checks + pytest pass; one muted
   recording of a run with only the door tap and one of a clicked-through run; Johnny's OK.
+  *Built* 2026-12-02 (overnight run), waits for Johnny's look, not ticked: Enter is a press, swipe down is nothing, a
+  swipe on a seat beat is only the head turn; reduced motion shows the goodbye; pytest 310 passed, 1 xfailed. Media:
+  `docs/research/story-walk/c25/`. As built: `ARCHITECTURE.md`, "As built in story-walk-C25".
 - [ ] **story-walk-C26 The write-up page goes.** No notebook (Johnny, 2026-11-28: "leave the notebook out, the idea at that
   time was to get rid of static text from the website and solely make it this video walk through"). `web/details.html`,
   its styles, `check_details_page.mjs`, `tests/test_details_page.py` and `--page details` are removed (they stay in

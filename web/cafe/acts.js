@@ -42,8 +42,8 @@ export function waveAmount(s, len, hold = false) {
 export const BYE = { say: 0.4, wave: { at: 0.5, len: 1.4 }, hand: { at: 0.9, len: 1.5 }, walk: 1.8 }; // hand.len = hand.js's own 1.5 s wave
 
 /** The friend's goodbye wave on the leave beat: null, or { s, hold: false, turn: 0, len, out } (he already faces the visitor; out: the arm tips away from the head, he is seen from the front). Reduced motion (hold): null, the visitor is already outside. */
-export function friendByeAt(local, hold = false) {
-  if (hold) return null;
+export function friendByeAt(local, hold = false, bubble = false) {
+  if (hold) return bubble ? { s: 0, hold: true, turn: 0, len: BYE.wave.len, out: true } : null; // reduced motion: a held raised arm while the "Bye!" bubble is up
   const s = local - BYE.wave.at;
   return s >= 0 && s <= BYE.wave.len ? { s, hold: false, turn: 0, len: BYE.wave.len, out: true } : null;
 }

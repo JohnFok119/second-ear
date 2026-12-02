@@ -291,6 +291,21 @@ As built in story-walk-C24 (2026-12-02, overnight run; waits for Johnny's look):
   number: "1 coffee" stays), `check_story_input.mjs` (reads the receipt as a line; it overlaps no objective, controls, ear
   meters, pinned bubble or mark chip; the end card's rows, bar widths and its one link).
 
+As built in story-walk-C25 (2026-12-02, overnight run; waits for Johnny's look):
+
+- **The input map** (`storyui.js` inputs block): a press is a click or tap on the empty stage, Space, Enter, Right arrow,
+  wheel down (one per 600 ms) or a touch swipe up; `prev` is Left arrow or wheel up. A touch swipe down does nothing now
+  (it was `prev`). On seated beats a touch drag is the head turn and never a press, so a swipe up there does nothing; a
+  tap still presses. `linesLeft()` tells how many lines a beat still has.
+- **Reduced motion:** the `leave` beat holds the seat pose until its lines (the "Bye!") are done, and the friend holds his
+  wave while his bubble is up (`friendByeAt(local, hold, bubble)`), so the goodbye is seen without motion.
+- **No WebGL:** the steps list is every non-title script line in order, phone and say lines as "Name: text" (10 lines).
+- **Checks:** `check_story_input.mjs` section 5 (Enter like Space), new 5b (touch swipes on the door and on a seat beat),
+  new 10 (the no-WebGL list); section 8's phone swipes follow the new map; the sound drift stays under 0.3 s (0.231 s).
+- **Media:** `docs/research/story-walk/c25/run-door-tap-desktop.mp4` (98 s, one tap at the door) and
+  `run-clicked-desktop.mp4` (31 s, clicked through), scaled to 960 px wide for the repo, with contact sheets; the
+  fallback at desktop and 390 px.
+
 ### Decided by Johnny on the page (2026-11-26)
 
 | Question | His answer |

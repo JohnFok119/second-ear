@@ -1,5 +1,6 @@
 // Records the untouched story walk (index.html, live story mode) from the street to the end card, silent, as an mp4.
-// Usage: node scripts/record_story.mjs <desktop|phone> <out.mp4> [seconds]
+// Usage: node scripts/record_story.mjs <desktop|phone> <out.mp4> [seconds|clicks]
+//   With the word `clicks` the visitor clicks through: one click on the empty stage (the door point) every 1.5 s until the end card shows (error after 120 s), then 3 s on the card.
 //   With [seconds] the recording is a short one: it stops that long after the screencast starts, with no door click and no wait for the end card.
 //   desktop = 1280x800, phone = 390x844 (device metrics, mobile emulation). Node >= 22 (global WebSocket), Chrome and ffmpeg on PATH.
 // The visitor is simulated by one click on the empty stage once the door has played its three messages and the phone is back on its feed (since story-walk-C20 the door has no end of its own: without this click the walk would stand there). Frames come from Page.startScreencast
@@ -15,9 +16,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const FPS = 30;
 const [kind, out, secArg] = process.argv.slice(2);
-const SHORT_S = secArg ? Number(secArg) : null;
+const CLICKS = secArg === 'clicks';
+const SHORT_S = secArg && !CLICKS ? Number(secArg) : null;
 const SIZES = { desktop: [1280, 800, false], phone: [390, 844, true] };
-if (!SIZES[kind] || !out) { console.error('usage: node scripts/record_story.mjs <desktop|phone> <out.mp4> [seconds]'); process.exit(2); }
+if (!SIZES[kind] || !out) { console.error('usage: node scripts/record_story.mjs <desktop|phone> <out.mp4> [seconds|clicks]'); process.exit(2); }
 if (SHORT_S !== null && !(SHORT_S > 0)) { console.error('seconds must be a positive number'); process.exit(2); }
 if (!existsSync(CHROME)) { console.error('no Chrome'); process.exit(2); }
 const [W, H, mobile] = SIZES[kind];
@@ -57,7 +59,19 @@ try {
   await send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
 
   if (SHORT_S !== null) await sleep(SHORT_S * 1000);
-  else {
+  else if (CLICKS) {
+    // a clicked-through run: the same empty-stage point as the door click, every 1.5 s, until the end card shows
+    const [cx, cy] = [300, 430];
+    const t0 = Date.now();
+    while (!(await rectOf('.story-end'))) {
+      if (Date.now() - t0 > 120000) throw new Error('the end card never showed within 120 s of clicking');
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cx, y: cy });
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cx, y: cy, button: 'left', buttons: 1, clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cx, y: cy, button: 'left', buttons: 0, clickCount: 1 });
+      await sleep(1500);
+    }
+    await sleep(3000); // hold on the card
+  } else {
     // the visitor: one click on the empty stage once the wait beat has played its messages (thread gone, feed back)
     const atDoor = await waitFor(() => ev(`!!(window.__cafe.dialogue && window.__cafe.dialogue.thread.length === 0 && window.__cafe.story.i === 1 && /* the wait beat */  window.__cafe.story.local > 8)`), 60000, 100);
     if (!atDoor) throw new Error('the wait beat never finished its messages');

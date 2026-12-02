@@ -351,6 +351,7 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   }
   report(handOk, `handAt('leave') is wave from ${BYE.hand.at} to ${BYE.hand.at + BYE.hand.len} s and none elsewhere and under hold`);
   report(friendByeAt(1).out === true && !('out' in friendWaveAt(4)), 'friendByeAt carries out: true (arm tips away from the head); friendWaveAt carries no out');
+  { const h = friendByeAt(1, true, true); report(!!h && h.hold === true && h.out === true && friendByeAt(1, true, false) === null && friendByeAt(1, true) === null, 'friendByeAt(1, true, true) is a held wave (hold true); friendByeAt(1, true, false) is null'); }
   report(byeOk, `friendByeAt is set from ${BYE.wave.at} to ${BYE.wave.at + BYE.wave.len} s and null elsewhere and under hold`);
   const iv = clip.sources.find((s) => s.id === 'talk_front').intervals, dur = clip.duration_s;
   let bad = 0, nIn = 0;

@@ -68,10 +68,10 @@ async function clickSel(sel) {
 }
 const wheel = (dy, x = 640, y = 300) => cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: dy });
 async function key(k) {
-  const map = { ArrowRight: [39, 'ArrowRight'], ArrowLeft: [37, 'ArrowLeft'], ' ': [32, 'Space'] };
+  const map = { ArrowRight: [39, 'ArrowRight'], ArrowLeft: [37, 'ArrowLeft'], ' ': [32, 'Space'], Enter: [13, 'Enter'] };
   const [vk, code] = map[k];
   const base = { key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk };
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...base, ...(k === ' ' ? { text: ' ' } : {}) });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...base, ...(k === ' ' ? { text: ' ' } : k === 'Enter' ? { text: '\r' } : {}) });
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
 }
 async function touch(points) {
@@ -256,8 +256,19 @@ async function run() {
   report((await beat()) === 'sit-again' && sameLine(kb, SCRIPT['sit-again'].lines[0]) && kb.typed === kb.text, `Space opens the line, ArrowRight finishes its typing, the beat stays (got ${await beat()}, "${kb.typed}")`);
   await key(' '); await waitBeat('leave');
   report((await beat()) === 'leave', `the next Space, with no line left, moves on (got ${await beat()})`);
+  // Enter is a press like Space
+  await parkAt('sit-again'); await blur();
+  await key('Enter'); await waitFor(async () => !!(await ds()).shown, 3000, 40);
+  await key('ArrowRight'); await waitFor(async () => (await dv()).done, 3000, 40);
+  const ke = await box();
+  report((await beat()) === 'sit-again' && sameLine(ke, SCRIPT['sit-again'].lines[0]) && ke.typed === ke.text, `Enter opens the line, ArrowRight finishes its typing, the beat stays (got ${await beat()}, "${ke.typed}")`);
+  await key('Enter'); await waitBeat('leave');
+  report((await beat()) === 'leave', `the next Enter, with no line left, moves on (got ${await beat()})`);
+  await sleep(300); await openLeaveLine(() => key('Enter'));
+  await key('Enter'); await waitBeat('end');
+  report((await beat()) === 'end', `Enter on a beat with no line left -> next (got ${await beat()})`);
   // ArrowLeft replays the lines of the beat it goes back to
-  await key('ArrowLeft'); await waitBeat('sit-again'); await sleep(150);
+  await parkAt('leave'); await key('ArrowLeft'); await waitBeat('sit-again'); await sleep(150);
   const back = await ds();
   report(back.beat === 'sit-again' && back.k === 0 && back.shown === null, `ArrowLeft goes back and that beat's lines start from the top (${JSON.stringify(back)})`);
   // with the canvas focused (a click on it focuses it when it is focusable) keys must still work
@@ -265,6 +276,33 @@ async function run() {
   await ev(`(() => { const c = document.querySelector('canvas'); if (c) c.focus(); return document.activeElement && document.activeElement.tagName; })()`);
   await key('ArrowRight'); await sleep(300);
   console.log(`INFO ArrowRight with canvas focused: beat=${await beat()}`);
+
+  // 5b. touch: a swipe up is a press except on a seated beat, a swipe down is nothing, a tap is a press everywhere
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  await sleep(300);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const UP = [[640, 600], [640, 560], [640, 520], [640, 480]], DOWN = [[640, 480], [640, 520], [640, 560], [640, 600]];
+  await parkAt('wait'); await blur();
+  let t0s = await ds();
+  await touch(UP); await sleep(300);
+  let t1s = await ds();
+  report((await beat()) === 'wait' && !same(t0s, t1s) && t1s.shown && t1s.shown.k === 0, `5b a: on the door a swipe up of 120 px is one press (script ${JSON.stringify(t0s)} -> ${JSON.stringify(t1s)})`);
+  await touch(DOWN); await sleep(300);
+  let t2s = await ds();
+  report((await beat()) === 'wait' && same(t1s, t2s), `5b b: on the door a swipe down of 120 px changes nothing (beat ${await beat()}, script ${JSON.stringify(t2s)})`);
+  await parkAt('sit-two'); await blur();
+  t0s = await ds();
+  await touch(UP); await sleep(300);
+  t1s = await ds();
+  report((await beat()) === 'sit-two' && same(t0s, t1s), `5b c1: on sit-two a vertical swipe up of 120 px changes neither the beat nor the script (beat ${await beat()}, script ${JSON.stringify(t1s)})`);
+  await touch([[640, 400]]); await sleep(300);
+  t2s = await ds();
+  report((await beat()) === 'sit-two' && !same(t1s, t2s) && t2s.shown && t2s.shown.k === 0, `5b c2: on sit-two a tap is still one press (script ${JSON.stringify(t1s)} -> ${JSON.stringify(t2s)})`);
+  await touch([[500, 400], [560, 404], [620, 408], [650, 410]]); await sleep(300);
+  const t3s = await ds();
+  report((await beat()) === 'sit-two' && same(t2s, t3s), `5b d: on sit-two a sideways drag of 150 px changes neither the beat nor the script (beat ${await beat()}, script ${JSON.stringify(t3s)})`);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await sleep(300);
 
   // 6. Stay
   await parkAt('sit-two'); await unpark();
@@ -338,8 +376,11 @@ async function run() {
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await sleep(800);
   await parkAt('sit-again');
-  await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await waitFor(async () => !!(await ds()).shown, 3000, 40);
-  report((await beat()) === 'sit-again' && (await box()).kind === 'think', `phone: vertical swipe up is a press, the line opens (beat ${await beat()})`);
+  await touch([[195, 500]]); await waitFor(async () => !!(await ds()).shown, 3000, 40);
+  report((await beat()) === 'sit-again' && (await box()).kind === 'think', `phone: a tap is a press, the line opens (beat ${await beat()})`);
+  await parkAt('sit-again');
+  await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await sleep(300);
+  report((await beat()) === 'sit-again' && (await ds()).shown === null, `phone: a vertical swipe up on a seat beat is the head turn, not a press (beat ${await beat()})`);
   await parkAt('leave');
   await openLeaveLine(() => touch([[195, 600], [195, 560], [195, 520], [195, 480]]));
   await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await waitBeat('end');
@@ -347,8 +388,8 @@ async function run() {
   await parkAt('sit-mine');
   await touch([[80, 400], [130, 404], [200, 408], [280, 410]]); await sleep(300);
   report((await beat()) === 'sit-mine' && (await ds()).shown === null, `phone: horizontal drag on a seat beat is not a press: same beat, no line opened (got ${await beat()})`);
-  await touch([[195, 300], [195, 360], [195, 420]]); await waitFor(async () => (await beat()) !== 'sit-mine', 3000, 40);
-  report((await beat()) === 'sit-two' || (await beat()) === 'switch', `phone: vertical swipe down -> prev (got ${await beat()})`);
+  await touch([[195, 300], [195, 360], [195, 420]]); await sleep(300);
+  report((await beat()) === 'sit-mine' && (await ds()).shown === null, `phone: vertical swipe down is nothing: same beat, no line opened (got ${await beat()})`);
   const sw = await ev('document.documentElement.scrollWidth');
   report(sw <= 390, `scrollWidth ${sw} <= 390`);
   const vw = await ev('innerWidth');
@@ -598,6 +639,18 @@ async function run() {
   await waitFor(() => ev(`!!(window.__cafe.audio && window.__cafe.audio.playing())`), 8000, 100);
   const t0 = await ev(`window.__cafe.audio.time()`); await sleep(2000); const t1 = await ev(`window.__cafe.audio.time()`);
   report(t1 - t0 > 1.5, `cafe.html plain: after Play the audio plays and its time advances (${t0.toFixed(2)} -> ${t1.toFixed(2)})`);
+
+  // 10. no WebGL: the fallback page lists the script's lines as numbered steps under the still image
+  await cdp.send('Page.navigate', { url: URL + '&nowebgl=1' });
+  await sleep(500);
+  const ready3 = !!(await waitFor(() => ev(`!!(document.querySelector('[data-cafe-fallback="1"]') && document.querySelector('.story-steps-list li'))`), 45000, 300));
+  report(ready3, 'no WebGL: the page marks itself as the fallback and shows the steps list');
+  if (ready3) {
+    const got = await ev(`Array.from(document.querySelectorAll('.story-steps-list li')).map((e) => e.textContent)`);
+    const want = BEAT_IDS.flatMap((id) => SCRIPT[id].lines.filter((l) => l.kind !== 'title').map((l) => (l.kind === 'phone' || l.kind === 'say' ? `${l.who}: ${l.text}` : l.text)));
+    report(got.length === want.length && got.every((t, k) => t === want[k]), `no WebGL: the steps list is every script line that is not a title, in order, phone and say as "Name: text" (${got.length} of ${want.length})`);
+    report(!!(await ev(`!!document.querySelector('.cafe-fallback')`)), 'no WebGL: the still image .cafe-fallback is there');
+  }
 
   await sleep(300);
   report(errors.length === 0, `no console errors or exceptions during the run${errors.length ? ' :: ' + errors.slice(0, 5).join(' | ') : ''}`);

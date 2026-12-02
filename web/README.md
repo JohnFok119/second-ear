@@ -43,8 +43,8 @@ the beat table in `story.js` (street, wait, enter, sit-two, switch, sit-mine, co
 the camera, the café and street sound, the marks and the screen layer. The words are a script in `dialogue-data.js`:
 per beat an objective line and a list of lines (the inner voice in a talk box, chapter cards, the friend's messages
 on the phone at the door). A line opens at its time, an inner-voice line types out, it stays 4.5 s and moves on by
-itself; a press (click, tap, Space, Right, wheel down, swipe up) moves the script one step at once: finish the typing,
-then the next line, then the next beat. Left and wheel up go back a beat. Everyone stops at the door (`wait` has no
+itself; a press (click or tap on empty stage, Space, Enter, Right, wheel down, swipe up outside the seat) moves the script one step at once: finish the typing,
+then the next line, then the next beat. Left and wheel up go back a beat; a swipe down does nothing, and on a seated beat a touch drag turns the head and is never a press. Everyone stops at the door (`wait` has no
 length): three messages arrive on the raised phone, it goes back to its feed, and the walk stands there until a press;
 from that press the rest plays by itself, 74 s. The messages are DOM text laid over the 3D phone's screen
 (`hand.js` `threadRect`, `storyui.js` `placeThread`), because the pixel pass cannot carry a sentence on a phone screen.

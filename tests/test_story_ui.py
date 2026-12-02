@@ -13,7 +13,7 @@ def test_storyui_has_the_story_strings():
     for needle in ("createStoryUI", "WHEEL_MS = 600", "prefers-reduced-motion",
                    "passive: false", "aria-label", "Move on", "Two ears", "My ear",
                    "dialoguePress", "dialogueTick", "dialogueView", "story-talk", "story-thread", "placeThread", "story-chapter", "story-obj",
-                   "story-tap", "story-talk-face", "story-chapter-art", "placeSign", "story-chapter-card", "placeSignFace", "story-signface", "quadMatrix", "story-receipt", "story-slip", "scriptNumbers"):
+                   "story-tap", "story-talk-face", "story-chapter-art", "placeSign", "story-chapter-card", "placeSignFace", "story-signface", "quadMatrix", "story-receipt", "story-slip", "scriptNumbers", "'Enter'", "linesLeft"):
         assert needle in src, needle
     assert "RESULT_LINE" not in src and "68%" not in src  # the numbers come from the clip, never typed here
     # the words come from the script (dialogue-data.js), not from the beat table or the screen layer

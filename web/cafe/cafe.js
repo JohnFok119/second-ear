@@ -303,10 +303,11 @@ export async function mountCafe(root, opts = {}) {
         const sb = storyOn ? BEATS[story.i] : null;
         const withTarget = (w, pos) => (w ? { ...w, target: { x: pos.x, z: pos.z } } : w); // where the visitor is on the enter path
         const holdActs = !!sb && reduced && !still && sb.cam === 'walk';
-        people.update(t, camera, sb ? { friendWave: sb.id === 'enter' ? withTarget(friendWaveAt(story.local, holdActs), storycam.pathPose(story).pos) : sb.id === 'leave' ? friendByeAt(story.local, holdActs) : null, barista: sb.id === 'coffee' && !holdActs ? baristaAt(story.local) : null } : null);
+        const dv = storyOn && storyUi ? storyUi.view() : null;
+        people.update(t, camera, sb ? { friendWave: sb.id === 'enter' ? withTarget(friendWaveAt(story.local, holdActs), storycam.pathPose(story).pos) : sb.id === 'leave' ? friendByeAt(story.local, holdActs, !!dv && dv.kind === 'say') : null, barista: sb.id === 'coffee' && !holdActs ? baristaAt(story.local) : null } : null);
         if (storyOn) {
           hearing.setVisible(BEATS[story.i].marks); // sound marks only from the café door onward
-          const dv = storyUi ? storyUi.view() : null; hearing.setSay(dv && dv.kind === 'say' ? { by: dv.by, text: dv.text } : null);
+          hearing.setSay(dv && dv.kind === 'say' ? { by: dv.by, text: dv.text } : null);
           if (clipTimeAt(story) === null) { // street and door: the walkers would stand outside, so they stay out of the shot
             for (const id of ['walker1', 'walker2']) { people.byId[id].root.visible = false; people.byId[id].ind.g.visible = false; }
           }
@@ -314,7 +315,9 @@ export async function mountCafe(root, opts = {}) {
         if (mode === 'overview') { overview.update(t); outdoor.updateView(camera); syncLive(); }
         else if (storyOn && storycam) {
           // reduced motion: walking beats show their end pose, so beats change by cut
-          const cs = reduced && !still && BEATS[story.i].cam === 'walk' ? { ...story, local: BEAT_TIME[BEATS[story.i].id] } : story;
+          // (the leave beat keeps the seat pose until its lines are done, so the friend's "Bye!" bubble is seen)
+          const byeFirst = reduced && !still && sb.id === 'leave' && !!storyUi && storyUi.linesLeft() > 0;
+          const cs = reduced && !still && BEATS[story.i].cam === 'walk' ? { ...story, local: byeFirst ? 0 : BEAT_TIME[BEATS[story.i].id] } : story;
           if (gl3.hand) {
             const h = handAt(sb.id, story.local, holdActs);
             gl3.hand.setMode(h.mode, h.s, h.hold);
