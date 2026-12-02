@@ -1,4 +1,4 @@
-// Timed hand acts of the story walk: the friend's wave, the visitor's wave back, the café hand-over of a cup.
+// Timed acts of the story walk: the friend's wave, the visitor's wave back, the café hand-over of a cup, the friend's goodbye on `leave`, the friend's sips of coffee.
 // Pure functions of a beat's local time (seconds), no three.js and no DOM, so node can load it.
 // cafe.js feeds the results to people.js (friend and barista poses) and hand.js (the first-person hand).
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -38,6 +38,35 @@ export function waveAmount(s, len, hold = false) {
   return span(s, 0, 0.25) * (1 - span(s, len - 0.25, len));
 }
 
+// leave (7.5 s): the goodbye happens at the table, then the visitor stands up and walks out (path.js starts the leg at BYE.walk)
+export const BYE = { say: 0.4, wave: { at: 0.5, len: 1.4 }, hand: { at: 0.9, len: 1.5 }, walk: 1.8 }; // hand.len = hand.js's own 1.5 s wave
+
+/** The friend's goodbye wave on the leave beat: null, or { s, hold: false, turn: 0, len, out } (he already faces the visitor; out: the arm tips away from the head, he is seen from the front). Reduced motion (hold): null, the visitor is already outside. */
+export function friendByeAt(local, hold = false) {
+  if (hold) return null;
+  const s = local - BYE.wave.at;
+  return s >= 0 && s <= BYE.wave.len ? { s, hold: false, turn: 0, len: BYE.wave.len, out: true } : null;
+}
+
+// The friend's cup: a sip takes SIP.len seconds and happens only inside a gap of his own speech with SIP.margin of quiet on both sides; a long gap gets one every SIP.every seconds.
+export const SIP = { len: 1.8, margin: 0.5, every: 5 };
+/** Start times (clip seconds) of the friend's sips. intervals: [[start, end], ...] of his speech, sorted; duration: clip length. */
+export function sipStarts(intervals, duration) {
+  const out = [];
+  let a = 0;
+  for (const [s, e] of [...intervals, [duration, duration]]) {
+    const room = s - a - 2 * SIP.margin - SIP.len;
+    if (room >= 0) for (let k = 0; k <= Math.floor(room / SIP.every); k++) out.push(a + SIP.margin + k * SIP.every);
+    a = e;
+  }
+  return out;
+}
+/** 0..1 lift of the friend's cup at clip time t (0 = at rest, 1 = at the mouth). */
+export function friendSipAt(t, intervals, duration) {
+  for (const s0 of sipStarts(intervals, duration)) if (t >= s0 && t <= s0 + SIP.len) return Math.sin(Math.PI * (t - s0) / SIP.len);
+  return 0;
+}
+
 /** The barista on the coffee beat: null (idle) or { turn, reach, cup } (0..1, 0..1, cup still in his hand). */
 export function baristaAt(local) {
   const H = HANDOVER;
@@ -61,6 +90,11 @@ export function handAt(beatId, local, hold = false) {
   if (beatId === 'coffee') {
     if (hold) return local >= HANDOVER.give ? { mode: 'cup', s: 1, hold: true } : { mode: 'none', s: 0, hold: false };
     return local >= HANDOVER.give ? { mode: 'cup', s: local - HANDOVER.give, hold: false } : { mode: 'none', s: 0, hold: false };
+  }
+  if (beatId === 'leave') {
+    if (hold) return { mode: 'none', s: 0, hold: false };
+    const s = local - BYE.hand.at;
+    return s >= 0 && s <= BYE.hand.len ? { mode: 'wave', s, hold: false } : { mode: 'none', s: 0, hold: false };
   }
   return { mode: 'none', s: 0, hold: false };
 }

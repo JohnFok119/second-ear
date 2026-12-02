@@ -23,7 +23,7 @@ def test_storyui_has_the_story_strings():
 
 def test_cafe_js_hooks_the_story_ui():
     src = _read("cafe", "cafe.js")
-    for needle in ("createStoryUI", "storyUi.update", "storyUi.placeThread", "storyUi.placeSign", "storyUi.placeSignFace", "signQuad", "signRect", "setThread", "prefers-reduced-motion"):
+    for needle in ("createStoryUI", "storyUi.update", "storyUi.placeThread", "storyUi.placeSign", "storyUi.placeSignFace", "signQuad", "signRect", "setThread", "hearing.setSay", "friendByeAt", "prefers-reduced-motion"):
         assert needle in src, needle
 
 

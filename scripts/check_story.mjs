@@ -111,7 +111,7 @@ report(sw(1.4) === 'two' && sw(1.5) === 'mine' && sw(2.9) === 'mine', 'earAt on 
 const fine = run(at0('enter'), 1 / 60, 90), coarse = run(at0('enter'), 0.5, 90);
 report(fine.seq.join() === ORDER.slice(2).join() && fine.seq.join() === coarse.seq.join() && fine.at.every((t, k) => Math.abs(t - coarse.at[k]) <= 0.5), '1/60 s steps and 0.5 s steps give the same beat sequence from the door to the end');
 
-report(S.clipTimeAt(at0('leave', { local: 6 })) === 0 && S.clipTimeAt(at0('coffee', { local: 2 })) === 50 && S.clipTimeAt(initialState()) === null, 'clipTimeAt = clipStart + local, wraps mod 74 and is null without café sound');
+report(S.clipTimeAt(at0('leave', { local: 7.5 })) === 0 && S.clipTimeAt(at0('coffee', { local: 2 })) === 50 && S.clipTimeAt(initialState()) === null, 'clipTimeAt = clipStart + local, wraps mod 74 and is null without café sound');
 report(S.changed({ i: 1 }, { i: 2 }) && !S.changed({ i: 1 }, { i: 1 }), 'changed() compares beat index');
 
 process.exit(fails ? 1 : 0);

@@ -9,6 +9,7 @@
 // look point where a waypoint names one.
 import { EAR_Y } from './geo.js';
 import { BEATS } from './story.js';
+import { BYE } from './acts.js';
 
 export const EYE_WALK = 1.62;        // standing eye height, metres
 export const EYE_SEAT = EAR_Y;       // seated ear height: the very number firstperson.js uses (imported, so they cannot drift)
@@ -177,7 +178,7 @@ const SPECS = {
     legs: [{
       pts: [P(0, 0, EYE_SEAT, SEAT_LOOK), P(-0.75, -0.25, 1.45), P(-1.0, -0.6, EYE_WALK), P(W.doorInside.x, W.doorInside.z), P(GATE.x, GATE.z), P(-2.65, -4.2),
         ...LEAVE_TAIL],
-      t0: 0, t1: BEAT_TIME.leave, prof: CARRY(0.3), la: 2.2,
+      t0: BYE.walk, t1: BEAT_TIME.leave, prof: CARRY(0.3), la: 2.2, // the goodbye first, seated; the walk starts at BYE.walk
     }],
   }),
   end: () => ({

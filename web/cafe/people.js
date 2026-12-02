@@ -2,7 +2,7 @@
 // Everything is a pure function of the audio time t (no Math.random, no accumulated state),
 // so scrubbing to any t gives the same picture.
 import { azToXZ, activeAt } from './geo.js';
-import { FRIEND_WAVE, waveAmount } from './acts.js';
+import { FRIEND_WAVE, waveAmount, friendSipAt } from './acts.js';
 import { seats, makePath, walkerKeys, walkerSeat, backTable } from './layout.js';
 
 const HEAD_R = 0.17;
@@ -241,7 +241,7 @@ export function buildPeople(THREE, scene, clip) {
   const btx = backTable.x, btz = backTable.z;
 
   const defs = [
-    { id: 'friend', seat: 'friend', skin: 0xf1c9a5, shirt: 0xd9542c, hair: 0x3a2418, hairStyle: 'short', seed: 1 },
+    { id: 'friend', seat: 'friend', skin: 0xf1c9a5, shirt: 0xd9542c, hair: 0x3a2418, hairStyle: 'short', cup: true, seed: 1 },
     { id: 'left', seat: 'left', skin: 0x8d5a3c, shirt: 0xe8b84a, hair: 0x1b1411, hairStyle: 'bun', seed: 2 },
     { id: 'right', seat: 'right', skin: 0xe0ac86, shirt: 0xb5533c, hair: 0x6a3f22, hairStyle: 'cap', capColor: 0x2f6b62, seed: 3 },
     { id: 'leftCompanion', seat: 'leftCompanion', companion: 'left', skin: 0xb97a56, shirt: 0x4a78b0, hair: 0xd8cfc0, hairStyle: 'short', cup: true, seed: 8 },
@@ -318,6 +318,7 @@ export function buildPeople(THREE, scene, clip) {
     const iv = clip.sources.filter((s) => s.id === id).flatMap((s) => s.intervals);
     return [Math.min(...iv.map((i) => i[0])), Math.max(...iv.map((i) => i[1]))];
   };
+  const friendTalk = (clip.sources.find((s) => s.id === 'talk_front') || { intervals: [] }).intervals; // his speech: he sips only in the gaps
   // the left talker may speak in several windows (v5): a bump over each of them
   const talkIv = clip.sources.filter((s) => s.id === 'talk_left').flatMap((s) => s.intervals);
   const talkBump = (t, ramp = 0.4) => Math.max(0, ...talkIv.map(([a, b]) => bump(t, a, b, ramp)));
@@ -366,7 +367,7 @@ export function buildPeople(THREE, scene, clip) {
 
   // ---------- per-frame pose, a pure function of t ----------
   const tmpV = new THREE.Vector3();
-  // acts (optional, from cafe.js on the story walk): { friendWave: { s, hold, turn, target: {x, z} } | null, barista: { turn, reach, cup } | null }.
+  // acts (optional, from cafe.js on the story walk): { friendWave: { s, hold, turn, target: {x, z}, len?, out? } | null (len: the wave's length, default FRIEND_WAVE.len; the wave is also the friend's goodbye on `leave`), barista: { turn, reach, cup } | null }.
   // Both are pure functions of a beat's local time (acts.js); without them, or outside their window, nothing changes.
   const BARISTA_FACE = Math.atan2(3.25 - cast.barista.pos.x, 3.0 - cast.barista.pos.z); // toward the visitor at the counter
   function update(t, camera = null, acts = null) {
@@ -449,8 +450,9 @@ export function buildPeople(THREE, scene, clip) {
         yawSway = 0.12 * Math.sin(2 * Math.PI * 0.9 * t + d.seed);
         tilt = 0.05 * Math.sin(2 * Math.PI * 2 * t);
         const g1 = 0.35 * Math.max(0, Math.sin(2 * Math.PI * 0.8 * t + d.seed));
-        armR = (seated ? seatedArm : -0.3) - g1 * 1.2;
-        armL = (seated ? seatedArm : -0.3) - 0.2 * g1;
+        const friend = d.id === 'friend'; // the cup is in his right hand, so he gestures with the left
+        armR = (seated ? seatedArm : -0.3) - g1 * (friend ? 0.2 : 1.2);
+        armL = (seated ? seatedArm : -0.3) - g1 * (friend ? 1.2 : 0.2);
       } else if (kind === 'laugh') {
         eyes = 'l';
         mouth = r < 0.3 ? 'o' : 'w';
@@ -470,6 +472,11 @@ export function buildPeople(THREE, scene, clip) {
         tilt = 0.18 + 0.05 * sw;
       } else if (c.kind === 'barista') { // idle behind the counter, hands resting on it
         armL = -0.85; armR = -0.85;
+      }
+      if (d.id === 'friend') { // a sip of his coffee, only in a gap of his speech (acts.js sipStarts)
+        const sip = friendSipAt(t, friendTalk, clip.duration_s);
+        armR += -1.05 * sip; tilt += -0.28 * sip;
+        if (sip > 0.5) mouth = 'c';
       }
       let lean = 0;
       if (d.companion) { // listens, gestures and sips; never opens the mouth, never shows the talk indicator
@@ -494,7 +501,8 @@ export function buildPeople(THREE, scene, clip) {
       let armLz = 0.12;
       const fw = d.id === 'friend' && acts && acts.friendWave;
       if (fw) { // the friend raises an arm and waves at the visitor
-        const amt = fw.s < 0 || fw.s > FRIEND_WAVE.len ? 0 : waveAmount(fw.s, FRIEND_WAVE.len, fw.hold);
+        const fwLen = fw.len ?? FRIEND_WAVE.len;
+        const amt = fw.s < 0 || fw.s > fwLen ? 0 : waveAmount(fw.s, fwLen, fw.hold);
         if (fw.turn > 0 && fw.target) { // turns (body about 65%, head the rest) toward the visitor coming in
           const want = Math.atan2(fw.target.x - x, fw.target.z - z);
           const delta = lerpAngle(0, want - yaw, 1);
@@ -502,7 +510,7 @@ export function buildPeople(THREE, scene, clip) {
           yawSway += 0.35 * delta * fw.turn;
         }
         armL += (-2.75 - armL) * amt;
-        armLz += amt * (0.75 + (fw.hold ? 0 : 0.3 * Math.sin(2 * Math.PI * 2.6 * fw.s)));
+        armLz += (fw.out ? -1 : 1) * amt * (0.75 + (fw.hold ? 0 : 0.3 * Math.sin(2 * Math.PI * 2.6 * fw.s)));
         eyes = 'l'; mouth = 'c';
       }
       const bh = c.kind === 'barista' && acts && acts.barista;

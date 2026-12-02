@@ -83,6 +83,8 @@ async function touch(points) {
 }
 // jump to a beat and freeze the story clock so timed beats cannot move under an input test (one evaluate: no frame may tick
 // between the jump and the pause, or a line due at 0 s would already be open)
+// leave has the friend's "Bye!": a press opens it first, so a beat with "no line left" is reached after this one
+const openLeaveLine = async (how) => { if (!(await ds()).shown) { await how(); await waitFor(async () => !!(await ds()).shown, 3000, 40); await sleep(500); } };
 async function parkAt(id) { await ev(`window.__cafe.storyAct(${JSON.stringify({ type: 'jump', id })}); window.__cafe.storyAct({ type: 'pause' }); true`); await sleep(120); }
 const unpark = async () => { await act({ type: 'resume' }); };
 const blur = () => ev('document.activeElement && document.activeElement.blur(); true');
@@ -99,13 +101,14 @@ const DOM_BOX = `(() => {
     const last = msgs[msgs.length - 1];
     return { kind: 'phone', who: txt('.story-thread-name'), from: last.from, text: last.text, n: msgs.length, msgs };
   }
+  if (vis(q('.cafe-bub.say'))) return { kind: 'say', text: txt('.cafe-bub.say .cafe-bub-t'), who: ${JSON.stringify(DLG.FRIEND)} };
   if (vis(q('.story-chapter'))) return { kind: 'title', text: txt('.story-chapter-title'), sub: txt('.story-chapter-sub') };
   return { kind: null };
 })()`;
 const box = () => ev(DOM_BOX);
 const objText = () => ev(`(() => { const e = document.querySelector('.story-obj'); return e.hidden ? null : e.textContent; })()`);
 // a phone line: the newest bubble carries its words on its sender's side, under the friend's name
-const sameLine = (b, l) => b.kind === l.kind && b.text === l.text && (l.kind === 'title' ? (b.sub || null) === (l.sub || null) : l.kind === 'phone' ? b.from === l.from && b.who === DLG.FRIEND : b.who === l.who);
+const sameLine = (b, l) => b.kind === l.kind && b.text === l.text && (l.kind === 'say' ? b.who === l.who : l.kind === 'title' ? (b.sub || null) === (l.sub || null) : l.kind === 'phone' ? b.from === l.from && b.who === DLG.FRIEND : b.who === l.who);
 const threadRect = () => rectOf('.story-thread');
 // the toy font comes from the web: load its three weights before anything is measured
 const loadFont = () => ev("Promise.all(['500','600','700'].map((w) => document.fonts.load(w + ' 16px Fredoka'))).then(() => true).catch(() => false)");
@@ -222,7 +225,8 @@ async function run() {
   await unpark();
 
   // 4. wheel
-  await parkAt('leave'); await blur(); // leave has no line, so one press is the story's next
+  await parkAt('leave'); await blur(); // leave has one line (the goodbye): the first press opens it, the next is the story's next
+  await openLeaveLine(() => wheel(120)); await sleep(700);
   await wheel(120); await waitBeat('end');
   report((await beat()) === 'end', `wheel down once on a beat with no line left -> next beat (got ${await beat()})`);
   await sleep(700);
@@ -236,10 +240,12 @@ async function run() {
 
   // 5. keys, canvas not focused
   await parkAt('leave'); await blur();
+  await openLeaveLine(() => key('ArrowRight'));
   await key('ArrowRight'); await waitBeat('end');
   report((await beat()) === 'end', `ArrowRight on a beat with no line left -> next (got ${await beat()})`);
   await key('ArrowLeft'); await waitBeat('leave');
   report((await beat()) === 'leave', `ArrowLeft -> prev (got ${await beat()})`);
+  await sleep(300); await openLeaveLine(() => key(' '));
   await key(' '); await waitBeat('end');
   report((await beat()) === 'end', `Space on a beat with no line left -> next (got ${await beat()})`);
   await parkAt('sit-again'); await blur();
@@ -330,6 +336,7 @@ async function run() {
   await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await waitFor(async () => !!(await ds()).shown, 3000, 40);
   report((await beat()) === 'sit-again' && (await box()).kind === 'think', `phone: vertical swipe up is a press, the line opens (beat ${await beat()})`);
   await parkAt('leave');
+  await openLeaveLine(() => touch([[195, 600], [195, 560], [195, 520], [195, 480]]));
   await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await waitBeat('end');
   report((await beat()) === 'end', `phone: swipe up on a beat with no line left -> next (got ${await beat()})`);
   await parkAt('sit-mine');
@@ -360,7 +367,7 @@ async function run() {
           const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
           const all = (sel) => [...document.querySelectorAll(sel)].filter(vis);
           const rc = (e) => e.getBoundingClientRect();
-          for (const e of all('.story-talk, .story-talk-face, .story-thread, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end, .story-end-line, .story-end-links, .story-end-links a, .story-again, .story-btn, .story-ctrls, .story-bar, .cafe-em, .cafe-caption')) {
+          for (const e of all('.cafe-bub.say, .story-talk, .story-talk-face, .story-thread, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end, .story-end-line, .story-end-links, .story-end-links a, .story-again, .story-btn, .story-ctrls, .story-bar, .cafe-em, .cafe-caption')) {
             const r = rc(e);
             if (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5) bad.push(e.className + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
           }
@@ -547,7 +554,7 @@ async function run() {
   await waitBeat('enter');
   await sleep(1500);
   const aud = () => ev(`(() => { const a = window.__cafe.audio, s = window.__cafe.story; return { has: !!a, playing: !!(a && a.playing()), time: a ? a.time() : null, i: s.i, local: s.local }; })()`);
-  const clipStarts = [null, null, 0, 7, 30, 33, 48, 60, 68, null]; // story.js BEATS clipStart per beat (street, wait and end have no café clip)
+  const clipStarts = [null, null, 0, 7, 30, 33, 48, 60, 66.5, null]; // story.js BEATS clipStart per beat (street, wait and end have no café clip)
   const CLIP_LEN = 74;
   let prev = null, maxDrift = 0, played = true, samples = 0, advanced = false;
   for (let k = 0; k < 20; k++) {

@@ -313,7 +313,7 @@ export function createStorySteps(root, stage, clip) {
     for (const l of script[b.id].lines) {
       if (l.kind === 'title') continue; // chapter cards are headings of the walk, not steps
       const li = document.createElement('li');
-      li.textContent = l.kind === 'phone' ? `${l.who}: ${l.text}` : l.text;
+      li.textContent = l.kind === 'phone' || l.kind === 'say' ? `${l.who}: ${l.text}` : l.text;
       ol.appendChild(li);
     }
   }

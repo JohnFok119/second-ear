@@ -31,8 +31,8 @@ One table in `web/cafe/story.js`, pure data plus pure functions (node-checkable,
 | 4 | `switch` | 3 s | seat | two to mine | t 30 to 33 | "Now my ear." |
 | 5 | `sit-mine` | 15 s | seat, free look | mine | t 33 to 48 | "I hear a voice. I can't make out the words." (from the clarity data) |
 | 6 | `coffee` | 12 s | seat, counter, seat | mine | t 48 to 60 | "Someone calls my order. I don't know from where." |
-| 7 | `sit-again` | 8 s | seat, free look | mine | t 60 to 68 | none |
-| 8 | `leave` | 6 s | seat to the door, then back along the street we came (Johnny 2026-11-25) | mine, fading out | t 68 to 74, fades | none |
+| 7 | `sit-again` | 6.5 s (was 8 until story-walk-C23) | seat, free look | mine | t 60 to 66.5 | none |
+| 8 | `leave` | 7.5 s (was 6 until story-walk-C23) | the goodbye at the seat (1.8 s), then seat to the door and back along the street we came (Johnny 2026-11-25) | mine, fading out | t 66.5 to 74, fades over the walk | none |
 | 9 | `end` | waits | outside, walking away slowly | none | off | one result line, links, "Walk in again" |
 
 Untouched, the walk plays the 10 s walk-up and then stands at the door; from the press there the rest plays by itself, 74 s of café clip. With `cafe_v5` the left talker says one
@@ -169,8 +169,8 @@ The script after these changes (drafts; Johnny edits the words in story-walk-C27
 | `sit-mine` (15 s) | 4 | think | I hear a voice. I can't make out the words. | Sit and listen |
 | `coffee` (12 s) | early | think | A noise behind me. Or beside me? I can't tell. | Get your coffee |
 | | at the handover | receipt | two ears {two}%, one ear {one}% | |
-| `sit-again` (8 s) | 1 | think | Same café. I just struggle a lot more than others. | Sit and listen |
-| `leave` (6 s) | 0 | say, friend | Bye! | Head out |
+| `sit-again` (6.5 s) | 0.5 | think | Same café. I just struggle a lot more than others. | Sit and listen |
+| `leave` (7.5 s) | 0.4 | say, friend | Bye! | Head out |
 | `end` | | receipt, big | the ending E1 | none |
 
 - **The friend on the phone is "Sam"** (a made-up name Johnny used in his answer; he can change it in C27).
@@ -254,6 +254,27 @@ As built in story-walk-C22 (2026-11-30; waits for Johnny's look):
 - **Checks:** `check_path.mjs` keeps every walking beat 0.6 m off the sign's centre, the footprint on the sidewalk, other
   props clear, and the passers-by lanes p3, p5, p6 at least 0.3 m away (nearest: p6, 0.35 m); `check_dialogue.mjs` covers
   `land`, the two holds, `signFaceAt` and `quadMatrix`. `record_story.mjs` takes an optional third argument, seconds.
+
+As built in story-walk-C23 (2026-12-01, overnight run; waits for Johnny's look):
+
+- **The time comes from `sit-again`.** The way out is 7.4 m and the walking limit is 1.6 m/s, so the goodbye cannot fit
+  in the old 6 s. `sit-again` is 6.5 s (was 8) and `leave` 7.5 s (was 6, clip time 66.5 to 74); the clip stays 74 s. The
+  `sit-again` line opens at 0.5 s so it still closes inside its beat. The walk starts at `BYE.walk` 1.8 s and peaks at
+  1.54 m/s (`check_path.mjs`).
+- **The goodbye** (`acts.js` `BYE`): the friend's "Bye!" at 0.4 s, his wave from 0.5 s for 1.4 s (`friendByeAt`, the same
+  arm pose as his hello, no turn: he already faces the seat), the first-person hand waves back from 0.9 s for 1.5 s
+  (`handAt`), then the visitor stands up. The café sound stays full during the goodbye and fades over the walk only.
+- **`say` is a new line kind**: a line someone in the scene says out loud. It holds `SAY_HOLD_S` 1.8 s and carries `by`,
+  the person's id. It is not drawn in the talk box: `hearing.setSay` puts one bubble of the look over that person's head
+  (hidden when he is off screen, never pinned to an edge; his clarity bubble hides meanwhile). The no-WebGL list prints
+  it as `Sam: Bye!`.
+- **The friend's cup.** He holds a cup in his right hand and gestures with the left while he talks. A sip (`SIP`: 1.8 s,
+  0.5 s of quiet on both sides, one every 5 s in a long gap) happens only in the gaps of his own speech (`talk_front` in
+  the clip): four sips, near clip time 9.9, 14.9, 35.9 and 40.9 s, so one pair in `sit-two` and one in `sit-mine`.
+- **Reduced motion:** the `leave` beat shows its end pose (outside), so the goodbye is not seen there yet; story-walk-C25
+  fixes that.
+- **Checks:** `check_dialogue.mjs` (the `say` rules, the goodbye order, four sips and none within the margin of his
+  speech), `check_story_sound.mjs` (full sound until the walk starts), `check_story_input.mjs` reads the bubble as a line.
 
 ### Decided by Johnny on the page (2026-11-26)
 

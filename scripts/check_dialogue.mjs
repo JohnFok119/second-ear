@@ -9,7 +9,7 @@ const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v5.json'), 
 const S = await import(pathToFileURL(path.join(root, 'web/cafe/story.js')).href);
 const D = await import(pathToFileURL(path.join(root, 'web/cafe/dialogue-data.js')).href);
 const { BEATS, tick, act, initialState, beatIndex } = S;
-const { handAt } = await import(pathToFileURL(path.join(root, 'web/cafe/acts.js')).href);
+const { handAt, BYE, SIP, friendByeAt, friendWaveAt, friendSipAt, sipStarts } = await import(pathToFileURL(path.join(root, 'web/cafe/acts.js')).href);
 const { SCRIPT, dialogueTick, dialoguePress, dialogueView, initialDialogue, typeTime, holdTime } = D;
 
 let fails = 0;
@@ -33,12 +33,14 @@ report(script['sit-again'].lines.length === 1 && script['sit-again'].lines[0].te
   for (const id of ids) {
     for (const [k, l] of script[id].lines.entries()) {
       const tag = `${id}#${k}`;
-      if (!['think', 'phone', 'title'].includes(l.kind)) bad.push(`${tag} kind ${l.kind}`);
+      if (!['think', 'phone', 'title', 'say'].includes(l.kind)) bad.push(`${tag} kind ${l.kind}`);
       if (!(typeof l.at === 'number' && l.at >= 0)) bad.push(`${tag} at ${l.at}`);
       if (!l.text || l.text.length > D.MAX_CHARS) bad.push(`${tag} text is ${l.text ? l.text.length : 0} characters`);
       if (l.kind === 'think' && l.who !== 'Me') bad.push(`${tag} think line is not "Me"`);
       if (l.kind === 'phone' && !(l.from === 'them' ? l.who === D.FRIEND : l.from === 'me' && l.who === 'Me')) bad.push(`${tag} phone message from "${l.from}" is signed "${l.who}"`);
       if (l.kind !== 'phone' && 'from' in l) bad.push(`${tag} only a phone message has a sender`);
+      if (l.kind === 'say' && !(l.by === 'friend' && l.who === D.FRIEND)) bad.push(`${tag} say line by "${l.by}" is signed "${l.who}"`);
+      if (l.kind !== 'say' && 'by' in l) bad.push(`${tag} only a say line has a speaker`);
       if (l.kind === 'title' && !l.sub && !l.art) bad.push(`${tag} chapter card has no subtitle`);
       if ('land' in l && l.land !== null && !(l.land === 'sign' && l.kind === 'title')) bad.push(`${tag} land ${l.land} (only 'sign', only on a title)`);
       if (/[{}]/.test([l.who, l.text, l.sub].join(''))) bad.push(`${tag} has an unfilled {token}`);
@@ -317,6 +319,33 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
     return Math.max(Math.abs((m[0] * x + m[4] * y + m[12]) / wd - q.x), Math.abs((m[1] * x + m[5] * y + m[13]) / wd - q.y));
   }).reduce((a, b) => Math.max(a, b), 0);
   report(m.length === 16 && worst < 0.01, `quadMatrix sends the four corners onto the quad (worst error ${worst.toExponential(1)} px)`);
+}
+{ // the goodbye on `leave` and the friend's sips
+  const L = SCRIPT.leave.lines;
+  report(L.length === 1 && L[0].kind === 'say' && L[0].text === 'Bye!' && L[0].at === BYE.say, `leave has one say line "Bye!" at ${BYE.say} s`);
+  report(L[0].at + D.SAY_HOLD_S < BYE.walk + 1, `the say line closes at ${(L[0].at + D.SAY_HOLD_S).toFixed(2)} s, before ${BYE.walk + 1} s`);
+  const len = BEATS[beatIndex('leave')].len;
+  let handOk = true, byeOk = true;
+  for (let t = 0; t <= len + 1e-9; t += 0.05) {
+    const onH = t > BYE.hand.at + 1e-6 && t < BYE.hand.at + BYE.hand.len - 1e-6, offH = t < BYE.hand.at - 1e-6 || t > BYE.hand.at + BYE.hand.len + 1e-6;
+    const m = handAt('leave', t).mode;
+    if ((onH && m !== 'wave') || (offH && m !== 'none') ) handOk = false;
+    if (handAt('leave', t, true).mode !== 'none') handOk = false;
+    const onB = t > BYE.wave.at + 1e-6 && t < BYE.wave.at + BYE.wave.len - 1e-6, offB = t < BYE.wave.at - 1e-6 || t > BYE.wave.at + BYE.wave.len + 1e-6;
+    const b = friendByeAt(t);
+    if ((onB && !b) || (offB && b) || friendByeAt(t, true) !== null) byeOk = false;
+  }
+  report(handOk, `handAt('leave') is wave from ${BYE.hand.at} to ${BYE.hand.at + BYE.hand.len} s and none elsewhere and under hold`);
+  report(friendByeAt(1).out === true && !('out' in friendWaveAt(4)), 'friendByeAt carries out: true (arm tips away from the head); friendWaveAt carries no out');
+  report(byeOk, `friendByeAt is set from ${BYE.wave.at} to ${BYE.wave.at + BYE.wave.len} s and null elsewhere and under hold`);
+  const iv = clip.sources.find((s) => s.id === 'talk_front').intervals, dur = clip.duration_s;
+  let bad = 0, nIn = 0;
+  for (let t = 0; t <= 74; t += 0.02) {
+    if (friendSipAt(t, iv, dur) > 0) { nIn++; if (iv.some(([a, b]) => t >= a - (SIP.margin - 0.001) && t <= b + (SIP.margin - 0.001))) bad++; }
+  }
+  const st = sipStarts(iv, dur);
+  report(bad === 0 && nIn > 0, `the friend never sips while talking or within ${SIP.margin} s of it (${bad} bad samples)`);
+  report(st.length === 4 && st.some((s) => s >= 7 && s <= 30) && st.some((s) => s >= 33 && s <= 48), `4 sips (${st.map((s) => s.toFixed(2)).join(', ')}), one in sit-two's clip range and one in sit-mine's`);
 }
 
 process.exit(fails ? 1 : 0);

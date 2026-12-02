@@ -34,7 +34,7 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
   const ids = clip && clip.clarity && clip.clarity.talkers
     ? Object.keys(clip.clarity.talkers).filter((id) => OWNER[id] && people.byId[OWNER[id]])
     : [];
-  if (!ids.length) return { update() {}, setVisible() {}, setHint() {}, offscreen() { return false; } };
+  if (!ids.length) return { update() {}, setVisible() {}, setHint() {}, setSay() {}, offscreen() { return false; } };
 
   const stage = root.querySelector('.cafe-stage');
   const overlay = document.createElement('div');
@@ -105,6 +105,17 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
     hintEl.classList.toggle('mine', mode === 'mine');
   }
 
+  // a line someone says out loud (the friend's "Bye!"): one bubble over that person's head, no bars, no label, never pinned to an edge
+  const sayEl = document.createElement('div');
+  sayEl.className = 'cafe-bub say';
+  sayEl.hidden = true;
+  const sayTxt = document.createElement('span');
+  sayTxt.className = 'cafe-bub-t';
+  sayEl.appendChild(sayTxt);
+  overlay.appendChild(sayEl);
+  let say = null; // null or { by, text }
+  function setSay(s) { say = s || null; }
+
   let visible = true;
   const head = new THREE.Vector3(), v = new THREE.Vector3(), lp = new THREE.Vector3();
 
@@ -113,8 +124,10 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
   function update(t, mode) {
     camera.updateMatrixWorld();
     const w = stage.clientWidth, h = stage.clientHeight;
+    const sayer = visible && say && people.byId[say.by] ? say.by : null;
     for (const id of ids) {
       const tk = talkers[id];
+      if (sayer && OWNER[id] === sayer) { hideBub(tk); continue; } // one bubble over a head
       const bars = visible ? bandBars(clip, id, mode, t) : null;
       const view = visible ? bubbleView(clip, id, mode, t) : { words: [], lost: 0 };
       const text = view.words.map((w) => (w.scribble ? '~' : '') + w.text).join(' ');
@@ -190,6 +203,7 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
       tk.bub.style.setProperty('--e', e.toFixed(3));
       tk.bub.style.setProperty('--tail', `${(px - clampX).toFixed(1)}px`); // the tail keeps pointing at the talker
     }
+    placeSay(sayer, w, h);
     // bubbles pinned to the same side must not sit on top of each other: walk them top to bottom (a pinned bubble is centred on its top)
     for (const side of ['edge-l', 'edge-r']) {
       let nextTop = -Infinity;
@@ -204,6 +218,24 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
     }
   }
 
+  function placeSay(sayer, w, h) {
+    if (!sayer) { if (!sayEl.hidden) sayEl.hidden = true; return; }
+    people.byId[sayer].head.getWorldPosition(head);
+    v.set(head.x, head.y + 0.42, head.z);
+    lp.copy(v).applyMatrix4(camera.matrixWorldInverse);
+    v.project(camera);
+    const px = (v.x * 0.5 + 0.5) * w;
+    const py = Math.min(Math.max((-v.y * 0.5 + 0.5) * h, 8), h - 8);
+    if (lp.z >= 0 || px < 0 || px > w) { if (!sayEl.hidden) sayEl.hidden = true; return; }
+    if (sayTxt.textContent !== say.text) sayTxt.textContent = say.text;
+    sayEl.hidden = false;
+    const half = sayEl.offsetWidth / 2;
+    const x = Math.min(Math.max(px, half + 4), Math.max(half + 4, w - half - 4));
+    sayEl.style.left = `${x.toFixed(1)}px`;
+    sayEl.style.top = `${py.toFixed(1)}px`;
+    sayEl.style.setProperty('--tail', `${(px - x).toFixed(1)}px`);
+  }
+
   function setVisible(on) {
     visible = !!on;
     overlay.hidden = !visible;
@@ -215,5 +247,5 @@ export function createHearing(THREE, root, scene3d, camera, clip, sceneData, peo
     return !!tk && !tk.bub.hidden && tk.off;
   }
 
-  return { update, setVisible, setHint, offscreen };
+  return { update, setVisible, setHint, setSay, offscreen };
 }

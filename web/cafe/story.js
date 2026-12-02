@@ -14,8 +14,8 @@ export const BEATS = [
   { id: 'switch',    len: 3,    cam: 'seat',  ear: 'switch', sound: 'cafe',      clipStart: 30,   marks: true,  stay: false },
   { id: 'sit-mine',  len: 15,   cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 33,   marks: true,  stay: true },
   { id: 'coffee',    len: 12,   cam: 'walk',  ear: 'mine',   sound: 'cafe',      clipStart: 48,   marks: true,  stay: false },
-  { id: 'sit-again', len: 8,    cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 60,   marks: true,  stay: true },
-  { id: 'leave',     len: 6,    cam: 'walk',  ear: 'mine',   sound: 'cafe-fade', clipStart: 68,   marks: true,  stay: false },
+  { id: 'sit-again', len: 6.5,  cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 60,   marks: true,  stay: true },
+  { id: 'leave',     len: 7.5,  cam: 'walk',  ear: 'mine',   sound: 'cafe-fade', clipStart: 66.5, marks: true,  stay: false },
   { id: 'end',       len: null, cam: 'walk',  ear: 'none',   sound: 'off',       clipStart: null, marks: false, stay: false },
 ];
 

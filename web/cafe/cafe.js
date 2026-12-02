@@ -18,7 +18,7 @@ import { createMarks } from './marks.js';
 import { createEarMeter } from './earmeter.js';
 import { createStoryCam } from './storycam.js';
 import { createPhoneHand } from './hand.js';
-import { friendWaveAt, baristaAt, handAt, signFaceAt } from './acts.js';
+import { friendWaveAt, friendByeAt, baristaAt, handAt, signFaceAt } from './acts.js';
 import { createStoryUI, createStorySteps } from './storyui.js';
 import { BEAT_TIME } from './path.js';
 import { SCRIPT } from './dialogue-data.js';
@@ -303,9 +303,10 @@ export async function mountCafe(root, opts = {}) {
         const sb = storyOn ? BEATS[story.i] : null;
         const withTarget = (w, pos) => (w ? { ...w, target: { x: pos.x, z: pos.z } } : w); // where the visitor is on the enter path
         const holdActs = !!sb && reduced && !still && sb.cam === 'walk';
-        people.update(t, camera, sb ? { friendWave: sb.id === 'enter' ? withTarget(friendWaveAt(story.local, holdActs), storycam.pathPose(story).pos) : null, barista: sb.id === 'coffee' && !holdActs ? baristaAt(story.local) : null } : null);
+        people.update(t, camera, sb ? { friendWave: sb.id === 'enter' ? withTarget(friendWaveAt(story.local, holdActs), storycam.pathPose(story).pos) : sb.id === 'leave' ? friendByeAt(story.local, holdActs) : null, barista: sb.id === 'coffee' && !holdActs ? baristaAt(story.local) : null } : null);
         if (storyOn) {
           hearing.setVisible(BEATS[story.i].marks); // sound marks only from the café door onward
+          const dv = storyUi ? storyUi.view() : null; hearing.setSay(dv && dv.kind === 'say' ? { by: dv.by, text: dv.text } : null);
           if (clipTimeAt(story) === null) { // street and door: the walkers would stand outside, so they stay out of the shot
             for (const id of ['walker1', 'walker2']) { people.byId[id].root.visible = false; people.byId[id].ind.g.visible = false; }
           }

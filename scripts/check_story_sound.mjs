@@ -32,8 +32,8 @@ const rules = {
   switch: [[0, 1, 0], [1.5, 1, 0], [3, 1, 0]],
   'sit-mine': [[0, 1, 0], [7.5, 1, 0], [15, 1, 0]],
   coffee: [[0, 0.7, 0], [6, 0.7, 0], [12, 0.7, 0]],
-  'sit-again': [[0, 1, 0], [4, 1, 0], [8, 1, 0]],
-  leave: [[0, 1, 0], [3, 0.5, 0], [6, 0, 0.8]],
+  'sit-again': [[0, 1, 0], [3.25, 1, 0], [6.5, 1, 0]],
+  leave: [[0, 1, 0], [4.65, 0.5, 0], [7.5, 0, 0.8]],
   end: [[0, 0, 0.6], [10, 0, 0.45], [20, 0, 0.3]],
 };
 report(Object.keys(rules).join() === BEATS.map((b) => b.id).join(), 'a rule exists for every beat, in beat order');
@@ -44,7 +44,7 @@ for (const [id, pts] of Object.entries(rules)) {
 
 // street leaves in the first 1.5 s of enter; leave brings it in only from half way
 report(is('enter', 0.75, 0.45 + 0.55 * (0.75 / 7), 0.5) && is('enter', 1.5, 0.45 + 0.55 * (1.5 / 7), 0), 'enter: street ramps 1 to 0 over the first 1.5 s');
-report(is('leave', 1.5, 0.75, 0) && is('leave', 4.5, 0.25, 0.4), 'leave: cafe 1 to 0 over the beat, street 0 to 0.8 from 50%');
+report(is('leave', 1.8, 1, 0) && is('leave', 3.225, 0.75, 0) && is('leave', 6.075, 0.25, 0.4), 'leave: café full during the goodbye (1.8 s), then 1 to 0 over the walk, street 0 to 0.8 from half way');
 report(is('end', 30, 0, 0.3) && is('end', 100, 0, 0.3), 'end: street holds 0.3 after local 20 s');
 
 // ear follows story.earAt

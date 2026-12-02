@@ -514,6 +514,8 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
 .story-mode .cafe-bub.muffled { --bg:#e6dcc6; --ink:#85766a; --line:#85766a; border-color:var(--line); }
 .story-mode .cafe-bub.lossy { --bg:#cfc3a8; --ink:#5a4c40; }
 .story-mode .cafe-bub.muffled .cafe-bub-ic { background:var(--toy-paper); border:2px solid var(--toy-ink); border-radius:50%; }
+.story-mode .cafe-bub.say { font-size:22px; padding:8px 16px; }
+.cafe-bub.say[hidden] { display:none !important; }
 .story-mode .cafe-scrib { text-decoration-color:var(--toy-ink); }
 .story-mode .cafe-mark-chip { background:var(--toy-ink); color:var(--toy-paper); border:0; border-radius:999px; padding:4px 10px; font:600 14px/1.2 var(--toy-font); letter-spacing:.02em; text-transform:none; }
 .story-mode .cafe-caption { background:var(--toy-ink); color:var(--toy-paper); border-radius:999px; font:500 clamp(14px, 1.6vw, 18px) var(--toy-font) !important; }

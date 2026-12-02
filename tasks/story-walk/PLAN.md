@@ -241,6 +241,10 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   on 2026-11-28); then stand up and walk out. The clip stays 74 s: if the goodbye needs more time than `leave` has,
   `sit-again` gives it up. *Done when:* checks + pytest pass; stills of the sip, the "Bye!" and both waves, desktop and
   390 px; Johnny's OK.
+  *Built* 2026-12-01 (overnight run), waits for Johnny's look, not ticked: `sit-again` 6.5 s, `leave` 7.5 s with the
+  goodbye in its first 1.8 s; four sips in the gaps of the friend's speech. Sheets:
+  `docs/research/story-walk/c23/sheet-desktop.png` and `sheet-p390.png`. As built: `ARCHITECTURE.md`, "As built in
+  story-walk-C23".
 - [ ] **story-walk-C24 The receipt.** At the counter the receipt comes with the cup: both percentages for the first time,
   read from `web/clips/cafe_v5.json`, never typed; a press puts it away. The end card becomes ending E1 of the look
   page: the street dims, the receipt fills the screen with two bars, "walk in again" and "the code" (the GitHub repo,
