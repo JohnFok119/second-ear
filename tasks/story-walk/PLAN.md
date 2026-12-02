@@ -3,32 +3,20 @@
 Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-25 ("I approve the build"), to be
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
-## Start here after /clear (written 2026-12-02, 00:45 Pacific, in the overnight run, after the C23 commit)
-- **Overnight run** (his go, 2026-12-01: "go overnight and inform the admiral"; contract in "Captain, 2026-12-01
-  (overnight run)" below). **Where it stands (02:20 Pacific): C23 to C26 are built and committed, not ticked. Next: the
-  morning page, the ping, the wrap-up**, one local commit each, no tick, no push, no pull request.
-- **The briefs are written**: `tasks/story-walk/briefs/brief-C24.md`, `brief-C25.md`, `brief-C26.md` (the First Mate's
-  design decisions are in them; C24 was drafted before C23 landed, so things are found by name, and C25 already knows
-  C23's `out: true` and `openLeaveLine`). Dispatch each as it is to `crew-builder`, `model: sonnet`.
-- **How a chunk runs tonight** (other ships share the gpu lease, the laptop is on limited power after a crash at 22:30):
-  round 1, the crew does every edit, the node-only checks and ruff, and stops. Then the First Mate asks for the lease
-  (`node C:/Users/johnn/personal/fleet/lease.mjs request gpu --holder story-walk-C2x --what "headless Chrome: story
-  checks and stills" --peak "one headless Chrome with WebGL at a time"`), waits in a background loop on `lease.mjs holds
-  gpu --holder story-walk-C2x`, and resumes the same crew with SendMessage for round 2 (the browser check, pytest, the
-  stills; one Chrome job at a time, long timeouts: pytest takes about 370 s). The First Mate then looks at the stills,
-  runs `uv run pytest -q` itself, releases the lease at once, writes "As built in story-walk-C2x" in `ARCHITECTURE.md`
-  and a *Built* line under the chunk, and commits `[FEAT] - story-walk-C2x: …` with the stills. A check that fails
-  three times is parked in `BLOCKED.md`.
-- **When C26 is committed or parked and pytest passes:** one short morning page for Johnny (a sheet per chunk C23 to
-  C26, the First Mate's decisions, what is still his: the look at C22 and at each chunk, the old viewer's JavaScript
-  that C26 leaves unreachable, where the branch goes, and everything "beyond the plan"), the ping
-  `[second-ear-story] done — <one line>`, then the worklog wrap-up (the brain's day log `12-02-2026.md` is started).
-- **After that, his word for the night through the Admiral** (2026-12-01, 22:46 Pacific: "keep going with any evals,
-  testing, and feature development … research … Anything to imrpove the builds"): until the weekly reset at 04:00
-  Pacific, extra checks and small improvements, each in its own commit with pytest green, marked "beyond the plan" on
-  the morning page; anything that changes a decision of his is a written proposal, not a build. Candidates: the
-  not-checked rows of the WCAG table in the brain's day log `12-02-2026.md`. Usage: read `fleet\state\usage.json`; at
-  90 percent of the 5-hour window finish the step, start no crew, wait for the reset.
+## Start here after /clear (written 2026-12-02, midday, after the extra work and the final media)
+- **Where it stands:** C22 to C26, C28 and C29 are built and committed on `story-walk`, none ticked, nothing pushed.
+  The final media of C27 is re-shot (`docs/research/story-walk/final/`: 20 stills, 2 sheets, 2 recordings) and the
+  final page is rebuilt (`.lavish/story-walk/final/index.html`, Lavish session 0fdfc9cac4abe3bd, link
+  `http://localhost:4387/session/0fdfc9cac4abe3bd`; no poll is running: poll when he says he has looked).
+- **Next: Johnny’s review** (his word, 2026-12-02: "I will review later"). On the page he can comment on each beat and
+  answer three things that are his: the word edits (C27), the old viewer’s scripts (delete or keep), where the branch
+  goes (Q1 in `BLOCKED.md`; C12’s pull request stays parked until then).
+- **Then:** his word edits go into `SCRIPT` and `RECEIPT` (`web/cafe/dialogue-data.js`), `check_dialogue.mjs` must still
+  pass, and the stills that show a changed line are re-shot (commands: the *Built* line under C27). On his OK: tick C22
+  to C29 and C27.
+- **How a chunk was run** (keep doing it): Sonnet crew through `crew-dispatch`; the crew does edits and node-only checks,
+  Chrome jobs only under the gpu lease (`fleetlease.mjs`, release at once); the First Mate looks at the stills and runs
+  `uv run pytest -q` before the commit.
 - **Also waiting: Johnny's look at story-walk-C22** (the chalk sign and the title): built 2026-11-30, checks and pytest green
   (310 passed, 1 xfailed), not ticked. Sheets: `docs/research/story-walk/c22/sheet-desktop.png` and `sheet-p390.png`
   (top row the pixel-only sign, bottom row the crisp face on phones). As built: `ARCHITECTURE.md`, "As built in
@@ -304,6 +292,11 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   final desktop + 390 px stills of every beat, both walk recordings and `.lavish/story-walk/final/` re-shot.
   *Done when:* all checks + `uv run pytest -q` pass; Johnny's OK on the final page. Then story-walk-C12 (the pull
   request) on his answer to Q1.
+  *Built in part* 2026-12-02, waits for Johnny: the beat table and `web/README.md` are up to date; the final stills
+  (`capture_pixel_cafe.py --story --beat <id> --u <u>`, u per beat: street 0.45, wait 0.5, enter 0.55, sit-two 0.167,
+  switch 0.5, sit-mine 0.4, coffee 0.56, sit-again 0.4, leave 0.187, end 0.2), both recordings (`record_story.mjs`,
+  desktop shrunk to 960 px wide, 99 s each) and the final page are re-shot with the words as they stand. Open: his
+  word edits, then a re-shoot of the stills they touch.
 - [ ] **story-walk-C28 (beyond the plan) Access checks.** The rows of the WCAG 2.2 table the night left unchecked
   (brain, day log `12-02-2026.md`): tap targets at least 24 by 24 px, a visible focus ring on every control, Tab never
   trapped, Pause freezes the "Bye!" bubble and the receipt. New section in `check_story_input.mjs`; small fixes where a
