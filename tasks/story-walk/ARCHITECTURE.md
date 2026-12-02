@@ -317,7 +317,18 @@ As built in story-walk-C26 (2026-12-02, overnight run; waits for Johnny's look):
 - **Orphaned, kept (Johnny's call):** `web/problem.js`, `advanced.js`, `main.js`, `scene.js`, `perception.js`,
   `timeline.js`, `ui.js`, `floor.js` and `web/scenes/`. The no-orphan test lists exactly these as kept, so any new
   unreachable module still fails. Also left: the plain `cafe.html` cue "Scroll for how it works" points at `#problem`,
-  an anchor no page has now.
+  an anchor no page has now (removed in story-walk-C28).
+
+As built in story-walk-C28 (2026-12-02, beyond the plan; waits for Johnny's look):
+
+- **Four accessibility rules are now checked in the browser** (`check_story_input.mjs`, section "11. access"; WCAG 2.2,
+  sources in the brain's day log `12-02-2026.md`): every visible control is at least 24 by 24 px at 1280 and 390 px
+  (smallest found: 50 by 44 on phones, 86 by 37 on the end card); Tab reaches every enabled control and each shows an
+  outline of 2 px or more; no element holds focus over two Tab presses and Tab is never a press; with Pause on, the
+  "Bye!" bubble and the counter receipt stay up past their hold times and go again on Play. Nothing in the page had to
+  change for these.
+- **The dead link is gone:** the plain café's footer line keeps "Computer-made café, not a recording." and loses
+  "Scroll for how it works".
 
 ### Decided by Johnny on the page (2026-11-26)
 

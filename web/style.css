@@ -88,7 +88,6 @@ section.cafe-hero { position:relative; height:100vh; height:100dvh; min-height:4
 .cafe-lbl { font-weight:600; }
 .cafe-ear-status { color:#d9cbb3; }
 .cafe-cue { text-align:center; font-size:14px !important; color:#d9cbb3; background:rgba(20,16,13,.82); padding:2px 14px; border-radius:10px 10px 0 0; }
-.cafe-cue a { color:#8fd3ff; font-weight:600; }
 .cafe-root :focus-visible { outline:3px solid #6ec6ff; outline-offset:2px; }
 @media (min-width: 1000px) {
   .cafe-bar { flex-direction:row; align-items:center; flex-wrap:wrap; gap:6px 18px; }

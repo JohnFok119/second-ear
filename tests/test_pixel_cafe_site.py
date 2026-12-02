@@ -48,7 +48,9 @@ def test_cafe_template_has_the_controls():
                   "cafe-sound", "cafe-caption", "cafe-legend", "cafe-cue"):
         assert ident in js, ident
     assert "I'm deaf in my left ear. Sit in my seat." in js
-    assert "Scroll for how it works" in js
+    assert "Computer-made café, not a recording." in js
+    assert "Scroll for how it works" not in js
+    assert 'href="#problem"' not in js
     assert "prefers-reduced-motion" in js
     assert "loop: true" in js
     assert "Infinity" in (WEB / "cafe" / "firstperson.js").read_text(encoding="utf-8")

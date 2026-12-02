@@ -167,6 +167,14 @@ built unattended by a fresh session.** Review page (history of the questions): `
   morning page (a sheet per chunk, the First Mate's decisions) and the ping `[second-ear-story] done`.
 - Not tonight: C27 (his words), C12 (Q1 in `BLOCKED.md`), any change to the chalk sign.
 
+## Captain, 2026-12-02 (after the morning page)
+- Johnny, in chat: "i reviewed the morning page, can we do the extra work and finsih the builds? I will review later".
+- Read as: the "beyond the plan" work the night did not start (C28), and the rest of the build that does not need his
+  words or his answers: a fresh-eyes review of the night's code with its fixes (C29), then the final media of C27.
+  Local commits only, no tick: every chunk from C22 on still waits for his look.
+- Not inferred, still his: the word edits of C27, the old viewer's JavaScript (delete or keep), where the branch goes
+  (Q1), so C12's pull request stays parked.
+
 ## First Mate defaults for the questions Johnny left unanswered (he can overrule any of them)
 - Story lines: the drafts in `ARCHITECTURE.md` stand until he edits them.
 - Model on a street walk (C10): not in this run. The street has sound and no marks, so it is not needed.
@@ -296,6 +304,14 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   final desktop + 390 px stills of every beat, both walk recordings and `.lavish/story-walk/final/` re-shot.
   *Done when:* all checks + `uv run pytest -q` pass; Johnny's OK on the final page. Then story-walk-C12 (the pull
   request) on his answer to Q1.
+- [ ] **story-walk-C28 (beyond the plan) Access checks.** The rows of the WCAG 2.2 table the night left unchecked
+  (brain, day log `12-02-2026.md`): tap targets at least 24 by 24 px, a visible focus ring on every control, Tab never
+  trapped, Pause freezes the "Bye!" bubble and the receipt. New section in `check_story_input.mjs`; small fixes where a
+  check fails. Also the dead "Scroll for how it works" link on the plain `cafe.html`. *Done when:* checks + pytest pass.
+  *Built* 2026-12-02, waits for Johnny's look, not ticked: section "11. access" (22 lines) passes with no change to the
+  page; browser check 248 PASS, pytest 309 passed, 1 xfailed. As built: `ARCHITECTURE.md`, "As built in story-walk-C28".
+- [ ] **story-walk-C29 (beyond the plan) Fresh-eyes review of C23 to C26.** A review crew reads the night's code; real
+  bugs are fixed, each proven by a check. *Done when:* the findings are fixed or written down as his call; pytest passes.
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [ ] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).

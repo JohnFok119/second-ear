@@ -67,10 +67,10 @@ async function clickSel(sel) {
   await click(r.x + r.w / 2, r.y + r.h / 2);
 }
 const wheel = (dy, x = 640, y = 300) => cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: dy });
-async function key(k) {
-  const map = { ArrowRight: [39, 'ArrowRight'], ArrowLeft: [37, 'ArrowLeft'], ' ': [32, 'Space'], Enter: [13, 'Enter'] };
+async function key(k, modifiers = 0) {
+  const map = { ArrowRight: [39, 'ArrowRight'], ArrowLeft: [37, 'ArrowLeft'], ' ': [32, 'Space'], Enter: [13, 'Enter'], Tab: [9, 'Tab'] };
   const [vk, code] = map[k];
-  const base = { key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk };
+  const base = { key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers };
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...base, ...(k === ' ' ? { text: ' ' } : k === 'Enter' ? { text: '\r' } : {}) });
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
 }
@@ -650,6 +650,117 @@ async function run() {
     report(got.length === want.length && got.every((t, k) => t === want[k]), `no WebGL: the steps list is every script line that is not a title, in order, phone and say as "Name: text" (${got.length} of ${want.length})`);
     report(!!(await ev(`!!document.querySelector('.cafe-fallback')`)), 'no WebGL: the still image .cafe-fallback is there');
   }
+
+
+  // 11. access: WCAG 2.2 target size (2.5.8), focus visible (2.4.7), no keyboard trap (2.1.2), Pause stops timed content (2.2.1, 2.2.2)
+  // the visible controls inside .cafe-root: not hidden, has a box, not visibility:hidden, not pointer-events:none
+  const ctrlsExpr = (focusable) => `(() => [...document.querySelectorAll('.cafe-root button, .cafe-root a[href], .cafe-root [role="button"]')].filter((e) => {
+    if (${focusable} && e.disabled) return false; // a disabled button (the ear chip off a seat beat) cannot take focus or a click, so Tab skips it by design
+    if (e.hidden || e.closest('[hidden]') || e.getClientRects().length === 0) return false;
+    const c = getComputedStyle(e); return c.visibility !== 'hidden' && c.pointerEvents !== 'none';
+  }))()`;
+  const CTRLS = ctrlsExpr(false), TABCTRLS = ctrlsExpr(true);
+  const ctrlList = (focusable = false) => ev(`(() => { const all = ${focusable ? TABCTRLS : CTRLS}; return all.map((e) => { const r = e.getBoundingClientRect(); return { tag: e.tagName.toLowerCase(), cls: typeof e.className === 'string' ? e.className : '', text: (e.textContent || '').trim().slice(0, 30), w: r.width, h: r.height }; }); })()`);
+  const SIZES = { '1280 x 800': [1280, 800, false], '390 x 844': [390, 844, true] };
+  const setSize = async (name) => {
+    const [w, h, mobile] = SIZES[name];
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: mobile });
+    await sleep(600);
+  };
+  const freshStory = async () => {
+    await cdp.send('Page.navigate', { url: URL });
+    await sleep(500);
+    const ok = !!(await waitFor(() => ev(`!!(window.__cafe && window.__cafe.story && document.querySelector('.story-ui') && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300));
+    if (ok) { await loadFont(); await sleep(800); }
+    return ok;
+  };
+  // each state: park there with the clock frozen, then the page shows what it shows
+  const goState = async (state) => {
+    if (state === 'door') { await parkAt('wait'); }
+    else if (state === 'seated') { await parkAt('sit-two'); }
+    else { await parkAt('end'); await act({ type: 'resume' }); await waitRect('.story-end'); await sleep(300); await act({ type: 'pause' }); }
+    await sleep(500);
+    await blur();
+  };
+  await setSize('1280 x 800');
+  const ready11 = await freshStory();
+  report(ready11, 'access: page ready');
+  if (ready11) {
+    // a. target size
+    for (const size of Object.keys(SIZES)) {
+      await setSize(size);
+      for (const state of ['door', 'seated', 'end']) {
+        await goState(state);
+        const list = await ctrlList();
+        const bad = list.filter((c) => c.w < 24 || c.h < 24);
+        const min = list.reduce((m, c) => (Math.min(c.w, c.h) < Math.min(m.w, m.h) ? c : m), list[0] || { w: 0, h: 0 });
+        if (bad.length === 0 && list.length > 0) report(true, `access: target size at ${size}, ${state}: ${list.length} controls, smallest ${min.w.toFixed(1)} x ${min.h.toFixed(1)}`);
+        else if (list.length === 0) report(false, `access: target size at ${size}, ${state}: no visible control found`);
+        for (const c of bad) report(false, `access: target size at ${size}, ${state}: ${c.tag}.${c.cls} "${c.text}" is ${c.w.toFixed(1)} x ${c.h.toFixed(1)} (needs 24 x 24)`);
+      }
+    }
+    await setSize('1280 x 800');
+    // b and c. real Tab presses: focus ring on every control, every control reached, no trap, Tab is not a press
+    const active = () => ev(`(() => { const a = document.activeElement; if (!a || a === document.body) return { id: 'body' }; const c = getComputedStyle(a); const all = ${TABCTRLS}; const k = all.indexOf(a); return { id: k >= 0 ? 'c' + k : 'other:' + a.tagName + '.' + a.className, ctrl: k >= 0, outlineStyle: c.outlineStyle, outlineWidth: c.outlineWidth, text: (a.textContent || '').trim().slice(0, 20) }; })()`);
+    for (const state of ['seated', 'end']) {
+      await goState(state);
+      const listed = await ctrlList(true), total = listed.length;
+      const b0 = await st(), d0 = await ds();
+      const reached = new Set(), noRing = [], trapped = [];
+      let prev = 'body';
+      for (let n = 0; n < 40; n++) {
+        await key('Tab'); await sleep(60);
+        const a = await active();
+        if (a.id === prev && a.id !== 'body') trapped.push(a.id);
+        if (a.ctrl) {
+          reached.add(a.id);
+          if (a.outlineStyle === 'none' || !(parseFloat(a.outlineWidth) >= 2)) noRing.push(`${a.id} "${a.text}" outline ${a.outlineStyle} ${a.outlineWidth}`);
+        }
+        prev = a.id;
+        if (reached.size === total && n >= total + 1) break;
+      }
+      const b1 = await st(), d1 = await ds();
+      report(noRing.length === 0 && reached.size > 0, `access: focus visible on ${state}: ${reached.size} controls reached by Tab, each with an outline >= 2 px${noRing.length ? ' :: ' + noRing.join(' | ') : ''}`);
+      report(reached.size === total, `access: Tab reaches every visible control on ${state} (${reached.size} of ${total})${reached.size < total ? ' :: missed ' + listed.filter((c, k) => !reached.has('c' + k)).map((c) => `${c.tag}.${c.cls} "${c.text}"`).join(' | ') : ''}`);
+      report(trapped.length === 0, `access: no keyboard trap on ${state} (no element held focus over two Tab presses${trapped.length ? ' :: ' + trapped.join(',') : ''})`);
+      report(b1.i === b0.i && JSON.stringify(d1) === JSON.stringify(d0), `access: Tab is not a press on ${state} (beat ${BEAT_IDS[b0.i]} -> ${BEAT_IDS[b1.i]}, dialogue ${JSON.stringify(d0)} -> ${JSON.stringify(d1)})`);
+      const before = await active();
+      await key('Tab', 8); await sleep(80);
+      const after = await active();
+      report(before.id !== after.id, `access: Shift+Tab moves focus to a different element on ${state} (${before.id} -> ${after.id})`);
+      await blur();
+    }
+    // d. Pause stops timed content
+    await parkAt('leave'); await act({ type: 'click' }); await act({ type: 'resume' }); // clicked: an untouched walk stands at the door
+    await ev(`window.__cafe.story.local = 1.0; true`);
+    await clickSel('.story-pause'); await waitFor(async () => (await st()).paused, 3000, 40);
+    await sleep(400);
+    report((await box()).kind === 'say', 'access: on leave, paused, the "Bye!" bubble is up');
+    const l0 = await st();
+    await sleep(3000);
+    const l1 = await st();
+    report((await box()).kind === 'say' && l1.i === l0.i && l1.local === l0.local, `access: paused for 3 s (SAY_HOLD_S ${DLG.SAY_HOLD_S}), the bubble is still up and the beat and time have not moved (beat ${BEAT_IDS[l1.i]}, local ${l0.local.toFixed(2)} -> ${l1.local.toFixed(2)})`);
+    await clickSel('.story-pause'); await waitFor(async () => !(await st()).paused, 3000, 40); // the real Play: the page's own clock runs again (storyAct alone does not restart it)
+    await parkAt('coffee');
+    for (let n = 0; n < 5 && (await ds()).k < 1; n++) { await press(); await sleep(150); } // the thought before it is put away by presses (it holds the line queue)
+    await act({ type: 'click' }); await act({ type: 'resume' });
+    await ev(`window.__cafe.story.local = 6.3; true`); // the receipt opens when the clock reaches 6.4 s
+    await waitFor(async () => (await box()).kind === 'receipt', 3000, 20);
+    await clickSel('.story-pause'); await waitFor(async () => (await st()).paused, 3000, 40);
+    await sleep(400);
+    report((await box()).kind === 'receipt', 'access: on coffee, paused, the receipt is up');
+    const r0 = await st();
+    await sleep(5600);
+    const r1 = await st();
+    report((await box()).kind === 'receipt' && r1.i === r0.i && r1.local === r0.local, `access: paused for 5.6 s (RECEIPT_HOLD_S ${DLG.RECEIPT_HOLD_S}), the receipt is still up and the time has not moved (local ${r0.local.toFixed(2)} -> ${r1.local.toFixed(2)})`);
+    await clickSel('.story-pause');
+    const gone = !!(await waitFor(async () => (await box()).kind !== 'receipt', 6000, 100));
+    report(gone, 'access: Play, the receipt goes away within 6 s (the clock runs again)');
+    await act({ type: 'pause' });
+  }
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 
   await sleep(300);
   report(errors.length === 0, `no console errors or exceptions during the run${errors.length ? ' :: ' + errors.slice(0, 5).join(' | ') : ''}`);

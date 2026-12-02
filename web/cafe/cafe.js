@@ -76,7 +76,7 @@ const TEMPLATE = `
       </div>
       <p class="cafe-ear-status" aria-live="polite">Two ears: both sides play normally. Headphones work best.</p>
     </div>
-    <p class="cafe-cue"><span>Computer-made café, not a recording.</span> <a href="#problem">Scroll for how it works &darr;</a></p>
+    <p class="cafe-cue"><span>Computer-made café, not a recording.</span></p>
   </div>
 </div>
 `;
