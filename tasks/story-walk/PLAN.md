@@ -4,6 +4,9 @@ Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-2
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
 ## Start here after /clear (written 2026-11-30, after the C22 build)
+- **Overnight run, 2026-12-01** (his go: "go overnight and inform the admiral"): C23, C24, C25, C26 in order, one
+  local commit each, no tick, no push; contract in "Captain, 2026-12-01 (overnight run)" below. Where it stands: see
+  the *Built* lines under the chunks.
 - **Next: Johnny's look at story-walk-C22** (the chalk sign and the title): built 2026-11-30, checks and pytest green
   (310 passed, 1 xfailed), not ticked. Sheets: `docs/research/story-walk/c22/sheet-desktop.png` and `sheet-p390.png`
   (top row the pixel-only sign, bottom row the crisp face on phones). As built: `ARCHITECTURE.md`, "As built in
@@ -130,6 +133,17 @@ built unattended by a fresh session.** Review page (history of the questions): `
   no; "what is the notebook? And the code part should direct us to the repo". Then in chat: "I selected B2 toy" and
   "i think we leave the notebook out, the idea at that time was to get rid of static text from the wbesite and solely make
   it this video walk through".
+
+## Captain, 2026-12-01 (overnight run)
+- Johnny, in chat, after the C22 sheets were sent: "go overnight and inform the admiral". It answers the First Mate's
+  offer: build story-walk-C23, C24, C25 and C26 in order while he sleeps, with the rule "wait for his OK before the next
+  chunk" lifted for this night only.
+- For this night: one local commit per chunk on `story-walk`, no push, no pull request, no tick (a tick still needs his
+  look; C22 is also still unticked). Sonnet crew through `crew-dispatch`; the First Mate checks the stills and runs the
+  full pytest before each commit. A check that fails three times is parked in `BLOCKED.md` and the run moves on.
+- Stop when: C23 to C26 are each committed or parked AND `uv run pytest -q` passes at the last commit. Then one short
+  morning page (a sheet per chunk, the First Mate's decisions) and the ping `[second-ear-story] done`.
+- Not tonight: C27 (his words), C12 (Q1 in `BLOCKED.md`), any change to the chalk sign.
 
 ## First Mate defaults for the questions Johnny left unanswered (he can overrule any of them)
 - Story lines: the drafts in `ARCHITECTURE.md` stand until he edits them.
