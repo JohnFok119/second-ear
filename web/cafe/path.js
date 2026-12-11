@@ -27,7 +27,7 @@ export const WAYPOINTS = {
   doorOutside: { x: -2.4, z: -5.15 },     // outside, about 2 m back from the door, near the kerb side of the sidewalk; the wait beat stands here
   doorInside: { x: -2.75, z: -2.65 },      // just inside the door, left of the coat rack
   seat: { x: 0, y: EYE_SEAT, z: 0 },
-  counter: { x: 3.25, z: 3.0 },           // in front of the counter, between the stools, facing +Z
+  counter: { x: 3.2, z: 2.72 },           // in front of the bar (its front is z 3.23), left of the two stools, right of the cabinet piece, facing +Z
 };
 export const SEAT_POSE = { pos: { x: 0, y: EYE_SEAT, z: 0 }, look: lookDown({ x: 0, y: EYE_SEAT, z: 0 }) };
 
@@ -135,7 +135,7 @@ const look = (x, y, z) => ({ x, y, z });
 const DOOR_LOOK = look(-3.4, 1.0, -3.5);   // where the wait beat looks: half toward the door, half along the street, down at the phone in hand
 const FRIEND_LOOK = look(0, 1.05, -1.5);
 const SEAT_LOOK = lookDown(SEAT_POSE.pos);
-const COUNTER_LOOK = look(3.3, 1.12, 4.1);  // the barista, chest and cup (about 1.1 m away, so his head does not fill the view)
+const COUNTER_LOOK = look(3.3, 1.12, 4.1);  // the barista, chest and cup (about 1.4 m away, so his head does not fill the view)
 
 const P = (x, z, y, lk) => ({ x, z, ...(y === undefined ? {} : { y }), ...(lk ? { look: lk } : {}) });
 const W = WAYPOINTS;
@@ -165,11 +165,11 @@ const SPECS = {
   coffee: () => ({
     legs: [
       {
-        pts: [P(0, 0, EYE_SEAT, SEAT_LOOK), P(-0.4, 0.55, 1.45), P(-0.55, 1.25, EYE_WALK), P(0.3, 1.95), P(1.4, 2.2), P(2.35, 3.1), P(W.counter.x, W.counter.z, EYE_WALK, COUNTER_LOOK)],
+        pts: [P(0, 0, EYE_SEAT, SEAT_LOOK), P(-0.4, 0.55, 1.45), P(-0.55, 1.25, EYE_WALK), P(0.3, 1.95), P(1.4, 2.2), P(2.4, 2.4), P(W.counter.x, W.counter.z, EYE_WALK, COUNTER_LOOK)],
         t0: 0, t1: 5.3, prof: [[0, 0], [0.25, 0.75], [0.45, 1], [0.85, 1], [1, 0]],
       },
       {
-        pts: [P(W.counter.x, W.counter.z, EYE_WALK, COUNTER_LOOK), P(2.35, 3.1), P(1.4, 2.2), P(0.3, 1.95), P(-0.55, 1.25), P(-0.4, 0.55, 1.45), P(0, 0, EYE_SEAT, SEAT_LOOK)],
+        pts: [P(W.counter.x, W.counter.z, EYE_WALK, COUNTER_LOOK), P(2.4, 2.4), P(1.4, 2.2), P(0.3, 1.95), P(-0.55, 1.25), P(-0.4, 0.55, 1.45), P(0, 0, EYE_SEAT, SEAT_LOOK)],
         t0: 7.0, t1: 12, prof: RAMP(0.2, 0.16),
       },
     ],

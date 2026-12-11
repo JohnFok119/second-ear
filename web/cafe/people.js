@@ -4,6 +4,7 @@
 import { azToXZ, activeAt } from './geo.js';
 import { FRIEND_WAVE, waveAmount, friendSipAt } from './acts.js';
 import { seats, makePath, walkerKeys, walkerSeat, backTable } from './layout.js';
+import { WAYPOINTS } from './path.js';
 
 const HEAD_R = 0.17;
 const HIP_STAND = 0.62; // hip height when standing
@@ -369,7 +370,7 @@ export function buildPeople(THREE, scene, clip) {
   const tmpV = new THREE.Vector3();
   // acts (optional, from cafe.js on the story walk): { friendWave: { s, hold, turn, target: {x, z}, len?, out? } | null (len: the wave's length, default FRIEND_WAVE.len; the wave is also the friend's goodbye on `leave`), barista: { turn, reach, cup } | null }.
   // Both are pure functions of a beat's local time (acts.js); without them, or outside their window, nothing changes.
-  const BARISTA_FACE = Math.atan2(3.25 - cast.barista.pos.x, 3.0 - cast.barista.pos.z); // toward the visitor at the counter
+  const BARISTA_FACE = Math.atan2(WAYPOINTS.counter.x - cast.barista.pos.x, WAYPOINTS.counter.z - cast.barista.pos.z); // toward the visitor at the counter
   function update(t, camera = null, acts = null) {
     const act = activeAt(clip.sources, t);
     const state = {};

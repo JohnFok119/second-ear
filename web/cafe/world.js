@@ -272,8 +272,8 @@ export async function buildWorld(THREE, scene, sceneData = null) {
     }
     put(await fit('kitchenFridgeSmall', { h: 1.0 }), 5.0, 4.3, { yaw: Math.PI });
   })());
-  // bar stools in front of the counter
-  [2.9, 3.6, 4.3].forEach((x) => add((async () => put(await fit('stoolBar', { h: 0.78 }), x, 2.6, { yaw: 0 }))()));
+  // two bar stools in front of the counter; the left part of the bar (x 2 to 3.4) stays free: it is the pick-up spot
+  [3.7, 4.3].forEach((x) => add((async () => put(await fit('stoolBar', { h: 0.78 }), x, 2.6, { yaw: 0 }))()));
 
   // shelves, plants, coat rack, sofa
   add((async () => put(await fit('bookcaseOpen', { h: 1.9 }), X1 - 0.2, 0.6, { yaw: -Math.PI / 2 }))());

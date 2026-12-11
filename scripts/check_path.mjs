@@ -38,8 +38,45 @@ prop('parasol', 3.6, -3.8, 0.45);                                               
 prop('chair', 2.85, -3.8, 0.30);                                                  // outdoor.js:404 (eye height 1.6 m is above the chair)
 prop('chair', 4.35, -3.8, 0.30);                                                  // outdoor.js:405
 prop('chalk sign', L.CHALK_SIGN.x, L.CHALK_SIGN.z, 0.6);                        // layout.js CHALK_SIGN (footprint half-diagonal 0.47 m + body)
-// world.js:247-249 counter front, :275 stools, :281 coat rack (dr + 0.45, Z0 + 0.4, dr = DOOR_X + DOOR_W / 2, DOOR_W 0.95)
-const COUNTER_FRONT = 3.49, STOOLS = [2.9, 3.6, 4.3].map((x) => ({ x, z: 2.6 }));
+// world.js bar stools (two, z 2.6), coat rack (dr + 0.45, Z0 + 0.4, dr = DOOR_X + DOOR_W / 2, DOOR_W 0.95)
+const STOOLS = [3.7, 4.3].map((x) => ({ x, z: 2.6 }));
+// the counter: the six Kenney pieces of world.js (CZ 3.49, height 1.05, the piece list), measured from the GLB files
+const CZ = 3.49, CH = 1.05;
+const PIECES = ['kitchenBarEnd', 'kitchenBar', 'kitchenBar', 'kitchenCabinet', 'kitchenBar', 'kitchenBarEnd'];
+const glbBox = (name) => {
+  const buf = readFileSync(path.join(root, 'web/assets/cafe', name + '.glb'));
+  const json = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  const walk = (ni, off) => {
+    const node = json.nodes[ni];
+    const same = (v, id) => !v || v.every((e, i) => e === id[i]); // the files carry identity rotation and scale
+    if (node.matrix || !same(node.rotation, [0, 0, 0, 1]) || !same(node.scale, [1, 1, 1])) throw new Error(`${name}: node ${ni} has a rotation, scale or matrix`);
+    const t = node.translation || [0, 0, 0];
+    const o = [off[0] + t[0], off[1] + t[1], off[2] + t[2]];
+    if (node.mesh !== undefined) {
+      for (const prim of json.meshes[node.mesh].primitives) {
+        const a = json.accessors[prim.attributes.POSITION];
+        for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], a.min[k] + o[k]); hi[k] = Math.max(hi[k], a.max[k] + o[k]); }
+      }
+    }
+    for (const c of node.children || []) walk(c, o);
+  };
+  for (const ni of json.scenes[json.scene || 0].nodes) walk(ni, [0, 0, 0]);
+  return { x: hi[0] - lo[0], y: hi[1] - lo[1], z: hi[2] - lo[2] };
+};
+const COUNTER = [];
+{
+  let x = L.ROOM.x1 - 0.05;
+  for (const name of PIECES) {
+    const s = glbBox(name), k = CH / s.y, w = s.x * k, d = s.z * k;
+    x -= w / 2;
+    COUNTER.push({ name, x0: x - w / 2, x1: x + w / 2, z0: CZ - d / 2, z1: CZ + d / 2 });
+    x -= w / 2;
+  }
+}
+const toBox = (p, b) => Math.hypot(Math.max(b.x0 - p.x, 0, p.x - b.x1), Math.max(b.z0 - p.z, 0, p.z - b.z1));
+const nearestPiece = (p) => COUNTER.reduce((best, b) => { const d = toBox(p, b); return d < best[0] ? [d, b] : best; }, [Infinity, null]);
+const BODY = 0.3; // the visitor's body radius
 const COAT_RACK = { x: L.DOOR_X + 0.95 / 2 + 0.45, z: L.ROOM.z0 + 0.4 };
 // kerbs (outdoor.js:6-9, 18-19): the near sidewalks are z >= -5.7 (street A) and x >= -6.1 (street B); keep 0.25 m off the kerb
 const KERB_Z = -5.7, KERB_X = -6.1;
@@ -109,7 +146,7 @@ for (const id of P.WALK_BEATS) {
         for (const [k, tb] of Object.entries(L.tables)) { if (!(skip && k === 'johnny')) note('furn', dist(pos, tb) - (tb.r + 0.32), `table ${k} ${here}`); }
         for (const st of STOOLS) note('furn', dist(pos, st) - 0.45, `stool (${st.x}, ${st.z}) ${here}`);
         note('furn', dist(pos, COAT_RACK) - 0.45, `coat rack ${here}`);
-        note('counter', (COUNTER_FRONT - 0.3) - pos.z, `counter front ${here}`);
+        { const [d, b] = nearestPiece(pos); note('counter', d - BODY, `counter piece ${b.name} (x ${b.x0.toFixed(2)} to ${b.x1.toFixed(2)}) ${here}`); }
         note('furn', dist(pos, barista) - 0.6, `barista ${here}`);
       }
       // walkers at the matching clip time
@@ -130,6 +167,17 @@ for (const id of P.WALK_BEATS) {
     report(maxV < 1.6, `${tag}: max speed ${maxV.toFixed(2)} m/s (< 1.6), path ${P.pathLength(id).toFixed(1)} m in ${T} s`);
     results.push({ tag, maxV, worst });
   }
+}
+
+// ---------- the counter pieces and the stand point ----------
+{
+  const near2 = (a, b) => Math.abs(a - b) <= 0.002;
+  const bars = COUNTER.filter((b) => b.name === 'kitchenBar'), cab = COUNTER.find((b) => b.name === 'kitchenCabinet');
+  const ok = bars.every((b) => near2(b.z0, 3.228)) && near2(cab.z0, 2.965) && near2(cab.x0, 1.943) && near2(cab.x1, 2.946)
+    && near2(Math.min(...COUNTER.map((b) => b.x0)), 0.614) && near2(Math.max(...COUNTER.map((b) => b.x1)), 5.35);
+  report(ok, `counter boxes from the GLB files match the measured table (bar front ${bars[0].z0.toFixed(3)}, cabinet front ${cab.z0.toFixed(3)}, cabinet x ${cab.x0.toFixed(3)} to ${cab.x1.toFixed(3)}, counter x ${Math.min(...COUNTER.map((b) => b.x0)).toFixed(3)} to ${Math.max(...COUNTER.map((b) => b.x1)).toFixed(3)}); world.js (CZ 3.49, height 1.05, the piece list) is mirrored here`);
+  const wc = P.WAYPOINTS.counter, dc = Math.min(...bars.map((b) => toBox(wc, b))), pc = { name: 'kitchenBar' };
+  report(dc >= 0.4 && dc <= 0.6, `stand point (${wc.x}, ${wc.z}) is ${dc.toFixed(3)} m from the bar front [${pc.name}] (0.40 to 0.60: close enough to hand over, far enough for a body)`);
 }
 
 // ---------- the chalk sign (layout.js CHALK_SIGN) sits on the sidewalk and keeps clear of props and passers-by ----------
