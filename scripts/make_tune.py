@@ -7,6 +7,8 @@ a soft low pluck; there are no samples, so nobody else owns any part of it.
 
 The loop is seamless: a note that rings past the end is wrapped round to the start.
 
+The file has two equal channels, so both ears get the tune.
+
 Run: uv run python scripts/make_tune.py        (writes web/clips/tune.mp3 and web/clips/tune.json)
 """
 
@@ -101,12 +103,15 @@ def main() -> None:
     y = render()
     with tempfile.TemporaryDirectory(dir=ROOT / "data") as tmp:  # data/ is git-ignored
         wav = Path(tmp) / "tune.wav"
-        sf.write(str(wav), y.astype(np.float32), FS)
+        # two equal channels: the page splits every clip into a left and a right ear, and a one-channel file
+        # would reach the left ear only (web/cafe/audio.js, createChannelSplitter)
+        sf.write(str(wav), np.stack([y, y], axis=1).astype(np.float32), FS)
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(wav),
-                        "-ac", "1", "-b:a", "96k", str(OUT_MP3)], check=True)  # fmt: skip
+                        "-ac", "2", "-b:a", "128k", str(OUT_MP3)], check=True)  # fmt: skip
     info = {
         "name": "tune",
         "duration_s": round(len(y) / FS, 3),
+        "channels": 2,
         "bpm": BPM,
         "bars": BARS,
         "made_by": "scripts/make_tune.py (notes and sound made by code, no samples)",

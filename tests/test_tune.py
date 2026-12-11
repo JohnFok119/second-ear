@@ -52,3 +52,14 @@ def test_the_loop_length_in_the_page_is_the_clip_length():
     dur = json.loads(META.read_text(encoding="utf-8"))["duration_s"]
     assert f"export const TUNE_LOOP_S = {dur};" in sound
     assert "loopLen: TUNE_LOOP_S" in cafe
+
+
+def test_the_tune_reaches_both_ears():
+    # the page splits every clip into a left and a right ear (audio.js createChannelSplitter): a one-channel
+    # file would play in the left ear only
+    import soundfile as sf
+
+    x, _ = sf.read(str(MP3))
+    assert x.ndim == 2 and x.shape[1] == 2
+    assert float(np.abs(x[:, 0] - x[:, 1]).max()) < 1e-3
+    assert json.loads(META.read_text(encoding="utf-8"))["channels"] == 2

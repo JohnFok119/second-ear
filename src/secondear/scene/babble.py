@@ -60,12 +60,13 @@ def reader_voice(data_root: str, reader: str) -> dict:
     import soundfile as sf
 
     cache = Path(data_root) / CACHE_DIR / f"{reader}.npz"
+    grain_n = round((LETTER_S + 2 * FADE_S) * MAX_RATIO * SRC_FS)
     if cache.exists():
         z = np.load(cache)
-        if int(z["n_utts"]) == N_UTTS and float(z["max_ratio"]) == MAX_RATIO:
+        fresh = int(z["n_utts"]) == N_UTTS and float(z["max_ratio"]) == MAX_RATIO
+        if fresh and z["grains"].shape[1] == grain_n:  # a changed letter or fade length cuts the grains again
             grains = {ch: (z["grains"][k], float(z["grain_f0"][k])) for k, ch in enumerate(LETTERS)}
             return {"f0": float(z["f0"]), "grains": grains, "candidates": int(z["candidates"])}
-    grain_n = round((LETTER_S + 2 * FADE_S) * MAX_RATIO * SRC_FS)
     cands: list[tuple[np.ndarray, float, float, np.ndarray]] = []  # samples, f0, rms, mfcc
     all_f0: list[float] = []
     for f in reader_utterances(Path(data_root), reader):
