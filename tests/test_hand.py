@@ -1,4 +1,4 @@
-"""The first-person hand check (scripts/check_hand.mjs) must pass: no finger or thumb inside the phone or the cup. Needs node."""
+"""The first-person hand check (scripts/check_hand.mjs) must pass: the ball hand sits outside the phone and the cup and has no fingers. Needs node."""
 import shutil
 import subprocess
 from pathlib import Path

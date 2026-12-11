@@ -1,115 +1,54 @@
-// The first-person hand of the story walk. Modes (setMode): 'phone' (the wait beat), 'wave' (the enter beat: an open hand
-// raised, waving back at the friend), 'cup' (the coffee beat: a takeaway cup held low on the right), 'none'.
-// The phone mode: ONE right hand holding a phone, lower right of the view (fingertips round its left edge, thumb from the right
-// edge scrolling a feed). Original art in the café people's round style (capsules and spheres, same skin tones); the screen is an
-// abstract scrolling feed of coloured blocks, no real app. Parented to the camera, so it follows every look.
+// The first-person hand of the story walk. Modes (setMode): 'phone' (the wait beat), 'wave' (the enter beat: the hand raised,
+// waving back at the friend), 'cup' (the coffee beat: a takeaway cup held low on the right), 'none'.
+// The hand is a ball hand like the café people's: one skin ball on a sleeve arm, no fingers, in every mode. In the phone mode the
+// ball sits behind a phone, lower right of the view, showing past its right and bottom edges; the screen is an abstract
+// scrolling feed of coloured blocks that moves by itself, no real app. Original art in the café people's round style (capsules
+// and spheres, same skin tones). Parented to the camera, so it follows every look.
 // The message thread at the door (setThread): the phone comes up toward the face, squared to the view, its screen becomes a
-// plain chat screen (a header, an empty thread area, a keyboard under the thumb) and the thumb rests. The words are NOT on the
+// plain chat screen (a header, an empty thread area, a keyboard in the lower part) in place of the feed. The words are NOT on the
 // texture: the pixel pass leaves the raised screen about 67 pixels wide on a desktop and 42 on a phone, too few for a sentence
 // (stills of the try in docs/research/story-walk/c20/). storyui.js draws them as a DOM thread over threadRect().
-// update(dt) is the only thing that moves it (its own small clock), so a still capture shows a fixed, natural pose.
+// update(dt) is the only thing that moves the feed (its own small clock), so a still capture shows a fixed, natural pose.
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (p) => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
 
 // ---------- the hand as pure geometry (scripts/check_hand.mjs reads it): capsules (a to b, radius r) and ellipsoids ----------
-// Phone space: the phone is a box x +-HX, y +-HY, z +-HZ (body 0.009 deep, the screen plane just proud of it). The fingers and the
-// thumb ride OUTSIDE that box; the cup is a cone (radius CUP.r0 at its base, CUP.r1 at its top, height CUP.h, axis y) with a lid.
+// Phone space: the phone is a box x +-HX, y +-HY, z +-HZ (body 0.009 deep, the screen plane just proud of it). The ball hand
+// rides OUTSIDE that box; the cup is a cone (radius CUP.r0 at its base, CUP.r1 at its top, height CUP.h, axis y) with a lid.
 export const PHONE_BOX = { hx: 0.0405, hy: 0.0805, hz: 0.0052 };
 export const PHONE_SCREEN = { hx: 0.035, hy: 0.071 }; // the lit screen: half width and half height, centred on the phone
 export const CUP = { r0: 0.034, r1: 0.045, h: 0.12, lidR: 0.05, lidY0: 0.06, lidY1: 0.076 };
-const cupR = (y) => CUP.r0 + (CUP.r1 - CUP.r0) * (y + CUP.h / 2) / CUP.h;
-const PERIOD = 2.4; // a flick of the thumb every 2.4 s
-const FR = 0.0095, FD = 0.0108; // finger radius; distance of a finger centre line from the phone's outline
-export const THUMB = { l1: 0.031, l2: 0.023, rRoot: 0.0125, rBase: 0.0115, rTip: 0.0105 }; // phone thumb: bone lengths and radii
-// The message thread covers the screen from this share of its height (from the bottom) to the top. The resting thumb stays
-// under it (check_hand.mjs); the keyboard of the chat screen fills the part below.
+export const HAND_R = 0.05; // the ball hand's radius, metres (the same ball in every mode)
+const PERIOD = 2.4; // the feed moves one step every 2.4 s
+// The message thread covers the screen from this share of its height (from the bottom) to the top; the chat screen's keyboard
+// fills the part below.
 export const THREAD_FROM = 0.4;
 const RAISE_S = 0.35; // seconds for the phone to come up to the face, and to go back down
 
-// the thumb flick at clock seconds: how far through the flick (k) and how far up the screen the thumb is (lift)
-export function thumbPhase(clock) {
+// the feed's step at clock seconds: how far through the period it is (the step eases over the first 22%)
+export function feedPhase(clock) {
   const ph = (clock % PERIOD) / PERIOD;
-  const k = ph < 0.22 ? smooth(ph / 0.22) : 1 - smooth((ph - 0.22) / 0.2);
-  return { ph, k, lift: k };
+  return { ph };
 }
 
-// every part of the hand at clock seconds. All three are a RIGHT hand seen by its owner (x right, y up, z toward the viewer):
-//  phone: in the phone's local space. The palm is behind the phone, the four fingertips wrap round the LEFT edge (index highest),
-//         the thumb comes from the RIGHT edge (base at the lower right corner) and flicks up the screen; the heel and wrist leave below.
-//  cup:   in the cup's local space (axis y). The palm is on the cup's right, the thumb wraps the near side (pointing left), the four
-//         fingers wrap the far side and show their tips past the left edge; the back of the hand faces right.
-//  wave:  in the wrist pivot's space. Palm to the front, so the viewer sees the BACK of the hand: the thumb is on the LEFT, fingers up,
-//         nails and knuckles on the viewer's side (without them the flat shape read as a palm).
-// `calm` (0..1, phone only): 1 = the thumb rests low on the screen and does not flick (the phone is raised, a message thread is open).
-export function handPose(mode, clock = 0, calm = 0) {
-  const caps = [], ells = [];
-  const cap = (name, tone, a, b, r) => caps.push({ name, tone, a, b, r });
-  if (mode === 'phone') {
-    const k = thumbPhase(clock).k * (1 - clamp(calm, 0, 1));
-    const zBack = -(PHONE_BOX.hz + FD), xEdge = PHONE_BOX.hx + FD;
-    const fy = [0.040, 0.014, -0.012, -0.036];        // finger rows, index (nearest the thumb) highest
-    const fr = [0.0095, 0.0100, 0.0095, 0.0085];       // finger radii
-    const fz = [0.0035, 0.0065, 0.0045, 0.0010];       // how far each tip curls over onto the front: the middle finger is longest
-    for (let i = 0; i < 4; i++) { // fingers: along the back from the right, round the LEFT edge, the tip beside the edge
-      cap(`finger${i} back`, 'shade', [0.0, fy[i], zBack], [-xEdge, fy[i], zBack], fr[i]);
-      cap(`finger${i} tip`, 'lit', [-xEdge, fy[i], zBack], [-xEdge, fy[i], fz[i]], fr[i]);
-    }
-    // thumb: from behind the lower right corner, round the right edge, across the lower half of the screen (always above it).
-    // Two bones of FIXED length (THUMB.l1, THUMB.l2) swing about the knuckle like a wiper: bent and pointing left at rest,
-    // straighter and pointing up at the top of the flick, where its tip stops just under mid screen (check_hand: never past 55%).
-    const wob = 0.004 * Math.sin(clock * 3);
-    const rad = Math.PI / 180, a1 = (140 - 10 * k) * rad, a2 = (168 - 30 * k) * rad;
-    const knuckle = [0.0525, -0.062 + 0.014 * k + wob, 0.0175];
-    const j1 = [knuckle[0] + THUMB.l1 * Math.cos(a1), knuckle[1] + THUMB.l1 * Math.sin(a1), 0.0175];
-    const tipEnd = [j1[0] + THUMB.l2 * Math.cos(a2), j1[1] + THUMB.l2 * Math.sin(a2), 0.0165];
-    cap('thumb root', 'lit', [0.064, -0.100, -0.020], knuckle, THUMB.rRoot);
-    cap('thumb base', 'lit', knuckle, j1, THUMB.rBase);
-    cap('thumb tip', 'lit', j1, tipEnd, THUMB.rTip);
-    ells.push({ name: 'palm', tone: 'shade', c: [-0.002, -0.022, -PHONE_BOX.hz - 0.0275 - 0.0008], half: [0.038, 0.052, 0.0275] });
-    cap('wrist', 'shade', [0.025, -0.07, -0.04], [0.06, -0.15, -0.045], 0.03);
-    cap('arm', 'sleeve', [0.06, -0.15, -0.045], [0.14, -0.46, -0.08], 0.045);
-  } else if (mode === 'cup') {
-    const dth = (35 * Math.PI) / 180;
-    const endDeg = [168, 178, 172, 158];                 // how far round the far side each finger reaches (the middle one is longest)
-    const rfs = [0.0105, 0.011, 0.0105, 0.0095];
-    for (let i = 0; i < 4; i++) { // fingers wrap the FAR side of the cup, from the palm on its right to the left, outside the cone
-      const y = 0.03 - i * 0.022, rf = rfs[i];
-      const rho = (cupR(y + rf) + rf + 0.0008) / Math.cos(dth / 2);
-      const ths = [];
-      for (let th = 0; th < (endDeg[i] * Math.PI) / 180 - 1e-6; th += dth) ths.push(th);
-      ths.push((endDeg[i] * Math.PI) / 180);
-      for (let j = 0; j + 1 < ths.length; j++) {
-        const p = (th) => [rho * Math.cos(th), y, -rho * Math.sin(th)];
-        cap(`finger${i} ${j}`, j + 2 === ths.length ? 'lit' : 'shade', p(ths[j]), p(ths[j + 1]), rf);
-      }
-    }
-    // thumb: from the palm across the NEAR side, pointing left
-    cap('thumb base', 'lit', [0.062, -0.018, 0.028], [0.034, -0.004, 0.045], 0.0125);
-    cap('thumb tip', 'lit', [0.034, -0.004, 0.045], [0.004, 0.004, 0.0545], 0.0115);
-    ells.push({ name: 'palm', tone: 'shade', c: [0.0675, -0.01, -0.012], half: [0.0275, 0.06, 0.045] });
-    cap('wrist', 'shade', [0.085, -0.072, 0.0], [0.1, -0.15, 0.03], 0.03);
-    cap('arm', 'sleeve', [0.1, -0.15, 0.03], [0.15, -0.46, 0.09], 0.045);
-  } else if (mode === 'wave') {
-    // the BACK of a right hand: thumb on the left, then index, middle, ring, little finger going right
-    const fx = [-0.027, -0.009, 0.009, 0.027], ang = [-0.34, -0.12, 0.1, 0.3], len = [0.046, 0.057, 0.051, 0.040];
-    for (let i = 0; i < 4; i++) {
-      const a = [fx[i], 0.116, 0];
-      cap(`finger${i}`, 'lit', a, [a[0] + Math.sin(ang[i]) * len[i], a[1] + Math.cos(ang[i]) * len[i], 0], 0.0095);
-    }
-    cap('thumb', 'lit', [-0.039, 0.0757, 0.004], [-0.065, 0.0943, 0.004], 0.0125);
-    ells.push({ name: 'palm', tone: 'lit', c: [0, 0.07, 0], half: [0.045, 0.0495, 0.0225] });
-    // what only the BACK of a hand has, on the viewer's side (z +): a nail on every fingertip and the thumb, a knuckle at every finger root
-    for (let i = 0; i < 4; i++) {
-      const tip = [fx[i] + Math.sin(ang[i]) * len[i], 0.116 + Math.cos(ang[i]) * len[i]];
-      ells.push({ name: `nail${i}`, tone: 'nail', c: [tip[0] - Math.sin(ang[i]) * 0.002, tip[1] - Math.cos(ang[i]) * 0.002, 0.0072], half: [0.0064, 0.0082, 0.004] });
-      ells.push({ name: `knuckle${i}`, tone: 'shade', c: [fx[i], 0.113, 0.0085], half: [0.0082, 0.0068, 0.0062] });
-    }
-    ells.push({ name: 'nail thumb', tone: 'nail', c: [-0.0625, 0.0925, 0.0135], half: [0.0072, 0.0072, 0.004] });
-    cap('wrist', 'shade', [0, -0.03, -0.004], [0, 0.03, -0.004], 0.027);
-    cap('arm', 'sleeve', [0, -0.55, -0.01], [0, -0.05, -0.01], 0.04);
-  }
-  return { caps, ells };
+// every part of the hand: one skin ball (the ellipsoid 'hand') on a sleeve arm (the capsule 'arm', its far end below the view and
+// its near end at the ball's centre), like the café people. Static: it does not depend on a clock.
+//  phone: in the phone's local space. The ball is behind the phone, showing past its right edge and under its bottom edge.
+//  cup:   in the cup's local space (axis y). The ball is on the cup's right, a little toward the viewer, touching it.
+//  wave:  in the wave pivot's space. The ball is above the pivot, the arm comes up from below.
+const HAND = {
+  phone: { c: [0.028, -0.062, -(PHONE_BOX.hz + HAND_R + 0.001)], a: [0.14, -0.46, -0.08] },
+  cup: { c: [0.09, -0.012, 0.012], a: [0.15, -0.46, 0.09] },
+  wave: { c: [0, 0.07, 0], a: [0, -0.55, -0.01] },
+};
+export function handPose(mode) {
+  const h = Object.hasOwn(HAND, mode) ? HAND[mode] : null;
+  if (!h) return { caps: [], ells: [] };
+  return {
+    caps: [{ name: 'arm', tone: 'sleeve', a: h.a.slice(), b: h.c.slice(), r: 0.04 }],
+    ells: [{ name: 'hand', tone: 'lit', c: h.c.slice(), half: [HAND_R, HAND_R, HAND_R] }],
+  };
 }
 
 const CHAT_BG = '#f4efe6'; // the chat screen's paper
@@ -119,9 +58,9 @@ export function createPhoneHand(THREE, camera, opts = {}) {
   const group = new THREE.Group();
   group.name = 'phone-hand';
   group.visible = false;
-  // Basic (unlit) materials with two tones each, so the hand reads the same on the street and in the café
+  // Basic (unlit) materials, so the hand reads the same on the street and in the café
   const tone = (hex, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), fog: false });
-  const skinLit = tone(skin, 1.0), skinShade = tone(skin, 0.78), sleeveMat = tone(sleeve, 0.9);
+  const skinLit = tone(skin, 1.0), sleeveMat = tone(sleeve, 0.9);
   const body = tone(0x1f232b), rim = tone(0x3a404c);
 
   // ---------- the feed: one tall canvas, abstract cards; its texture scrolls (seamless every 256 px) ----------
@@ -182,10 +121,9 @@ export function createPhoneHand(THREE, camera, opts = {}) {
   chatScreen.visible = false;
   phone.add(screen, chatScreen);
 
-  // ---------- hand: built from handPose('phone', clock): fingers round the right edge, the thumb over the screen ----------
+  // ---------- hand: built from handPose('phone'): the ball behind the phone, past its right and bottom edges ----------
   const hand = new THREE.Group();
-  const nailMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(skin).lerp(new THREE.Color(0xfff3ea), 0.5), fog: false });
-  const toneOf = { lit: skinLit, shade: skinShade, sleeve: sleeveMat, nail: nailMat };
+  const toneOf = { lit: skinLit, sleeve: sleeveMat };
   const Y = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3(), vd = new THREE.Vector3();
   const makeLimbs = (pose, parent) => {
     const caps = pose.caps.map((c) => {
@@ -214,16 +152,15 @@ export function createPhoneHand(THREE, camera, opts = {}) {
     });
     pose.ells.forEach((e, i) => { limbs.ells[i].position.fromArray(e.c); limbs.ells[i].scale.fromArray(e.half); });
   };
-  let clock = 0.35; // starts in the middle of a flick, a natural pose for a still
-  const handLimbs = makeLimbs(handPose('phone', clock), hand);
-  placeLimbs(handLimbs, handPose('phone', clock));
+  let clock = 0.35; // starts in the middle of a step of the feed, a natural pose for a still
+  { const hp = handPose('phone'), hl = makeLimbs(hp, hand); placeLimbs(hl, hp); } // static: placed once
   phone.add(hand);
 
-  // ---------- wave: an open right hand raised, palm to the front, pivoting at the wrist ----------
-  const waveG = new THREE.Group();   // placed low right; its pivot is the wrist
+  // ---------- wave: the ball hand raised, swinging about a pivot below the ball ----------
+  const waveG = new THREE.Group();   // placed low right; its pivot is the wave pivot
   const wavePivot = new THREE.Group();
   waveG.add(wavePivot);
-  { const wp = handPose('wave', 0), wl = makeLimbs(wp, wavePivot); placeLimbs(wl, wp); }
+  { const wp = handPose('wave'), wl = makeLimbs(wp, wavePivot); placeLimbs(wl, wp); }
   waveG.position.set(0.2, -0.2, -0.4);
   waveG.scale.setScalar(0.9);
   group.add(waveG);
@@ -241,7 +178,7 @@ export function createPhoneHand(THREE, camera, opts = {}) {
     lidCap.position.y = 0.08;
     cupG.add(cb, band, lid, lidCap);
   }
-  { const cp = handPose('cup', 0), cl = makeLimbs(cp, cupG); placeLimbs(cl, cp); }
+  { const cp = handPose('cup'), cl = makeLimbs(cp, cupG); placeLimbs(cl, cp); }
   cupG.position.set(0.17, -0.14, -0.4);
   cupG.scale.setScalar(0.95);
   cupG.rotation.set(-0.18, 0.25, -0.08);
@@ -298,17 +235,15 @@ export function createPhoneHand(THREE, camera, opts = {}) {
     }
   }
 
-  // ---------- motion: a flick of the thumb every 2.4 s; the feed follows it, easing out ----------
+  // ---------- motion: the feed moves by itself, one step every 2.4 s, easing out ----------
   let feed = 0;     // feed position in screen-heights (the canvas holds two)
   let lastSwipe = -1;
   function pose() {
-    const { ph } = thumbPhase(clock);
-    const hp = handPose('phone', clock, raise);
-    placeLimbs(handLimbs, hp);
+    const { ph } = feedPhase(clock);
     const n = Math.floor(clock / PERIOD);
     const swipeEase = ph < 0.22 ? smooth(ph / 0.22) : 1;
-    feed = (n + swipeEase) * 0.42;                          // each flick moves the feed 0.42 of a screen
-    tex.offset.y = (((-feed * 0.5) % 1) + 1) % 1; // the picture moves up as the thumb flicks up
+    feed = (n + swipeEase) * 0.42;                          // each step moves the feed 0.42 of a screen
+    tex.offset.y = (((-feed * 0.5) % 1) + 1) % 1; // the picture moves up
     lastSwipe = n;
   }
   pose();
@@ -359,7 +294,7 @@ export function createPhoneHand(THREE, camera, opts = {}) {
       if (snap && raiseT !== (on ? 1 : 0)) { raiseT = on ? 1 : 0; raise = raiseT; layout(); placePhone(); pose(); }
     },
     // Where the DOM thread goes: the screen's part above THREAD_FROM, in pixels of a w x h stage ({ x, y, w, h }).
-    // null until the phone is fully raised (the thumb is still on its way down before that).
+    // null until the phone is fully raised (it is still coming up before that).
     threadRect(w, h) {
       if (!group.visible || mode !== 'phone' || !threadOn || raiseT < 1) return null;
       const y0 = -PHONE_SCREEN.hy + 2 * PHONE_SCREEN.hy * THREAD_FROM;
@@ -374,6 +309,6 @@ export function createPhoneHand(THREE, camera, opts = {}) {
     },
     get raise() { return raise; },
     get lastSwipe() { return lastSwipe; },
-    setClock(s) { clock = s; pose(); }, // stills only (?handclock=): freeze the thumb at a chosen phase
+    setClock(s) { clock = s; pose(); }, // stills only (?handclock=): freeze the feed at a chosen phase
   };
 }
