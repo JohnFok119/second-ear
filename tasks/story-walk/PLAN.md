@@ -7,8 +7,9 @@ built unattended by a fresh session.** Review page (history of the questions): `
 - **Johnny on the live site, 2026-12-11 (chat).** Seven points. Three are built on the branch `story-fixes`
   (76d739e, 5880606, ec28813; chunks C35 to C37 below): a loading card with no buttons, a larger tap chip at the
   door, Pause holds the people outside in place. Checks: node checks green, browser check 281 PASS, pytest 311
-  passed, 1 xfailed. Stills: `docs/research/story-walk/c35/`. **The branch waits for his go to merge into `main`
-  and push** (a push that touches `web/` goes live).
+  passed, 1 xfailed. Stills: `docs/research/story-walk/c35/`. **Merged and live, 2026-12-11:** Johnny in chat:
+  "go"; `story-fixes` merged into `main` (585768d, no fast forward) and pushed; the `pages` and `ci` runs passed; the
+  live site serves the loading card, the larger chip and the new street clock.
 - **Open, his words:** "can we add a little cutsey music during the intro before we get into the cafe?"; "when i
   enter, theres no hello, sam just immediately start talking"; "the audio keeps going when we say bye and the
   conversation doesnt seem to flow like na actual conversation"; "can we add a little cutesey higher pitch so it
