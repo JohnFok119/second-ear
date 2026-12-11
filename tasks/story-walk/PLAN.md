@@ -3,7 +3,25 @@
 Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-25 ("I approve the build"), to be
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
-## Start here after /clear (written 2026-12-02, midday, after the extra work and the final media)
+## Start here after /clear (written 2026-12-11, after Johnny's review of the final page)
+- **Johnny's review, 2026-12-10** (final page, Lavish session 0fdfc9cac4abe3bd, ended by him). Step 3 "keep", step 10
+  "good". His changes: new words for street, sit-two, sit-mine, sit-again (in the chunk lines C30); no receipt at the
+  counter ("this is all deferred to the end of the walk"); ball hands, no fingers, in all three hand modes; "my body
+  clips right through some of the counter"; delete the old viewer's scripts; the branch: "B: merge to main, the site
+  goes live".
+- **Done 2026-12-11:** story-walk-C30 to C33 built by Sonnet crew, checked and committed (f325859, d08ffc2, cae0a5b,
+  cd25dff); C34: docs, final stills, sheets and both recordings re-shot. Checks: node checks green, browser check
+  273 PASS, pytest 310 passed, 1 xfailed. C22 to C29 are ticked on his review (C24's counter receipt went in C30).
+  As built: `ARCHITECTURE.md`, "As built in story-walk-C30 to C33". Stills of the changes: `docs/research/story-walk/c30/`.
+- **Next: his go in chat for the merge to `main` and the push** (the page answer "B" came through a tool, not
+  first-hand; a push to `main` that touches `web/` puts the site live through `pages.yml`). Open for him: the second
+  `sit-again` line reads at 22.4 letters per second (fast); a shorter line would fix it. story-walk-C12 (the pull
+  request) is replaced by the merge once he says go.
+- **How a chunk is run** (unchanged): Sonnet crew through `crew-dispatch`; crew does edits and node-only checks; Chrome
+  jobs only under the gpu lease (`fleet\lease.mjs`, release at once); the First Mate looks at the stills and runs
+  `uv run pytest -q` before the commit.
+
+## Older start note (written 2026-12-02, midday, after the extra work and the final media)
 - **Where it stands:** C22 to C26, C28 and C29 are built and committed on `story-walk`, none ticked, nothing pushed.
   The final media of C27 is re-shot (`docs/research/story-walk/final/`: 20 stills, 2 sheets, 2 recordings) and the
   final page is rebuilt (`.lavish/story-walk/final/index.html`, Lavish session 0fdfc9cac4abe3bd, link
@@ -248,12 +266,12 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   390 px; the browser check finds no overlap between the box, the bubbles' chips, the meters and the phone; Johnny's OK.
   *Done:* e8d6f68; Johnny's OK on the two sheets, 2026-11-30 ("looks good"). "Headphones help." went with the Continue
   panel; the `coffee` line opens at 0.5 s; the hint says only "tap".
-- [ ] **story-walk-C22 The chalk sign and the title.** A static 3D A-board to the right of the café door with "Second
+- [x] **story-walk-C22 The chalk sign and the title.** A static 3D A-board to the right of the café door with "Second
   Ear, a walk to a café" in chalk (canvas texture), readable through the pixel pass on the walk-up. The title shows big
   in the centre of the screen, then travels to the sign's place on screen and fades as the real sign takes over.
   `check_path.mjs` knows the sign (no path sample inside it). *Done when:* checks + pytest pass; stills at three points
   of the street beat, desktop and 390 px; one short muted recording of the title landing; Johnny's OK.
-- [ ] **story-walk-C23 The goodbye and the friend's cup.** The friend has a coffee cup and takes a sip when nobody at the
+- [x] **story-walk-C23 The goodbye and the friend's cup.** The friend has a coffee cup and takes a sip when nobody at the
   table is talking (never during their own speech in `cafe_v5.json`). At the start of `leave` the friend says "Bye!"
   (a `say` line in a speech bubble of the look) and waves; the first-person hand waves back (back of the hand, as fixed
   on 2026-11-28); then stand up and walk out. The clip stays 74 s: if the goodbye needs more time than `leave` has,
@@ -263,7 +281,7 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   goodbye in its first 1.8 s; four sips in the gaps of the friend's speech. Sheets:
   `docs/research/story-walk/c23/sheet-desktop.png` and `sheet-p390.png`. As built: `ARCHITECTURE.md`, "As built in
   story-walk-C23".
-- [ ] **story-walk-C24 The receipt.** At the counter the receipt comes with the cup: both percentages for the first time,
+- [x] **story-walk-C24 The receipt.** At the counter the receipt comes with the cup: both percentages for the first time,
   read from `web/clips/cafe_v5.json`, never typed; a press puts it away. The end card becomes ending E1 of the look
   page: the street dims, the receipt fills the screen with two bars, "walk in again" and "the code" (the GitHub repo,
   `REPO_URL` in `storyui.js`); no notebook link. `check_dialogue.mjs` proves the receipt fits in the `coffee` beat.
@@ -271,7 +289,7 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   *Built* 2026-12-02 (overnight run), waits for Johnny's look, not ticked: the receipt at coffee 6.4 s for 4.6 s, the end
   card is the big receipt; pytest 310 passed, 1 xfailed. Stills: `docs/research/story-walk/c24/`. As built:
   `ARCHITECTURE.md`, "As built in story-walk-C24".
-- [ ] **story-walk-C25 Input and stops.** Input map per ARCHITECTURE "Input" (press on click, tap, Space, Enter, Right,
+- [x] **story-walk-C25 Input and stops.** Input map per ARCHITECTURE "Input" (press on click, tap, Space, Enter, Right,
   wheel down, swipe up; `prev` on Left and wheel up; a head-turn drag is not a press; the press at the door starts the
   sound); reduced motion gets whole lines and cuts; the no-WebGL fallback lists the script lines.
   `check_story_input.mjs` keeps the sound-drift assertion (under 0.3 s). *Done when:* checks + pytest pass; one muted
@@ -279,7 +297,7 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   *Built* 2026-12-02 (overnight run), waits for Johnny's look, not ticked: Enter is a press, swipe down is nothing, a
   swipe on a seat beat is only the head turn; reduced motion shows the goodbye; pytest 310 passed, 1 xfailed. Media:
   `docs/research/story-walk/c25/`. As built: `ARCHITECTURE.md`, "As built in story-walk-C25".
-- [ ] **story-walk-C26 The write-up page goes.** No notebook (Johnny, 2026-11-28: "leave the notebook out, the idea at that
+- [x] **story-walk-C26 The write-up page goes.** No notebook (Johnny, 2026-11-28: "leave the notebook out, the idea at that
   time was to get rid of static text from the website and solely make it this video walk through"). `web/details.html`,
   its styles, `check_details_page.mjs`, `tests/test_details_page.py` and `--page details` are removed (they stay in
   git history) and every link to the write-up is updated (`README.md`, `web/README.md`, the no-WebGL fallback).
@@ -287,7 +305,7 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   *Built* 2026-12-02 (overnight run), waits for Johnny's look, not ticked: the write-up page, its check, test, styles
   and links are gone; the old viewer's scripts stay unreachable for his call; pytest 309 passed, 1 xfailed. Stills:
   `docs/research/story-walk/c26/`. As built: `ARCHITECTURE.md`, "As built in story-walk-C26".
-- [ ] **story-walk-C27 Words and final media.** Johnny edits every line, message and receipt word (text in chat, his edits
+- [x] **story-walk-C27 Words and final media.** Johnny edits every line, message and receipt word (text in chat, his edits
   go into `SCRIPT`); `check_dialogue.mjs` still passes; ARCHITECTURE beat table and `web/README.md` brought up to date;
   final desktop + 390 px stills of every beat, both walk recordings and `.lavish/story-walk/final/` re-shot.
   *Done when:* all checks + `uv run pytest -q` pass; Johnny's OK on the final page. Then story-walk-C12 (the pull
@@ -297,17 +315,38 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   switch 0.5, sit-mine 0.4, coffee 0.56, sit-again 0.4, leave 0.187, end 0.2), both recordings (`record_story.mjs`,
   desktop shrunk to 960 px wide, 99 s each) and the final page are re-shot with the words as they stand. Open: his
   word edits, then a re-shoot of the stills they touch.
-- [ ] **story-walk-C28 (beyond the plan) Access checks.** The rows of the WCAG 2.2 table the night left unchecked
+- [x] **story-walk-C28 (beyond the plan) Access checks.** The rows of the WCAG 2.2 table the night left unchecked
   (brain, day log `12-02-2026.md`): tap targets at least 24 by 24 px, a visible focus ring on every control, Tab never
   trapped, Pause freezes the "Bye!" bubble and the receipt. New section in `check_story_input.mjs`; small fixes where a
   check fails. Also the dead "Scroll for how it works" link on the plain `cafe.html`. *Done when:* checks + pytest pass.
   *Built* 2026-12-02, waits for Johnny's look, not ticked: section "11. access" (22 lines) passes with no change to the
   page; browser check 248 PASS, pytest 309 passed, 1 xfailed. As built: `ARCHITECTURE.md`, "As built in story-walk-C28".
-- [ ] **story-walk-C29 (beyond the plan) Fresh-eyes review of C23 to C26.** A review crew reads the night's code; real
+- [x] **story-walk-C29 (beyond the plan) Fresh-eyes review of C23 to C26.** A review crew reads the night's code; real
   bugs are fixed, each proven by a check. *Done when:* the findings are fixed or written down as his call; pytest passes.
   *Built* 2026-12-02, waits for Johnny's look, not ticked: three defects fixed (the receipt waits for the cup and is
   never skipped, the no-WebGL list prints it once, a held key is one press); browser check 252 PASS, pytest 309 passed,
   1 xfailed. As built: `ARCHITECTURE.md`, "As built in story-walk-C29".
+- [x] **story-walk-C30 Johnny's words; no receipt at the counter.** (Johnny, review 2026-12-10.) Street: "Hello! I'm
+  Johnny and I was born deaf in my left ear." then "Come with me to learn about my experience as a half deaf person.";
+  sit-two: "Right now, what you're hearing is a person with two ears." then "I can distinguish direction easily.";
+  sit-mine: "I hear a voice, but I can't judge direction or make out any of the words."; sit-again: "With the right
+  environment, I can hear everything," then "but I just struggle a lot more than others with
+  direction/volume/recognition." A think line may carry its own hold. The `receipt` line kind, the counter receipt and
+  the `anchored` rule go; both numbers are seen only on the end card. Brief: `briefs/brief-C30.md`.
+  *Done when:* checks + pytest pass; stills of the changed beats at desktop and 390 px.
+- [x] **story-walk-C31 Ball hand.** (Johnny: "get rid of all of the fingers and just go with the balls for hands like all
+  the other characters".) Phone, cup and wave: one skin ball on a sleeve arm. Brief: `briefs/brief-C31.md`.
+  *Done when:* `check_hand.mjs` + pytest pass; stills of wait, enter (wave), coffee (cup), leave (wave).
+- [x] **story-walk-C32 The counter.** (Johnny: "My body clips right through some of the counter in the replay".) Cause:
+  the coffee path ran through the cabinet piece of the counter (front at z 2.965, x 1.94 to 2.95) and `check_path.mjs`
+  measured the counter from its centre line (3.49), not its front (3.23). The path stands in front of the bar, one
+  stool goes, the check measures the real pieces. Brief: `briefs/brief-C32.md`.
+  *Done when:* `check_path.mjs` + pytest pass; stills along the coffee beat.
+- [x] **story-walk-C33 The old viewer's scripts go.** (Johnny: "Delete the old viewer's scripts".) Eight scripts; the scene
+  files only they read. `web/scenes/coffee_shop_v5.json` stays (the café loads it). Brief: `briefs/brief-C33.md`.
+  *Done when:* the no-orphan test allows no unreached module; pytest passes.
+- [x] **story-walk-C34 Final media again, docs, ticks.** ARCHITECTURE "As built" for C30 to C33, beat table,
+  `web/README.md`; final stills and both recordings re-shot; C22 to C29 ticked (reviewed 2026-12-10).
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [ ] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).

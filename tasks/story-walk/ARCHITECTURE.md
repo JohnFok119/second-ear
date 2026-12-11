@@ -147,35 +147,37 @@ Johnny clicked through story-walk-C19, found the plain boxes "AI generated", and
 | One look for everything | The speech bubbles (words and bars), the edge arrows, the caption chip, the ear meters and the control chips use the same tokens as the talk box |
 | Door | Everyone stops there. **The walk waits for a press** (this undoes "moves on by itself" of 2026-11-26 for this one beat); the press also starts the sound |
 | No telling | No tip for the sound marks, no counter, no fact cards: the visitor sees the sound marks and looks around. The `info` kind has no lines left |
-| Numbers | 68% and 11% appear first on the **receipt** that comes with the coffee, then on the ending |
+| Numbers | 68% and 11% appear only on the ending (Johnny, 2026-12-10: "this is all deferred to the end of the walk"; until story-walk-C30 a small receipt also came with the coffee) |
 | Switch | Cinema bars, "Now my ear", two ear icons with a muted mark over the left one |
 | Goodbye | The friend says "Bye!" and waves, the visitor's hand waves back; the friend has a cup and sips when idle |
 | Ending | **E1**: the street dims, the receipt fills the screen: two bars, "walk in again", "the code" (the GitHub repo) |
 | Static text | **None.** No notebook and no write-up page: the site is only the walk. `web/details.html` goes (story-walk-C26) |
 
-The script after these changes (drafts; Johnny edits the words in story-walk-C27):
+The script after these changes, with Johnny's words of 2026-12-10 (story-walk-C30):
 
 | Beat (length) | at | Kind | Words | Objective |
 |---|---|---|---|---|
 | `street` (10 s) | 0 | title | Second Ear / A walk to a café (centre of the screen, then it travels to the chalk sign) | none |
-| | 3.2 | think | I'm deaf in my left ear. Come with me. | |
+| | 3.2 | think (hold 1.7 s) | Hello! I'm Johnny and I was born deaf in my left ear. | |
+| | 6.3 | think (hold 2.0 s) | Come with me to learn about my experience as a half deaf person. | |
 | `wait` (no length: ends on a press) | 0.6 | phone, them | I'm inside, by the window | Go inside |
 | | 2.4 | phone, me | one sec | |
 | | 4.2 | phone, them | okay! No rush | |
 | | after | | the phone goes back to its scrolling feed until the press | |
 | `enter` (7 s) | none | | | Find your seat |
-| `sit-two` (23 s) | 1 | think | Two ears. I can tell where every sound is coming from. | Sit and listen |
+| `sit-two` (23 s) | 0.5 | think (hold 1.9 s) | Right now, what you're hearing is a person with two ears. | Sit and listen |
+| | 4.0 | think (hold 2.0 s) | I can distinguish direction easily. | |
 | `switch` (3 s) | 0 | title | Now my ear (two ear icons, the left one muted) | Sit and listen |
-| `sit-mine` (15 s) | 4 | think | I hear a voice. I can't make out the words. | Sit and listen |
+| `sit-mine` (15 s) | 4 | think | I hear a voice, but I can't judge direction or make out any of the words. | Sit and listen |
 | `coffee` (12 s) | early | think | A noise behind me. Or beside me? I can't tell. | Get your coffee |
-| | at the handover | receipt | two ears {two}%, one ear {one}% | |
-| `sit-again` (6.5 s) | 0.5 | think | Same café. I just struggle a lot more than others. | Sit and listen |
+| `sit-again` (6.5 s) | 0.2 | think (hold 1.4 s) | With the right environment, I can hear everything, | Sit and listen |
+| | 2.95 | think (hold 1.45 s) | but I just struggle a lot more than others with direction/volume/recognition. | |
 | `leave` (7.5 s) | 0.4 | say, friend | Bye! | Head out |
-| `end` | | receipt, big | the ending E1 | none |
+| `end` | | the receipt (end card) | the ending E1 | none |
 
 - **The friend on the phone is "Sam"** (a made-up name Johnny used in his answer; he can change it in C27).
 - **Line kinds:** `title`, `think`, `phone` (`from: 'them' | 'me'`; the thread keeps every message shown so far; a
-  message's hold is the gap to the next one), `receipt` (appears whole, a press puts it away), `say` (a speech
+  message's hold is the gap to the next one), `say` (a speech
   bubble over a person, appears whole, short hold). A press still moves the script exactly one step in every kind.
 - **The door state:** `wait` has no end of its own. `tick` holds it; a press with no line left is the only way on.
   `after()` no longer skips it for visitors who clicked. Untouched, the walk stays at the door with the feed
@@ -456,3 +458,30 @@ the no-WebGL fallback lists the script lines and the results instead of the old 
   press on a beat with no line left moves to the next beat, an untouched run reaches the results screen, the box
   never overlaps the caption chip, the ear meters or the phone, at 1280 and 390 px wide.
 - Stills per beat at desktop and 390 px in `docs/research/story-walk/c<chunk>/`.
+
+As built in story-walk-C30 to C33 (2026-12-11, from Johnny's review of the final page on 2026-12-10):
+
+- **C30, his words.** The lines of `street`, `sit-two`, `sit-mine` and `sit-again` are his (the script table above). Two
+  of them are longer than the 90 letters a box holds, so each is two boxes, cut at a sentence end or a comma; nothing
+  was shortened. A `think` line may carry its own `hold` (seconds it stays after its typing), because three beats are
+  too short for two lines at the usual 4.5 s: `street` 1.7 and 2.0 s, `sit-two` 1.9 and 2.0 s (the box is empty again
+  by 6.92 s, before the left talker), `sit-again` 1.4 and 1.45 s. `check_dialogue.mjs` holds every line to at most 23
+  letters per second (typing time plus hold); the fastest is the second `sit-again` line, 22.4. That line carries an
+  unseen break point (U+200B) after each slash so a narrow box wraps there and not inside "recognition".
+- **C30, no receipt at the counter.** The `receipt` line kind, `RECEIPT_HOLD_S`, the `anchored` rule of story-walk-C29
+  and the `.story-receipt` element and styles are gone. Both numbers are seen only on the end card. The no-WebGL page
+  prints them as one sentence under its steps list (`resultText`, class `story-steps-result`).
+- **C31, ball hand.** The first-person hand is one skin ball (`HAND_R` 0.05 m) on a sleeve arm in all three modes, like
+  the café people: behind the phone, showing past its right and bottom edges; against the right side of the cup; on
+  the raised arm for the wave. No fingers, thumb, palm, wrist, nails or knuckles. The phone's feed still moves by
+  itself every 2.4 s (`feedPhase`). `check_hand.mjs` proves the ball touches the phone and the cup from outside.
+- **C32, the counter.** Cause of "my body clips right through the counter": `world.js` places each counter piece with
+  its centre on z 3.49, so the bar's front is z 3.228 and the deeper cabinet piece (x 1.943 to 2.946) comes out to
+  z 2.965; the `coffee` path went through that cabinet at (2.35, 3.1) and `check_path.mjs` measured the counter from
+  its centre line. Now the path turns in at (2.4, 2.4) and stands at (3.2, 2.72), 0.51 m in front of the bar; the
+  stools are two (x 3.7 and 4.3; the one at 2.9 went); the barista faces `WAYPOINTS.counter`; `check_path.mjs` reads
+  the six pieces from their GLB files, mirrors the placement and keeps a 0.3 m body radius off every piece.
+- **C33, the old viewer's scripts.** `problem.js`, `advanced.js`, `main.js`, `scene.js`, `perception.js`,
+  `timeline.js`, `ui.js`, `floor.js` are deleted; the site test allows no unreached module. The older scene files in
+  `web/scenes/` stay: scripts and tests under `src/`, `scripts/` and `tests/` still write or read them, and
+  `coffee_shop_v5.json` is the café's own data.

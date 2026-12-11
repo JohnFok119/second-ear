@@ -29,9 +29,8 @@ never autoplays (audio needs a click), so `play=0` is the default behaviour.
 | `index.html` | the story walk: one full-screen stage (`<section class="cafe-hero" id="showcase">` holding `<div id="cafe-root">`, 100vh then 100dvh, `html, body { overflow: hidden }` on this page only). It opens already walking, with no start screen. `cafe/site.js` mounts it with `mountCafe(root, { story: true })`. A `<noscript>` line says the walk needs JavaScript and links to the code. |
 | `cafe.html` | the standalone dev and capture page for the same mount (see below) |
 
-The walk ends on a receipt with both numbers, "walk in again" and "the code". A small receipt with the same two numbers comes up at the counter when the cup is handed over.
-The scripts of the earlier viewer (`problem.js`, `advanced.js`, `main.js`, `scene.js`, `perception.js`, `timeline.js`,
-`ui.js`, `floor.js`, `scenes/`) are still in this folder but no page loads them since the write-up page was removed.
+The walk ends on a receipt with both numbers, "walk in again" and "the code". The two numbers are shown nowhere before that (Johnny, 2026-12-10; the small receipt at the counter went in story-walk-C30).
+The earlier viewer's scripts were removed in story-walk-C33 and are in git history.
 
 ## The story walk
 
@@ -39,9 +38,9 @@ The scripts of the earlier viewer (`problem.js`, `advanced.js`, `main.js`, `scen
 the beat table in `story.js` (street, wait, enter, sit-two, switch, sit-mine, coffee, sit-again, leave, end) drives
 the camera, the café and street sound, the marks and the screen layer. The words are a script in `dialogue-data.js`:
 per beat an objective line and a list of lines (the inner voice in a talk box, chapter cards, the friend's messages
-on the phone at the door, the friend's "Bye!" in a speech bubble over his head, the paper receipt at the counter). A line opens at its time, an inner-voice line types out, it stays 4.5 s and moves on by
+on the phone at the door, the friend's "Bye!" in a speech bubble over his head). A line opens at its time, an inner-voice line types out, it stays 4.5 s (or its own shorter hold where a beat is short) and moves on by
 itself; a press (click or tap on empty stage, Space, Enter, Right, wheel down, swipe up outside the seat) moves the script one step at once: finish the typing,
-then the next line, then the next beat. The receipt is tied to the cup: while the walk runs a press never opens it before the hand-over and never skips it (it waits for the cup). Left and wheel up go back a beat; a swipe down does nothing, and on a seated beat a touch drag turns the head and is never a press. Everyone stops at the door (`wait` has no
+then the next line, then the next beat. Left and wheel up go back a beat; a swipe down does nothing, and on a seated beat a touch drag turns the head and is never a press. Everyone stops at the door (`wait` has no
 length): three messages arrive on the raised phone, it goes back to its feed, and the walk stands there until a press;
 from that press the rest plays by itself, 74 s. The messages are DOM text laid over the 3D phone's screen
 (`hand.js` `threadRect`, `storyui.js` `placeThread`), because the pixel pass cannot carry a sentence on a phone screen.
@@ -67,7 +66,7 @@ Story modules in `cafe/` (all plain ES modules):
 | `acts.js` | the timed acts: the friend's wave, the wave back, the cup hand-over, the goodbye on `leave`, the friend's sips of coffee |
 
 **No WebGL** (or `?nowebgl=1` on `index.html`, or a renderer error): the walk cannot run, so the page shows the
-still image (`assets/cafe/fallback.jpg`), the script's lines as a numbered list of steps (the receipt's sentence with both numbers is one of them)
+still image (`assets/cafe/fallback.jpg`), the script's lines as a numbered list of steps, then one sentence with both numbers
 and the link to the code, and the café controls underneath (Play, time, Listen as with the ear switch, Sound), which keep
 the audio working.
 
