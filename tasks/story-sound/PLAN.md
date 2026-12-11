@@ -62,4 +62,7 @@ notes (taps, voices that match the characters). Design: `ARCHITECTURE.md`. Block
   hello, the "Bye!" bubble on the spoken bye.
 - [x] **story-sound-C7 Real words, cartoon voice (Johnny's yes to Kokoro, 2026-12-11).** The computer voice says the lines; it is
   raised and made quick; this clip becomes the one the walk plays, the babble clip stays as the swap.
-- [ ] **story-sound-C8 Final.** All checks, pytest, stills, a recording, the review page with sound, docs, brain.
+- [x] **story-sound-C8 Final.** All checks, pytest, stills, a recording, the review page with sound, docs, brain.
+  As built: the review page became a recording of the whole walk with the page's real sound
+  (`.lavish/story-sound/review/walk-with-sound.mp4`) and a local link, because Johnny was back before the page was made.
+  Waits for: his ear, then his go to merge into `main` and push.
