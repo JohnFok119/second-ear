@@ -46,7 +46,7 @@ notes (taps, voices that match the characters). Design: `ARCHITECTURE.md`. Block
 - cloud: not for this run
 
 ## Chunks
-- [ ] **story-sound-C1 A tap only closes the text.** Outside the door, a press never moves the walk to the next beat:
+- [x] **story-sound-C1 A tap only closes the text.** Outside the door, a press never moves the walk to the next beat:
   it finishes the typing, or closes the box; the next line comes at its own time. The door keeps its tap.
   *Done when:* `check_dialogue.mjs` and the browser check prove it on every timed beat.
 - [ ] **story-sound-C2 Marimba on the street.** The tune is made by `scripts/make_tune.py` (a seamless loop); it plays
