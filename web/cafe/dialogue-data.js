@@ -1,6 +1,6 @@
 // The story-game script and its pure state machine (tasks/story-walk/ARCHITECTURE.md, "Story-game text": "Changes decided
 // 2026-11-28", "The script" and "How a line lives"). Line kinds: `title` (chapter card), `think` (the inner voice, typed),
-// `phone` (a message on the phone at the door), `say` (a line the friend says out loud, in a speech bubble over him), `receipt` (a paper receipt with both percentages, up at the counter after the cup is handed over; a press puts it away). A `title` may carry `art` ('ears') or `land` ('sign': it flies to the chalk sign); the `coffee` line closes before the cup is handed over,
+// `phone` (a message on the phone at the door), `say` (a line the friend says out loud, in a speech bubble over him). There is no receipt kind: both numbers are shown only on the end card. A `title` may carry `art` ('ears') or `land` ('sign': it flies to the chalk sign); the `coffee` line closes before the cup is handed over,
 // so the hand and the talk box are never up together.
 // No three.js, no DOM, so node can check it (scripts/check_dialogue.mjs). storyui.js draws what dialogueView returns.
 import { BEATS } from './story.js';
@@ -14,32 +14,32 @@ export const LAND_START_S = 1.3; // of those seconds, the card stands still in t
 export const PHONE_LAST_S = 3.3; // the last message of a phone thread stays this long, then the phone goes back to its feed
 export const SAY_HOLD_S = 1.8;   // a spoken line in a bubble over a person stays this long
 export const FRIEND = 'Sam';     // the friend on the phone (a made-up name; Johnny can change it in story-walk-C27)
-export const RECEIPT_HOLD_S = 4.6; // a receipt stays this long unless a press puts it away
 export const MAX_CHARS = 90;     // longest line (two lines of the box on desktop, four at 390 px)
 
-const think = (at, text) => ({ at, kind: 'think', who: 'Me', text, sub: null });
+// a line's own hold (seconds it stays after its typing) is given where a beat is too short for the usual 4.5 s
+const think = (at, text, hold = HOLD_S) => ({ at, kind: 'think', who: 'Me', text, sub: null, hold });
 // a message on the phone at the door: `from` is 'them' (the friend) or 'me'. It appears whole and joins the thread on the screen.
 const phone = (at, from, text) => ({ at, kind: 'phone', who: from === 'me' ? 'Me' : FRIEND, from, text, sub: null });
 // a line someone in the scene says out loud, shown whole in a speech bubble over that person; `by` is the person's id in people.js ('friend')
 const say = (at, by, text) => ({ at, kind: 'say', who: FRIEND, by, text, sub: null });
-// a paper receipt on screen: it appears whole and a press puts it away. `text` (the filled sentence) is what a screen reader and the no-WebGL list get; the receipt's own words are RECEIPT.
-// `anchored`: the line is tied to something that happens in the scene (the cup), so a press never opens it early while the clock runs.
-const receipt = (at) => ({ at, kind: 'receipt', who: null, text: 'Two ears {two}%. One ear {one}%.', sub: null, anchored: true });
-// The words printed on the receipt (the small one at the counter, the big one at the end). The two numbers are never here: scriptNumbers(clip).
-export const RECEIPT = { head: 'THE CAFÉ', item: '1 coffee', visit: '1 coffee · 1 visit', note: 'sounds found', two: 'two ears', one: 'one ear', foot: 'same café, same model', again: 'walk in again', code: 'the code' };
+// The words printed on the big receipt of the end card. The two numbers are never here: scriptNumbers(clip).
+export const RECEIPT = { head: 'THE CAFÉ', visit: '1 coffee · 1 visit', two: 'two ears', one: 'one ear', foot: 'same café, same model', again: 'walk in again', code: 'the code' };
+// the two numbers as one sentence (the no-WebGL page); n = scriptNumbers(clip)
+export const resultText = (n) => `Two ears ${n.two}%. One ear ${n.one}%.`;
 // `art` (or null): a picture the card draws instead of its subtitle; 'ears' = the two ear icons of the switch card (left one muted)
 // `land` (or null) names a thing in the scene the card travels to and fades on; 'sign' = the chalk sign outside (layout.js CHALK_SIGN)
 const title = (at, text, sub, art = null, land = null) => ({ at, kind: 'title', who: null, text, sub, art, land });
 
 // Per beat id: `obj` (the objective line, or null) and the lines. `at` is seconds inside the beat (story.local) at which the
-// line opens when nobody presses. {two} and {one} (the receipt line uses them) are filled from
-// web/clips/cafe_v5.json by fillScript, never typed by hand. Drafts: Johnny edits the words in story-walk-C27.
+// line opens when nobody presses. {two} and {one} are still filled by fillScript from
+// web/clips/cafe_v5.json (no line uses them now), never typed by hand. Drafts: Johnny edits the words in story-walk-C27.
 // The door (`wait`) has no end of its own: its three messages play, the phone goes back to its feed, and the walk stands
 // there until a press.
 export const SCRIPT = {
   'street': { obj: null, lines: [
     title(0, 'Second Ear', 'A walk to a café', null, 'sign'),
-    think(3.2, "I'm deaf in my left ear. Come with me."),
+    think(3.2, "Hello! I'm Johnny and I was born deaf in my left ear.", 1.7),
+    think(6.3, 'Come with me to learn about my experience as a half deaf person.', 2.0),
   ] },
   'wait': { obj: 'Go inside', lines: [
     phone(0.6, 'them', "I'm inside, by the window"),
@@ -48,26 +48,27 @@ export const SCRIPT = {
   ] },
   'enter': { obj: 'Find your seat', lines: [] },
   'sit-two': { obj: 'Sit and listen', lines: [
-    think(1, 'Two ears. I can tell where every sound is coming from.'),
+    think(0.5, "Right now, what you're hearing is a person with two ears.", 1.9),
+    think(4.0, 'I can distinguish direction easily.', 2.0),
   ] },
   'switch': { obj: 'Sit and listen', lines: [
     title(0, 'Now my ear', null, 'ears'),
   ] },
   'sit-mine': { obj: 'Sit and listen', lines: [
-    think(4, "I hear a voice. I can't make out the words."),
+    think(4, "I hear a voice, but I can't judge direction or make out any of the words."),
   ] },
   'coffee': { obj: 'Get your coffee', lines: [
     think(0.5, "A noise behind me. Or beside me? I can't tell."),
-    receipt(6.4), // just after HANDOVER.give (6.3 in acts.js): the cup is in the visitor's hand
   ] },
   'sit-again': { obj: 'Sit and listen', lines: [
-    think(0.5, 'Same café. I just struggle a lot more than others.'),
+    think(0.2, 'With the right environment, I can hear everything,', 1.4),
+    think(2.95, 'but I just struggle a lot more than others with direction/​volume/​recognition.', 1.45), // ​: an unseen break point after each slash, so a narrow box wraps there and not inside a word
   ] },
   'leave': { obj: 'Head out', lines: [say(BYE.say, 'friend', 'Bye!')] },
   'end': { obj: null, lines: [] },
 };
 
-// The two percentages (for the receipt): share of sound-moments each model found within 20 degrees on this clip.
+// The two percentages (for the end card): share of sound-moments each model found within 20 degrees on this clip.
 export function scriptNumbers(clip) {
   const pct = (m) => Math.round(clip.models[m].metrics.recall20 * 100);
   return { two: pct('binaural'), one: pct('right') };
@@ -91,7 +92,7 @@ export function typeTime(line, reduced = false) {
 export function holdTime(line, next = null) {
   if (line.kind === 'title') return line.land ? TITLE_LAND_S : TITLE_HOLD_S;
   if (line.kind === 'say') return SAY_HOLD_S;
-  if (line.kind === 'receipt') return RECEIPT_HOLD_S;
+  if (line.kind === 'think') return line.hold ?? HOLD_S;
   if (line.kind === 'phone') return next && next.kind === 'phone' ? next.at - line.at : PHONE_LAST_S;
   return HOLD_S;
 }
@@ -127,20 +128,17 @@ export function dialogueTick(d, story, dt, opts = {}) {
 }
 
 // One press = one step. Still typing: finish the typing. Otherwise close the line and open the beat's next line at
-// once, unless that line is anchored and its time has not come: then the press only closes the shown line (or does nothing),
-// the anchored line opens at its time, and no press skips it. With no line left, `action` is 'next' (the caller hands { type: 'next' } to story.act). Works while paused.
+// once. With no line left, `action` is 'next' (the caller hands { type: 'next' } to story.act). Works while paused.
 export function dialoguePress(d, story, opts = {}) {
   const { script = SCRIPT, reduced = false } = opts;
   d = synced(d, story);
   const lines = linesOf(script, d.beat);
-  // an anchored line (the receipt: it comes with the cup) is not opened early by a press while the clock runs; paused, a press still steps to it
-  const waits = (line) => !!line.anchored && !story.paused && story.local < line.at;
   if (d.shown) {
     const tt = typeTime(lines[d.shown.k], reduced);
     if (d.shown.age < tt) return { d: { ...d, shown: { k: d.shown.k, age: tt } }, action: null };
     d = { ...d, k: d.shown.k + 1, shown: null };
   }
-  if (d.k < lines.length) return waits(lines[d.k]) ? { d, action: null } : { d: { ...d, shown: { k: d.k, age: 0 } }, action: null };
+  if (d.k < lines.length) return { d: { ...d, shown: { k: d.k, age: 0 } }, action: null };
   return { d, action: 'next' };
 }
 

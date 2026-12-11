@@ -11,7 +11,8 @@ let URL = null; // set once the private server is up (a free port per run, so no
 // the script the page must show: web/cafe/dialogue-data.js with the two numbers of web/clips/cafe_v5.json filled in
 const DLG = await import(pathToFileURL(path.join(ROOT, 'web/cafe/dialogue-data.js')).href);
 const HAND = await import(pathToFileURL(path.join(ROOT, 'web/cafe/hand.js')).href);
-const SCRIPT = DLG.fillScript(JSON.parse(readFileSync(path.join(ROOT, 'web/clips/cafe_v5.json'), 'utf8')));
+const CLIP = JSON.parse(readFileSync(path.join(ROOT, 'web/clips/cafe_v5.json'), 'utf8'));
+const SCRIPT = DLG.fillScript(CLIP);
 
 let fails = 0;
 const report = (ok, msg) => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', msg); };
@@ -101,7 +102,6 @@ const DOM_BOX = `(() => {
     const last = msgs[msgs.length - 1];
     return { kind: 'phone', who: txt('.story-thread-name'), from: last.from, text: last.text, n: msgs.length, msgs };
   }
-  if (vis(q('.story-receipt'))) return { kind: 'receipt', text: q('.story-receipt').dataset.line };
   if (vis(q('.cafe-bub.say'))) return { kind: 'say', text: txt('.cafe-bub.say .cafe-bub-t'), who: ${JSON.stringify(DLG.FRIEND)} };
   if (vis(q('.story-chapter'))) return { kind: 'title', text: txt('.story-chapter-title'), sub: txt('.story-chapter-sub') };
   return { kind: null };
@@ -109,7 +109,7 @@ const DOM_BOX = `(() => {
 const box = () => ev(DOM_BOX);
 const objText = () => ev(`(() => { const e = document.querySelector('.story-obj'); return e.hidden ? null : e.textContent; })()`);
 // a phone line: the newest bubble carries its words on its sender's side, under the friend's name
-const sameLine = (b, l) => b.kind === l.kind && b.text === l.text && (l.kind === 'receipt' ? true : l.kind === 'say' ? b.who === l.who : l.kind === 'title' ? (b.sub || null) === (l.sub || null) : l.kind === 'phone' ? b.from === l.from && b.who === DLG.FRIEND : b.who === l.who);
+const sameLine = (b, l) => b.kind === l.kind && b.text === l.text && (l.kind === 'say' ? b.who === l.who : l.kind === 'title' ? (b.sub || null) === (l.sub || null) : l.kind === 'phone' ? b.from === l.from && b.who === DLG.FRIEND : b.who === l.who);
 const threadRect = () => rectOf('.story-thread');
 // the toy font comes from the web: load its three weights before anything is measured
 const loadFont = () => ev("Promise.all([...['500','600','700'].map((w) => document.fonts.load(w + ' 16px Fredoka')), document.fonts.load('700 16px \"Courier Prime\"')]).then(() => true).catch(() => false)");
@@ -155,8 +155,14 @@ async function run() {
   await click(640, 200); await waitFor(async () => (await dv()).done, 3000, 40);
   b = await box();
   report(b.kind === 'think' && b.typed === L[1].text && b.more && (await beat()) === 'street', `press 3 finishes the typing and shows the move-on marker; the beat stays (typed "${b.typed}")`);
+  await click(640, 200); await waitFor(async () => (await ds()).shown && (await ds()).shown.k === 2, 3000, 40);
+  b = await box();
+  report(sameLine(b, L[2]) && (await beat()) === 'street', `press 4 opens the second thought; the beat stays ("${b.text}")`);
+  await click(640, 200); await waitFor(async () => (await dv()).done, 3000, 40);
+  b = await box();
+  report(b.kind === 'think' && b.typed === L[2].text && b.more && (await beat()) === 'street', `press 5 finishes its typing; the beat stays (typed "${b.typed}")`);
   await click(640, 200); await waitBeat('wait');
-  report((await beat()) === 'wait' && (await st()).clicked === true, `press 4, no line left on street: the story moves on and stops at the door, also for a visitor who has clicked (got ${await beat()})`);
+  report(L.length === 3 && (await beat()) === 'wait' && (await st()).clicked === true, `press 6, no line left on street: the story moves on and stops at the door, also for a visitor who has clicked (got ${await beat()})`);
   report((await objText()) === SCRIPT.wait.obj, `the objective follows the beat ("${await objText()}")`);
   // at the door (clock still frozen): one message per press on the phone, then the press with nothing left walks in
   const WL = SCRIPT.wait.lines, doorSeen = [];
@@ -262,16 +268,20 @@ async function run() {
     report((await beat()) === 'sit-again' && !!nowS.shown && nowS.shown.k === JSON.parse(rep0).shown.k && nowS.k === JSON.parse(rep0).k,
       `a held ${rk === ' ' ? 'Space' : rk} (auto-repeat keydown) is not a press: the dialogue is unchanged (${JSON.stringify(nowS)})`);
   }
+  await key(' '); await waitFor(async () => { const o = await ds(); return !!o.shown && o.shown.k === 1; }, 3000, 40); // Space closes the first line and opens the second at once
+  await key('ArrowRight'); await waitFor(async () => (await dv()).done, 3000, 40);
   await key(' '); await waitBeat('leave');
-  report((await beat()) === 'leave', `the next Space, with no line left, moves on (got ${await beat()})`);
+  report((await beat()) === 'leave', `the next Space, with no line left (after the second line), moves on (got ${await beat()})`);
   // Enter is a press like Space
   await parkAt('sit-again'); await blur();
   await key('Enter'); await waitFor(async () => !!(await ds()).shown, 3000, 40);
   await key('ArrowRight'); await waitFor(async () => (await dv()).done, 3000, 40);
   const ke = await box();
   report((await beat()) === 'sit-again' && sameLine(ke, SCRIPT['sit-again'].lines[0]) && ke.typed === ke.text, `Enter opens the line, ArrowRight finishes its typing, the beat stays (got ${await beat()}, "${ke.typed}")`);
+  await key('Enter'); await waitFor(async () => { const o = await ds(); return !!o.shown && o.shown.k === 1; }, 3000, 40); // Enter closes the first line and opens the second at once
+  await key('ArrowRight'); await waitFor(async () => (await dv()).done, 3000, 40);
   await key('Enter'); await waitBeat('leave');
-  report((await beat()) === 'leave', `the next Enter, with no line left, moves on (got ${await beat()})`);
+  report((await beat()) === 'leave', `the next Enter, with no line left (after the second line), moves on (got ${await beat()})`);
   await sleep(300); await openLeaveLine(() => key('Enter'));
   await key('Enter'); await waitBeat('end');
   report((await beat()) === 'end', `Enter on a beat with no line left -> next (got ${await beat()})`);
@@ -420,7 +430,7 @@ async function run() {
           const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
           const all = (sel) => [...document.querySelectorAll(sel)].filter(vis);
           const rc = (e) => e.getBoundingClientRect();
-          for (const e of all('.cafe-bub.say, .story-talk, .story-talk-face, .story-thread, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end, .story-end-slip, .story-receipt, .story-end-links, .story-end-links a, .story-again, .story-btn, .story-ctrls, .story-bar, .cafe-em, .cafe-caption')) {
+          for (const e of all('.cafe-bub.say, .story-talk, .story-talk-face, .story-thread, .story-msg, .story-chapter-title, .story-chapter-sub, .story-obj, .story-tap, .story-end, .story-end-slip, .story-end-links, .story-end-links a, .story-again, .story-btn, .story-ctrls, .story-bar, .cafe-em, .cafe-caption')) {
             const r = rc(e);
             if (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5) bad.push(e.className + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
           }
@@ -439,8 +449,6 @@ async function run() {
           if (talk) check('talk box', [talk], ['.cafe-bub.edge', '.cafe-mark-chip', '.cafe-em', '.story-ctrls', '.story-obj', '.cafe-caption', '.cafe-hint', '.story-tap']);
           check('ear meters', one('.cafe-em'), ['.story-obj', '.story-ctrls', '.story-tap']);
           check('objective', one('.story-obj'), ['.story-ctrls']);
-          const slip = document.querySelector('.story-receipt');
-          if (slip && vis(slip)) check('receipt', [rc(slip)], ['.story-obj', '.story-ctrls', '.cafe-em', '.cafe-bub.edge', '.cafe-mark-chip']); // the counter receipt keeps clear of the objective, the controls, the ear meters, the pinned sound bubbles and the mark chips
           const thread = document.querySelector('.story-thread'), list = document.querySelector('.story-thread-list');
           if (thread && vis(thread)) { // the message thread on the phone: clear of everything else on screen, and its messages fit
             check('thread', [rc(thread)], ['.story-tap', '.story-ctrls', '.story-obj', '.story-talk', '.cafe-em']);
@@ -656,9 +664,9 @@ async function run() {
     const got = await ev(`Array.from(document.querySelectorAll('.story-steps-list li')).map((e) => e.textContent)`);
     const want = BEAT_IDS.flatMap((id) => SCRIPT[id].lines.filter((l) => l.kind !== 'title').map((l) => (l.kind === 'phone' || l.kind === 'say' ? `${l.who}: ${l.text}` : l.text)));
     report(got.length === want.length && got.every((t, k) => t === want[k]), `no WebGL: the steps list is every script line that is not a title, in order, phone and say as "Name: text" (${got.length} of ${want.length})`);
-    const rsent = SCRIPT.coffee.lines.find((l) => l.kind === 'receipt').text;
+    const rsent = DLG.resultText(DLG.scriptNumbers(CLIP));
     const rcount = await ev(`document.body.innerText.split(${JSON.stringify(rsent)}).length - 1`);
-    report(rcount === 1, `no WebGL: the receipt sentence "${rsent}" is printed exactly once on the page (${rcount})`);
+    report(rcount === 1, `no WebGL: the result sentence "${rsent}" is printed exactly once on the page (${rcount})`);
     report(!!(await ev(`!!document.querySelector('.cafe-fallback')`)), 'no WebGL: the still image .cafe-fallback is there');
   }
 
@@ -753,21 +761,6 @@ async function run() {
     const l1 = await st();
     report((await box()).kind === 'say' && l1.i === l0.i && l1.local === l0.local, `access: paused for 3 s (SAY_HOLD_S ${DLG.SAY_HOLD_S}), the bubble is still up and the beat and time have not moved (beat ${BEAT_IDS[l1.i]}, local ${l0.local.toFixed(2)} -> ${l1.local.toFixed(2)})`);
     await clickSel('.story-pause'); await waitFor(async () => !(await st()).paused, 3000, 40); // the real Play: the page's own clock runs again (storyAct alone does not restart it)
-    await parkAt('coffee');
-    for (let n = 0; n < 5 && (await ds()).k < 1; n++) { await press(); await sleep(150); } // the thought before it is put away by presses (it holds the line queue)
-    await act({ type: 'click' }); await act({ type: 'resume' });
-    await ev(`window.__cafe.story.local = 6.3; true`); // the receipt opens when the clock reaches 6.4 s
-    await waitFor(async () => (await box()).kind === 'receipt', 3000, 20);
-    await clickSel('.story-pause'); await waitFor(async () => (await st()).paused, 3000, 40);
-    await sleep(400);
-    report((await box()).kind === 'receipt', 'access: on coffee, paused, the receipt is up');
-    const r0 = await st();
-    await sleep(5600);
-    const r1 = await st();
-    report((await box()).kind === 'receipt' && r1.i === r0.i && r1.local === r0.local, `access: paused for 5.6 s (RECEIPT_HOLD_S ${DLG.RECEIPT_HOLD_S}), the receipt is still up and the time has not moved (local ${r0.local.toFixed(2)} -> ${r1.local.toFixed(2)})`);
-    await clickSel('.story-pause');
-    const gone = !!(await waitFor(async () => (await box()).kind !== 'receipt', 6000, 100));
-    report(gone, 'access: Play, the receipt goes away within 6 s (the clock runs again)');
     await act({ type: 'pause' });
   }
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });

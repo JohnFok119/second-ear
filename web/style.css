@@ -244,7 +244,7 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
   background-image:radial-gradient(circle at 34% 56%, #3a2618 0 6%, transparent 7%), radial-gradient(circle at 66% 56%, #3a2618 0 6%, transparent 7%), radial-gradient(circle at 22% 70%, #f0a08a 0 8%, transparent 9%), radial-gradient(circle at 78% 70%, #f0a08a 0 8%, transparent 9%), linear-gradient(#5a341d 0 32%, transparent 32%); }
 .story-talk-who { position:absolute; left:calc(var(--face-l) + var(--face-w) + 8px); top:0; transform:translateY(-60%); padding:1px 14px; background:var(--toy-teal); color:#fff;
   border:var(--toy-line) solid var(--toy-ink); border-radius:999px; font:600 14px/1.3 var(--toy-font); }
-.cafe-stage .story-talk-text { margin:0; font:600 clamp(18px, 2.3vw, 28px)/1.3 var(--toy-font); }
+.cafe-stage .story-talk-text { overflow-wrap:anywhere; margin:0; font:600 clamp(18px, 2.3vw, 28px)/1.3 var(--toy-font); }
 .story-talk-rest { visibility:hidden; }
 .story-talk-more { position:absolute; right:var(--more-r); bottom:var(--more-b); width:var(--more-s); height:var(--more-s); border-radius:50%; background:var(--toy-teal); color:#fff;
   display:grid; place-items:center; visibility:hidden; }
@@ -308,7 +308,7 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
 .story-btn.story-sound-invite { background:var(--toy-gold); color:var(--toy-ink); min-width:150px; font-size:16px; }
 .story-btn:disabled { opacity:.55; cursor:default; }
 .story-ui :focus-visible { outline:3px solid #6ec6ff; outline-offset:2px; }
-/* receipts (story-walk-C24): the small one at the counter, the big one is the end card over the dimmed street. Paper look, own font. */
+/* the receipt (story-walk-C24, C30): one receipt, the end card over the dimmed street. Paper look, own font. */
 .story-end { position:absolute; inset:0; opacity:0; transition:opacity .6s ease; }
 .story-end.on { opacity:1; }
 .story-end[hidden] { display:none; }
@@ -326,10 +326,7 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
 .story-again { display:block; box-sizing:border-box; width:100%; min-height:48px; margin-top:12px; padding:8px 12px; border:3px solid #23201c; border-radius:0; background:transparent; color:#23201c; font:700 1em "Courier Prime","Courier New",monospace; cursor:pointer; }
 .cafe-stage .story-end-links { margin:10px 0 0; text-align:center; font-size:16px; font-weight:400; }
 .story-end .story-end-links a { color:#23201c; text-decoration:underline; text-underline-offset:4px; padding:8px 4px; font-size:16px; }
-.story-receipt { position:absolute; left:6%; top:16%; width:min(280px, 30%); transform:rotate(4deg); transform-origin:50% 0; filter:drop-shadow(0 10px 18px rgba(0,0,0,.5)); pointer-events:none !important; animation:story-slip-in .35s ease-out; }
-.story-receipt[hidden] { display:none !important; }
-@keyframes story-slip-in { from { transform:translateY(40px) rotate(8deg); opacity:0; } }
-@media (prefers-reduced-motion: reduce) { .story-end { transition:none; } .story-receipt { animation:none; } }
+@media (prefers-reduced-motion: reduce) { .story-end { transition:none; } }
 /* the look-around hint (shown with .story-look): above the caption chip, inside .cafe-bottom */
 .story-mode.story-look .cafe-hint { display:block; position:static; transform:none; order:-1; margin:0; padding:3px 14px; background:var(--toy-paper); color:var(--toy-ink);
   border:2px solid var(--toy-ink); border-radius:999px; font:600 14px/1.3 var(--toy-font); }
@@ -366,7 +363,6 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
   .story-mode .cafe-em { top:calc(var(--toy-gap) + 52px); gap:10px; padding:6px 10px; }
   .story-mode .cafe-em-g { min-width:84px; }
   .cafe-stage .story-tap { top:118px; } /* under the objective line, above the raised phone */
-  .story-receipt { left:28px; top:148px; width:min(216px, 56%); } /* left-anchored on phones: the right edge keeps room for a pinned sound bubble */
   .story-end-slip { width:calc(100% - 40px); }
 }
 
@@ -379,6 +375,7 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
 .cafe-stage .story-steps-list { margin:0; padding-left:1.6em; font-size:clamp(16px, 2vw, 22px); font-weight:700; line-height:1.35; }
 .story-steps-list li { margin:0 0 6px; padding-left:4px; }
 .story-steps-end { display:flex; flex-direction:column; gap:8px; }
+.story-steps-result { margin:0 0 6px; }
 .story-steps-end .story-end-links a { color:#ffb347; text-underline-offset:4px; padding:8px 4px; }
 @media (max-width: 600px) {
   .cafe-steps-mode .cafe-fallback { flex-basis:22%; height:22%; }

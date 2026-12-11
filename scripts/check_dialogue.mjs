@@ -27,13 +27,23 @@ const everyText = ids.flatMap((id) => script[id].lines.flatMap((l) => [l.who, l.
 report(!/calls my order/i.test(everyText), 'the "Someone calls my order" line is gone');
 report(!/computer model|Each ripple|It found|get half of it|already inside/i.test(everyText) && !ids.some((id) => script[id].lines.some((l) => l.kind === 'info')),
   'no telling: the three fact cards (the `info` kind), the old door line and the old closing line are gone');
-report(script['sit-again'].lines.length === 1 && script['sit-again'].lines[0].text === 'Same café. I just struggle a lot more than others.', `the closing line: "${script['sit-again'].lines[0].text}"`);
+{
+  const sa = script['sit-again'].lines.map((l) => l.text);
+  report(sa.length === 2 && sa[0] === 'With the right environment, I can hear everything,' && sa[1] === 'but I just struggle a lot more than others with direction/​volume/​recognition.', // ​: an unseen break point after each slash
+    `sit-again has exactly two lines: "${sa.join('" / "')}"`);
+  const tx = (id) => script[id].lines.map((l) => l.text);
+  const st = tx('street'), s2 = tx('sit-two'), sm = tx('sit-mine');
+  report(st[1] === "Hello! I'm Johnny and I was born deaf in my left ear." && st[2] === 'Come with me to learn about my experience as a half deaf person.'
+    && s2.length === 2 && s2[0] === "Right now, what you're hearing is a person with two ears." && s2[1] === 'I can distinguish direction easily.'
+    && sm.length === 1 && sm[0] === "I hear a voice, but I can't judge direction or make out any of the words.",
+  `the words: street "${st[1]}" / "${st[2]}"; sit-two "${s2.join('" / "')}"; sit-mine "${sm.join('" / "')}"`);
+}
 {
   const bad = [];
   for (const id of ids) {
     for (const [k, l] of script[id].lines.entries()) {
       const tag = `${id}#${k}`;
-      if (!['think', 'phone', 'title', 'say', 'receipt'].includes(l.kind)) bad.push(`${tag} kind ${l.kind}`);
+      if (!['think', 'phone', 'title', 'say'].includes(l.kind)) bad.push(`${tag} kind ${l.kind}`);
       if (!(typeof l.at === 'number' && l.at >= 0)) bad.push(`${tag} at ${l.at}`);
       if (!l.text || l.text.length > D.MAX_CHARS) bad.push(`${tag} text is ${l.text ? l.text.length : 0} characters`);
       if (l.kind === 'think' && l.who !== 'Me') bad.push(`${tag} think line is not "Me"`);
@@ -60,7 +70,7 @@ report(script['sit-again'].lines.length === 1 && script['sit-again'].lines[0].te
   const two = Math.round(clip.models.binaural.metrics.recall20 * 100), one = Math.round(clip.models.right.metrics.recall20 * 100);
   const raw = ids.flatMap((id) => SCRIPT[id].lines.map((l) => l.text)).join(' ');
   report(n.two === two && n.one === one && n.two === 68 && n.one === 11, `scriptNumbers reads the clip: two ears ${n.two}%, one ear ${n.one}% (68, 11)`);
-  report(!/\d\s*%/.test(raw) && !/\d\d/.test(raw), 'SCRIPT holds no typed percentage and no number (they come with the receipt of story-walk-C24, from the clip)');
+  report(!/\d\s*%/.test(raw) && !/\d\d/.test(raw), 'SCRIPT holds no typed percentage and no number (they are on the end card, from the clip)');
   const sample = D.fillScript(clip, { x: { obj: '{two}', lines: [{ at: 0, kind: 'think', who: 'Me', text: 'two ears {two}%, one ear {one}%', sub: '{one}' }] } });
   report(sample.x.lines[0].text === `two ears ${two}%, one ear ${one}%` && sample.x.lines[0].sub === String(one) && sample.x.obj === '{two}', 'fillScript still fills {two} and {one} in a line from the clip');
 }
@@ -79,9 +89,9 @@ report(script['sit-again'].lines.length === 1 && script['sit-again'].lines[0].te
     }
   }
   report(bad.length === 0, `untouched, every line closes before the next one opens and before its beat ends; a phone message holds until the next (bad: ${bad.join('; ') || 'none'})`);
-  const t = script['sit-two'].lines[0], lt = clip.sources.find((s) => s.id === 'talk_left').intervals;
+  const t = script['sit-two'].lines[script['sit-two'].lines.length - 1], lt = clip.sources.find((s) => s.id === 'talk_left').intervals;
   const freeFrom = t.at + typeTime(t) + holdTime(t), sitTwo = BEATS[beatIndex('sit-two')], sitMine = BEATS[beatIndex('sit-mine')];
-  report(freeFrom <= 7 && script['sit-two'].lines.length === 1 && script.enter.lines.length === 0, `sit-two: the box is empty from ${freeFrom.toFixed(2)} s on, so the eye is on the bubbles while the left talker speaks (${(lt[0][0] - sitTwo.clipStart).toFixed(1)} to ${(lt[0][1] - sitTwo.clipStart).toFixed(1)} s); enter has no line (no tip)`);
+  report(freeFrom <= 7 && script['sit-two'].lines.length === 2 && script.enter.lines.length === 0, `sit-two: the box is empty from ${freeFrom.toFixed(2)} s on, so the eye is on the bubbles while the left talker speaks (${(lt[0][0] - sitTwo.clipStart).toFixed(1)} to ${(lt[0][1] - sitTwo.clipStart).toFixed(1)} s); enter has no line (no tip)`);
   const m = script['sit-mine'].lines[0], v0 = lt[1][0] - sitMine.clipStart, v1 = lt[1][1] - sitMine.clipStart;
   report(m.at < v1 && m.at + typeTime(m) + holdTime(m) > v0, `sit-mine: the inner-voice line is on screen while the left voice speaks (${v0.toFixed(1)} to ${v1.toFixed(1)} s)`);
 }
@@ -94,42 +104,30 @@ report(script['sit-again'].lines.length === 1 && script['sit-again'].lines[0].te
   report(Math.abs(feedAt - (4.2 + D.PHONE_LAST_S)) < 1e-9 && feedAt > 6 && feedAt < 9, `the last message stays ${D.PHONE_LAST_S} s, then the phone goes back to its feed at ${feedAt.toFixed(1)} s`);
 }
 
-{ // the receipt at the counter
-  const cl = script.coffee.lines, th = cl[0], rc = cl[1], len = BEATS[beatIndex('coffee')].len;
-  report(cl.length === 2 && th.kind === 'think' && rc && rc.kind === 'receipt', 'coffee has two lines: the think line, then the receipt');
-  report(rc.at >= HANDOVER.give && rc.at < HANDOVER.give + 0.5, `the receipt opens at ${rc.at} s, just after the cup is handed over (HANDOVER.give ${HANDOVER.give} s)`);
-  report(th.at + typeTime(th) + holdTime(th) <= rc.at, `the think line has closed (${(th.at + typeTime(th) + holdTime(th)).toFixed(2)} s) before the receipt opens (${rc.at} s)`);
-  report(rc.at + D.RECEIPT_HOLD_S <= len && holdTime(rc) === D.RECEIPT_HOLD_S, `the receipt closes at ${(rc.at + D.RECEIPT_HOLD_S).toFixed(2)} s, at or before the beat's ${len} s`);
-  const st = at0('coffee', { local: 8 }), d = D.dialogueAt(st, opts), v = dialogueView(d, st, opts);
-  report(v.kind === 'receipt' && v.text === 'Two ears 68%. One ear 11%.', `untouched at coffee 8 s the receipt shows: "${v.text}"`);
-  // NOTE (brief C24 said: first press action === null, second 'next'): the receipt is the LAST line of the beat, so dialoguePress closes it AND asks for next at once, like any last line
-  const r1 = dialoguePress(d, st, opts);
-  report(r1.d.shown === null && dialogueView(r1.d, st, opts).kind === null && r1.action === 'next', `a press on the receipt puts it away; being the beat's last line, the same press gives next (action ${r1.action})`);
-  report(Object.values(D.RECEIPT).every((w) => typeof w === 'string' && !/\d\d|%/.test(w)), 'RECEIPT has no % and no two-digit number in any value (the numbers come from the clip; "1 coffee" keeps its single 1)');
+{ // no receipt at the counter: both numbers are on the end card only
+  const cl = script.coffee.lines, th = cl[0], closed = th.at + typeTime(th) + holdTime(th);
+  report(cl.length === 1 && th.kind === 'think' && closed <= HANDOVER.give + 1e-9, `coffee has exactly one line, a think line, closed at ${closed.toFixed(2)} s, at or before HANDOVER.give ${HANDOVER.give} s (the talk box and the cup hand are never up together)`);
+  const every = ids.flatMap((id) => script[id].lines);
+  report(every.every((l) => l.kind !== 'receipt' && !('anchored' in l)) && D.RECEIPT_HOLD_S === undefined, 'no line of any beat has kind receipt or an anchored field, and RECEIPT_HOLD_S is gone');
+  report(Object.values(D.RECEIPT).every((w) => typeof w === 'string' && !/\d\d|%/.test(w)), 'RECEIPT (the words of the end card) has no % and no two-digit number in any value (the numbers come from the clip; "1 coffee" keeps its single 1)');
+  const rt = D.resultText(D.scriptNumbers(clip));
+  report(rt === 'Two ears 68%. One ear 11%.', `resultText(scriptNumbers(clip)) is "${rt}"`);
 }
 
-{ // the receipt waits for the cup
-  const anch = ids.flatMap((id) => script[id].lines.map((l, k) => ({ id, k, l }))).filter((x) => x.l.anchored);
-  report(anch.length === 1 && anch[0].id === 'coffee' && anch[0].l.kind === 'receipt' && anch[0].l.anchored === true, `only the coffee receipt is anchored (${anch.map((x) => `${x.id}#${x.k}`).join(', ')})`);
-  const ci = beatIndex('coffee'), mk = (local, paused = false) => ({ ...initialState(), i: ci, clicked: true, local, paused });
-  let d = dialogueTick(initialDialogue(), mk(0.7), 0.1, opts);
-  report(d.shown && d.shown.k === 0, 'running, coffee 0.7 s: the think line shows');
-  const p1 = dialoguePress(d, mk(0.7), opts);
-  report(p1.action === null && p1.d.shown && p1.d.shown.k === 0, 'a press at 0.7 s finishes the typing');
-  const p2 = dialoguePress(p1.d, mk(1.3), opts);
-  report(p2.action === null && p2.d.shown === null && p2.d.k === 1, `a second press at 1.3 s only closes the think line, the receipt does not open (k ${p2.d.k}, shown ${p2.d.shown})`);
-  const t63 = dialogueTick(p2.d, mk(6.3), 0.05, opts);
-  report(t63.shown === null, 'at 6.3 s the receipt is still not shown');
-  const t64 = dialogueTick(p2.d, mk(6.4), 0.05, opts);
-  report(t64.shown && t64.shown.k === 1 && dialogueView(t64, mk(6.4), opts).kind === 'receipt', 'at 6.4 s the receipt opens with the cup');
-  const p3 = dialoguePress(p2.d, mk(3), opts);
-  report(p3.action === null && p3.d.k === 1 && p3.d.shown === null, 'running, nothing shown, a press at 3 s does nothing (action null, k 1, shown null)');
-  const t64b = dialogueTick(p3.d, mk(6.4), 0.05, opts);
-  const p5 = t64b.shown ? dialoguePress(t64b, mk(6.4), opts) : null;
-  report(t64b.shown && t64b.shown.k === 1 && p5.d.shown === null && p5.action === 'next', 'from there the tick at 6.4 s opens the receipt, a press on it closes it and gives next');
-  const typed = { beat: 'coffee', k: 0, shown: { k: 0, age: typeTime(script.coffee.lines[0]) } };
-  const p4 = dialoguePress(typed, mk(1.3, true), opts);
-  report(p4.action === null && p4.d.shown && p4.d.shown.k === 1, 'paused at 1.3 s, a press opens the receipt at once');
+{ // holds: a think line carries its own hold, and nobody has to read faster than 23 letters per second
+  const bad = [];
+  let fast = null;
+  for (const id of ids) {
+    for (const [k, l] of script[id].lines.entries()) {
+      if (l.kind !== 'think') continue;
+      if (!(typeof l.hold === 'number' && l.hold >= 1.4 && l.hold <= D.HOLD_S)) bad.push(`${id}#${k} hold ${l.hold}`);
+      if (holdTime(l) !== l.hold) bad.push(`${id}#${k} holdTime ${holdTime(l)} is not its hold`);
+      const rate = l.text.length / (typeTime(l) + l.hold);
+      if (rate > 23) bad.push(`${id}#${k} reads at ${rate.toFixed(1)} letters per second`);
+      if (!fast || rate > fast.rate) fast = { tag: `${id}#${k}`, rate };
+    }
+  }
+  report(bad.length === 0 && !!fast, `holds: every think line has its own hold, 1.4 s to ${D.HOLD_S} s, and reads at 23 letters per second or less; fastest ${fast.tag} at ${fast.rate.toFixed(1)} per second (bad: ${bad.join('; ') || 'none'})`);
 }
 
 { // the hands never share the screen with the talk box
@@ -172,8 +170,7 @@ function walk({ dt, seconds, start = initialState(), press = () => false, o = op
         if (r.action || v1.k !== v0.k || !v1.done || v1.typed !== v0.text || v1.ring !== 0) broken.push(`t=${time.toFixed(2)} press while typing did more than finish ${ids[i0]}#${v0.k}`);
       } else {
         const nextK = before.beat === ids[i0] ? (before.shown ? before.shown.k + 1 : before.k) : 0;
-        const waitsNext = nextK < lines.length && lines[nextK].anchored && story.local < lines[nextK].at; // an anchored line not yet due: the press leaves it to the clock
-        if (nextK < lines.length) { if (waitsNext ? (r.action || d.shown) : (r.action || !d.shown || d.shown.k !== nextK || d.shown.age !== 0)) broken.push(`t=${time.toFixed(2)} press did not open ${ids[i0]}#${nextK}`); }
+        if (nextK < lines.length) { if (r.action || !d.shown || d.shown.k !== nextK || d.shown.age !== 0) broken.push(`t=${time.toFixed(2)} press did not open ${ids[i0]}#${nextK}`); }
         else if (r.action !== 'next' || d.shown) broken.push(`t=${time.toFixed(2)} press with no line left on ${ids[i0]} did not ask for next`);
       }
       note(before, d);
@@ -273,14 +270,17 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   report(JSON.stringify(paused) === JSON.stringify(d), 'paused: nothing moves (typing held)');
   let r = dialoguePress(d, s1, opts); v = dialogueView(r.d, s1, opts);
   report(r.action === null && v.done && v.typed === line.text && v.ring === 0, 'a press while typing finishes the typing and starts the hold at 0');
-  d = dialogueTick(r.d, s1, 2.25, opts); v = dialogueView(d, s1, opts);
-  report(Math.abs(v.ring - 0.5) < 1e-9, `half way through the 4.5 s hold the ring is ${v.ring.toFixed(3)} (0.5)`);
+  d = dialogueTick(r.d, s1, line.hold / 2, opts); v = dialogueView(d, s1, opts);
+  report(Math.abs(v.ring - 0.5) < 1e-9, `half way through the ${line.hold} s hold (the line's own) the ring is ${v.ring.toFixed(3)} (0.5)`);
   const held = dialogueTick(d, { ...s1, paused: true }, 3, opts);
   report(dialogueView(held, s1, opts).ring === v.ring, 'paused: the ring is frozen');
-  const closed = dialogueTick(d, s1, 2.25, opts);
+  const closed = dialogueTick(d, s1, line.hold / 2, opts);
   report(closed.shown === null && closed.k === 1, 'the line closes when the hold is over and k moves on');
   r = dialoguePress(d, s1, opts);
-  report(r.action === 'next' && r.d.shown === null && r.d.k === 1, 'a press on the finished last line of a beat closes it and asks for the story\'s next');
+  report(r.action === null && r.d.shown && r.d.shown.k === 1 && r.d.shown.age === 0, 'a press on the finished first line of sit-two closes it and opens the second at once');
+  const lastD = { beat: 'sit-two', k: 1, shown: { k: 1, age: 10 } };
+  r = dialoguePress(lastD, s1, opts);
+  report(r.action === 'next' && r.d.shown === null && r.d.k === 2, 'a press on the finished last line of a beat closes it and asks for the story\'s next');
 }
 { // a press on a finished line opens the beat's next line at once
   const st = at0('street');
@@ -301,12 +301,12 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   const o = { script, reduced: true }, st = at0('sit-again', { local: 1 });
   const d = dialogueTick(initialDialogue(), st, 0, o), v = dialogueView(d, st, o);
   report(typeTime(script['sit-again'].lines[0], true) === 0 && v.done && v.typed === v.text, 'reduced motion: a think line shows whole (typing time 0)');
-  const r = dialoguePress(d, st, o);
-  report(r.action === 'next', 'reduced motion: one press closes the line');
+  const r = dialoguePress(d, st, o), r2 = dialoguePress(r.d, st, o);
+  report(r.action === null && r.d.shown && r.d.shown.k === 1 && r2.action === 'next', 'reduced motion: one press closes the first line and opens the second, the next press asks for next');
 }
 { // Stay loops the beat, the lines do not replay
   const r = walk({ dt: 1 / 60, seconds: 120, start: act(at0('sit-two'), { type: 'stay' }) });
-  report(r.opened.join() === 'sit-two#0' && ids[r.story.i] === 'sit-two', `Stay for 120 s on sit-two: its line shows once, nothing replays (${r.opened.join(' ')})`);
+  report(r.opened.join() === 'sit-two#0,sit-two#1' && ids[r.story.i] === 'sit-two', `Stay for 120 s on sit-two: its two lines show once each, nothing replays (${r.opened.join(' ')})`);
 }
 { // prev and restart replay the lines; paused beats wait for a press
   let st = at0('sit-mine', { local: 14.9 }), d = { beat: 'sit-mine', k: 1, shown: null };
@@ -325,7 +325,7 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   report(d.shown === null && r.d.shown && r.d.shown.k === 0 && r.action === null, 'paused (reduced motion start): no line opens by itself, a press opens the first one');
 }
 { // dialogueAt = the untouched walk at that moment (used for stills)
-  const cases = [['street', 1, 0], ['street', 4, 1], ['street', 9.5, null], ['wait', 1, 0], ['wait', 3, 1], ['wait', 5, 2], ['wait', 9, null], ['sit-two', 9, null], ['sit-two', 17, null], ['sit-mine', 6, 0], ['leave', 3, null], ['end', 12, null]];
+  const cases = [['street', 1, 0], ['street', 4, 1], ['street', 6.5, 2], ['street', 9.5, 2], ['wait', 1, 0], ['wait', 3, 1], ['wait', 5, 2], ['wait', 9, null], ['sit-two', 9, null], ['sit-two', 17, null], ['sit-mine', 6, 0], ['leave', 3, null], ['end', 12, null]];
   const bad = cases.filter(([id, local, k]) => { const d = D.dialogueAt(at0(id, { local }), opts); return (d.shown ? d.shown.k : null) !== k; });
   const d = D.dialogueAt(at0('street', { local: 4 }), opts);
   report(bad.length === 0 && Math.abs(d.shown.age - 0.8) < 0.03, `dialogueAt gives the untouched line at a beat time (bad: ${bad.map((c) => c.join('@')).join(' ') || 'none'}; street@4 line age ${d.shown.age.toFixed(2)} s, 0.8)`);
