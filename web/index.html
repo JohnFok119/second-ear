@@ -7,6 +7,7 @@
 <meta name="description" content="A model that hears where sounds come from, and what changes when you listen with only one ear.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Courier+Prime:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js');</script><!-- the loading card shows only where scripts run -->
 <script type="importmap">
 {
   "imports": {
@@ -25,6 +26,8 @@
 <!-- ===================== THE STORY WALK (one full-screen stage; the site is only the walk) ===================== -->
 <section class="cafe-hero" id="showcase" aria-label="Walk through the café">
   <div id="cafe-root"></div>
+  <!-- the loading card: up from the first paint, no buttons; cafe.js fills its two lines from the script and removes it at the first frame -->
+  <div class="story-load" id="story-load" role="status"><b class="story-load-title">Second Ear</b><span class="story-load-sub">A walk to a café</span><span class="story-load-dots" role="img" aria-label="Loading"><i></i><i></i><i></i></span></div>
   <noscript><p>This walk needs JavaScript. <a href="https://github.com/JohnFok119/second-ear">The code</a></p></noscript>
 </section>
 

@@ -298,6 +298,22 @@ html.story-lock, html.story-lock body { overflow:hidden; overscroll-behavior:non
 .cafe-stage .story-tap { position:absolute; left:50%; top:13%; transform:translateX(-50%); margin:0; display:flex; align-items:center; gap:8px; padding:5px 16px 5px 6px;
   background:var(--toy-paper); border:var(--toy-line) solid var(--toy-ink); border-radius:999px; box-shadow:var(--toy-drop-s); font:600 16px/1 var(--toy-font); }
 .story-tap-mark { display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--toy-teal); color:#fff; font-size:14px; }
+/* The loading card of the walk: up from the first paint until the first frame is drawn. The walk's title and three dots, no buttons.
+   It sits outside .story-mode on index.html (a child of the hero section), so it carries its own font and colours. */
+.story-loading .cafe-bottom, .story-loading .cafe-em, .story-loading .story-ui { visibility:hidden; }
+.story-load { position:absolute; inset:0; z-index:60; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:0 20px; text-align:center;
+  background:#1b1410; color:#fff8ea; font-family:"Fredoka","Trebuchet MS",system-ui,sans-serif; transition:opacity .4s ease; pointer-events:none; }
+.cafe-hero > .story-load { display:none; }
+html.js .cafe-hero > .story-load { display:flex; }
+.story-load.gone { opacity:0; }
+.story-load-title { font-weight:700; font-size:clamp(40px, 7vw, 84px); line-height:1; }
+.story-load-sub { font-weight:600; font-size:clamp(18px, 2.4vw, 30px); line-height:1.2; color:#ffcf5a; }
+.story-load-dots { display:flex; gap:10px; margin-top:22px; }
+.story-load-dots i { width:12px; height:12px; border-radius:50%; background:#fff8ea; animation:story-load-bob .9s ease-in-out infinite; }
+.story-load-dots i:nth-child(2) { animation-delay:.15s; }
+.story-load-dots i:nth-child(3) { animation-delay:.3s; }
+@keyframes story-load-bob { 0%, 60%, 100% { transform:translateY(0); opacity:.5; } 30% { transform:translateY(-9px); opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .story-load { transition:none; } .story-load-dots i { animation:none; } }
 .story-bar { position:absolute; top:var(--toy-gap); right:var(--toy-gap); left:auto; bottom:auto; display:flex; flex-direction:column; align-items:flex-end; gap:6px; padding:0; pointer-events:none !important; }
 .story-bar > * { pointer-events:auto; }
 .story-ctrls { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; padding:0; }

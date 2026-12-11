@@ -766,6 +766,45 @@ async function run() {
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 
+  // 13. loading (the real page, index.html, on a slow line): from the first paint to the first frame there is a loading card and
+  // no café control, no button; then the walk plays by itself
+  {
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 80, downloadThroughput: 300 * 1024, uploadThroughput: 300 * 1024 });
+    cdp.send('Page.navigate', { url: URL.replace('cafe.html?story=1', 'index.html') }).catch(() => {});
+    await sleep(150);
+    const seen = { card: 0, mounted: 0, bad: [], samples: 0 };
+    const probe = `(() => {
+      const root = document.getElementById('cafe-root');
+      if (!root || location.pathname.indexOf('index.html') < 0) return null; // the new page is not there yet
+      const vis = (e) => { if (!e || e.getClientRects().length === 0) return false; const c = getComputedStyle(e); return c.visibility !== 'hidden' && c.display !== 'none'; };
+      const card = document.querySelector('.story-load');
+      return { ready: root.dataset.cafeReady === '1', mounted: root.classList.contains('cafe-root'), card: !!card && !card.classList.contains('gone') && vis(card),
+        shown: [...root.querySelectorAll('button, input, a[href], .cafe-intro, .cafe-bar, .cafe-cue')].filter(vis).map((e) => e.tagName.toLowerCase() + '.' + (e.id || e.className)) };
+    })()`;
+    const t0 = Date.now();
+    let ready = false;
+    while (!ready && Date.now() - t0 < 120000) {
+      const p = await ev(probe).catch(() => null);
+      if (p) {
+        ready = p.ready;
+        if (!ready) { seen.samples++; if (p.card) seen.card++; if (p.mounted) seen.mounted++; for (const s of p.shown) if (!seen.bad.includes(s)) seen.bad.push(s); }
+      }
+      await sleep(50);
+    }
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
+    report(ready && seen.samples >= 10 && seen.mounted >= 3, `loading: the page was watched while it loaded (${seen.samples} looks before the first frame, ${seen.mounted} of them after the café script had built its page)`);
+    report(seen.card === seen.samples, `loading: the loading card is up the whole time (${seen.card} of ${seen.samples} looks)`);
+    report(seen.bad.length === 0, `loading: no café control and no button shows while it loads${seen.bad.length ? ' :: ' + seen.bad.join(' | ') : ''}`);
+    await sleep(1300);
+    const after = await ev(`({ card: !!document.querySelector('.story-load'), cls: document.getElementById('cafe-root').classList.contains('story-loading'), i: window.__cafe.story.i, paused: window.__cafe.story.paused, local: window.__cafe.story.local,
+      title: document.querySelector('.story-chapter-title') ? document.querySelector('.story-chapter-title').textContent : null })`);
+    report(!after.card && !after.cls, 'loading: the card is gone once the first frame is up');
+    report(after.i === 0 && !after.paused && after.local > 0.3, `loading: the walk plays by itself right after (beat ${BEAT_IDS[after.i]}, ${after.local.toFixed(2)} s in, not paused)`);
+  }
+
   await sleep(300);
   report(errors.length === 0, `no console errors or exceptions during the run${errors.length ? ' :: ' + errors.slice(0, 5).join(' | ') : ''}`);
 }
