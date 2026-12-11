@@ -475,11 +475,18 @@ export async function mountCafe(root, opts = {}) {
     let vBase = t, vStart = 0;      // silent clock: t at vStart (a performance.now stamp)
     let soundOn = false;            // the visitor wants sound
     let soundTouched = false;       // the visitor has used Play / Sound at least once
-    const restartVisual = () => { vBase = t; vStart = performance.now(); };
+    // story: the beat decides the café time (t), and the street has its own clock (tv). tv runs on the wall clock while the walk
+    // runs and holds on Pause; it never follows the audio, whose clip is restarted and seeked by the beats (that moved everyone
+    // outside back to their start on Pause, on Play and at the first tap)
+    const restartVisual = () => { vBase = storyOn ? tv : t; vStart = performance.now(); };
     function tick() {
+      if (storyOn) {
+        if (running) tv = (vBase + (performance.now() - vStart) / 1000) % DUR;
+        t = storyClip();
+        return;
+      }
       if (audio && audio.playing()) t = audio.time();
       else if (running) t = (vBase + (performance.now() - vStart) / 1000) % DUR;
-      if (storyOn) { tv = t; t = storyClip(); } // story: the beat decides the café time
     }
     const setLabels = () => {
       if (playBtn) playBtn.textContent = running ? '⏸ Pause' : '▶ Play';
@@ -494,6 +501,7 @@ export async function mountCafe(root, opts = {}) {
       let streetOk = !!streetAudio;
       if (streetAudio) { try { await streetAudio.ready; } catch (e) { streetOk = false; console.warn('cafe: street clip not available', e); } }
       tick();
+      if (storyOn) restartVisual(); // the street clock carries on from where it stands (it stood still if the walk was paused)
       audio.seek(t);
       audio.play(); // resumes the AudioContext; this runs inside the tap that called us
       if (streetOk) streetAudio.play(); // story: both clips start in the same gesture, levels come from storySync()
@@ -704,6 +712,7 @@ export async function mountCafe(root, opts = {}) {
       firstPerson: gl3 && gl3.firstPerson,
       camera: gl3 && gl3.camera,
       get story() { return story; },
+      getStreetT: () => tv, // the street's clock (the passers-by and cars outside follow it)
       storyAct: (a) => { if (!story) return; if (storyUi && (a.type === 'jump' || a.type === 'restart')) storyUi.resetDialogue(); story = storyAct(story, a); },
       get dialogue() { return storyUi ? storyUi.view() : null; },           // what the script shows now (dialogueView)
       get dialogueState() { return storyUi ? storyUi.dialogue() : null; },  // { beat, k, shown }

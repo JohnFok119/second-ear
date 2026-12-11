@@ -768,6 +768,26 @@ async function run() {
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 
+  // 12. Pause holds the street's clock: the people and cars outside follow it, so a jump of that clock is a jump on screen
+  {
+    await parkAt('street'); await act({ type: 'click' }); await act({ type: 'resume' });
+    await clickSel('.story-pause'); await waitFor(async () => (await st()).paused, 3000, 40);
+    await clickSel('.story-pause'); await waitFor(async () => !(await st()).paused, 3000, 40); // the real Play: the page's own clock runs
+    await sleep(1500);
+    const tvRun = await ev('window.__cafe.getStreetT()');
+    await clickSel('.story-pause'); await waitFor(async () => (await st()).paused, 3000, 40);
+    await sleep(300);
+    const tv1 = await ev('window.__cafe.getStreetT()');
+    await sleep(1200);
+    const tv2 = await ev('window.__cafe.getStreetT()');
+    report(tvRun > 1 && tv1 >= tvRun && tv1 - tvRun < 0.6 && tv2 === tv1, `pause: the street clock stops where it was and holds (running ${tvRun.toFixed(2)} s, paused ${tv1.toFixed(2)} s, 1.2 s later ${tv2.toFixed(2)} s)`);
+    await clickSel('.story-pause'); await waitFor(async () => !(await st()).paused, 3000, 40);
+    await sleep(700);
+    const tv3 = await ev('window.__cafe.getStreetT()');
+    report(tv3 > tv1 && tv3 - tv1 < 2, `pause: on Play the street clock carries on from there (${tv1.toFixed(2)} -> ${tv3.toFixed(2)} s)`);
+    await act({ type: 'pause' });
+  }
+
   // 13. loading (the real page, index.html, on a slow line): from the first paint to the first frame there is a loading card and
   // no café control, no button; then the walk plays by itself
   {

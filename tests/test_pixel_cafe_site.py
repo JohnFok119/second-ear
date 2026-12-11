@@ -173,3 +173,5 @@ def test_the_walk_loads_behind_a_card_without_buttons():
     css = _read("style.css")
     for needle in (".story-load {", ".story-load.gone", ".story-loading .cafe-bottom", "html.js .cafe-hero > .story-load"):
         assert needle in css, needle
+    # the street has its own clock in the walk: it never follows the audio, and it holds on Pause
+    assert "getStreetT" in js and "if (running) tv = " in js
