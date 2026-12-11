@@ -13,7 +13,11 @@ built unattended by a fresh session.** Review page (history of the questions): `
   cd25dff); C34: docs, final stills, sheets and both recordings re-shot. Checks: node checks green, browser check
   273 PASS, pytest 310 passed, 1 xfailed. C22 to C29 are ticked on his review (C24's counter receipt went in C30).
   As built: `ARCHITECTURE.md`, "As built in story-walk-C30 to C33". Stills of the changes: `docs/research/story-walk/c30/`.
-- **Next: his go in chat for the merge to `main` and the push** (the page answer "B" came through a tool, not
+- **Merged and live, 2026-12-11.** Johnny in chat: "go merge". `story-walk` merged into `main` (51343c2, no fast
+  forward) and pushed; the `pages` and `ci` runs passed; https://johnfok119.github.io/second-ear/ serves the new
+  words and the ball hand, and `main.js` answers 404. The task is finished; what follows is the note as it stood
+  before the merge.
+- **Before the merge: his go in chat for the merge to `main` and the push** (the page answer "B" came through a tool, not
   first-hand; a push to `main` that touches `web/` puts the site live through `pages.yml`). Open for him: the second
   `sit-again` line reads at 22.4 letters per second (fast); a shorter line would fix it. story-walk-C12 (the pull
   request) is replaced by the merge once he says go.
@@ -349,7 +353,8 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   `web/README.md`; final stills and both recordings re-shot; C22 to C29 ticked (reviewed 2026-12-10).
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
-- [ ] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).
+- [x] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).
+  *Done* 2026-12-11 as a direct merge on Johnny's word ("go merge"), no pull request: 51343c2 on `main`, site live.
   *State 2026-11-25:* recording (`docs/research/story-walk/final/walk-*.mp4`), final stills, media-review page
   (`.lavish/story-walk/final/index.html`, Lavish session 0fdfc9cac4abe3bd) and README done; pytest 301 green.
   **Pull request parked** on BLOCKED.md Q1 (main unprotected): branch not pushed. Tick when the PR is open.
