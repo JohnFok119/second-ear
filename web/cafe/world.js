@@ -2,7 +2,7 @@
 // Coordinates follow geo.js: seat at the origin facing -Z, az + is left (-X).
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { azToXZ } from './geo.js';
-import { seats, tables, backTable } from './layout.js';
+import { seats, tables, backTable, listener } from './layout.js';
 
 const ASSETS = 'assets/cafe/'; // relative to cafe.html
 
@@ -228,6 +228,7 @@ export async function buildWorld(THREE, scene, sceneData = null) {
   const chairAt = (name, x, z, look, h = 0.9) => add((async () => put(await fit(name, { h }), x, z, { look }))());
   const chairFor = (name, seat, h) => chairAt(name, seat.pos.x, seat.pos.z, seat.look, h);
   chairFor('chair', seats.friend);
+  chairAt('chair', listener.x, listener.z, [tables.johnny.x, tables.johnny.z]); // the visitor's own chair: seen when standing up, coming back and leaving
   chairFor('chairRounded', seats.left);
   chairFor('chair', seats.right);
   // each side person has a companion across their own small table (positions from layout.js)
@@ -271,8 +272,8 @@ export async function buildWorld(THREE, scene, sceneData = null) {
     }
     put(await fit('kitchenFridgeSmall', { h: 1.0 }), 5.0, 4.3, { yaw: Math.PI });
   })());
-  // bar stools in front of the counter
-  [2.9, 3.6, 4.3].forEach((x) => add((async () => put(await fit('stoolBar', { h: 0.78 }), x, 2.6, { yaw: 0 }))()));
+  // two bar stools in front of the counter; the left part of the bar (x 2 to 3.4) stays free: it is the pick-up spot
+  [3.7, 4.3].forEach((x) => add((async () => put(await fit('stoolBar', { h: 0.78 }), x, 2.6, { yaw: 0 }))()));
 
   // shelves, plants, coat rack, sofa
   add((async () => put(await fit('bookcaseOpen', { h: 1.9 }), X1 - 0.2, 0.6, { yaw: -Math.PI / 2 }))());
@@ -331,10 +332,13 @@ export async function buildWorld(THREE, scene, sceneData = null) {
     }
     return v;
   }
+  // the story camera can hold the door open (0..1) where the scene does not cover a pass; the larger of the two wins
+  let doorHold = 0;
+  function setDoorHold(v) { doorHold = Math.min(1, Math.max(0, v || 0)); }
   function update(t) {
-    pivot.rotation.y = -MAX_SWING * doorOpenness(t); // swings inward, toward +Z
+    pivot.rotation.y = -MAX_SWING * Math.max(doorOpenness(t), doorHold); // swings inward, toward +Z
   }
   update(0);
 
-  return { group, anchors, update, doorOpenness };
+  return { group, anchors, update, doorOpenness, setDoorHold };
 }

@@ -1,0 +1,789 @@
+{
+  "name": "coffee_shop_v5",
+  "duration_s": 74.0,
+  "fs": 48000,
+  "room": {
+    "name": "auditorium3",
+    "rt60": 0.67,
+    "brir": "TU Berlin Auditorium 3",
+    "head": "KEMAR"
+  },
+  "bed": {
+    "files": [
+      "445094",
+      "252704"
+    ],
+    "snr_db": 15.0,
+    "second_rel_db": -3.0,
+    "dirs": 8,
+    "seed": 7
+  },
+  "beats": {
+    "enter": [
+      0,
+      7
+    ],
+    "sit-two": [
+      7,
+      30
+    ],
+    "switch": [
+      30,
+      33
+    ],
+    "sit-mine": [
+      33,
+      48
+    ],
+    "coffee": [
+      48,
+      60
+    ],
+    "sit-again": [
+      60,
+      68
+    ],
+    "leave": [
+      68,
+      74
+    ]
+  },
+  "sources": [
+    {
+      "id": "talk_front",
+      "label": "Talking, in front",
+      "class": 0,
+      "kind": "voice",
+      "track": "talk_front",
+      "az_deg": -0.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 365,
+      "intervals": [
+        [
+          0.3,
+          6.755
+        ],
+        [
+          7.455,
+          9.435
+        ],
+        [
+          19.5,
+          24.78
+        ],
+        [
+          25.58,
+          28.05
+        ],
+        [
+          28.85,
+          35.37
+        ],
+        [
+          43.4,
+          46.43
+        ],
+        [
+          47.13,
+          56.82
+        ],
+        [
+          57.82,
+          61.46
+        ],
+        [
+          62.26,
+          67.795
+        ],
+        [
+          68.695,
+          71.225
+        ]
+      ],
+      "clip_offset_s": 0.3,
+      "gain_db": 0.0,
+      "clip": {
+        "fname": "1988-24833-0005+1988-24833-0006+1988-24833-0007+1988-24833-0008+1988-24833-0009+1988-24833-0010+1988-24833-0011+1988-24833-0012+1988-24833-0013+1988-24833-0014",
+        "url": "https://www.openslr.org/12",
+        "path": "speech_v5/talk_front.wav"
+      },
+      "clip_offsets_s": [
+        0.3,
+        7.455,
+        19.5,
+        25.58,
+        28.85,
+        43.4,
+        47.13,
+        57.82,
+        62.26,
+        68.695
+      ]
+    },
+    {
+      "id": "door_open_1",
+      "label": "Door opens",
+      "class": 7,
+      "kind": "door",
+      "track": "door_open_1",
+      "az_deg": 50.0,
+      "el_deg": -0.72,
+      "dist_m": 3.97,
+      "brir_idx": 240,
+      "intervals": [
+        [
+          1.0,
+          2.25
+        ]
+      ],
+      "clip_offset_s": 0.0,
+      "gain_db": -14.0,
+      "clip": {
+        "fname": "352439",
+        "url": "https://freesound.org/s/352439/"
+      },
+      "clip_offsets_s": [
+        0.0
+      ]
+    },
+    {
+      "id": "walk_1_0",
+      "label": "Footsteps, passing on my left",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_1",
+      "az_deg": 60.0,
+      "el_deg": -0.72,
+      "dist_m": 3.97,
+      "brir_idx": 180,
+      "intervals": [
+        [
+          2.0,
+          3.0
+        ]
+      ],
+      "clip_offset_s": 0.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "118985",
+        "url": "https://freesound.org/s/118985/"
+      }
+    },
+    {
+      "id": "walk_1_1",
+      "label": "Footsteps, passing on my left",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_1",
+      "az_deg": 80.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 63,
+      "intervals": [
+        [
+          3.0,
+          4.0
+        ]
+      ],
+      "clip_offset_s": 1.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "118985",
+        "url": "https://freesound.org/s/118985/"
+      }
+    },
+    {
+      "id": "door_close_1",
+      "label": "Door closes",
+      "class": 7,
+      "kind": "door",
+      "track": "door_close_1",
+      "az_deg": 50.0,
+      "el_deg": -0.72,
+      "dist_m": 3.97,
+      "brir_idx": 240,
+      "intervals": [
+        [
+          4.0,
+          5.0
+        ]
+      ],
+      "clip_offset_s": 2.6,
+      "gain_db": -14.0,
+      "clip": {
+        "fname": "352439",
+        "url": "https://freesound.org/s/352439/"
+      },
+      "clip_offsets_s": [
+        2.6
+      ]
+    },
+    {
+      "id": "walk_1_2",
+      "label": "Footsteps, passing on my left",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_1",
+      "az_deg": 100.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 124,
+      "intervals": [
+        [
+          4.0,
+          5.0
+        ]
+      ],
+      "clip_offset_s": 2.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "118985",
+        "url": "https://freesound.org/s/118985/"
+      }
+    },
+    {
+      "id": "walk_1_3",
+      "label": "Footsteps, passing on my left",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_1",
+      "az_deg": 120.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 4,
+      "intervals": [
+        [
+          5.0,
+          6.0
+        ]
+      ],
+      "clip_offset_s": 3.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "118985",
+        "url": "https://freesound.org/s/118985/"
+      }
+    },
+    {
+      "id": "walk_1_4",
+      "label": "Footsteps, passing on my left",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_1",
+      "az_deg": 159.59,
+      "el_deg": -1.95,
+      "dist_m": 2.93,
+      "brir_idx": 956,
+      "intervals": [
+        [
+          6.0,
+          7.0
+        ]
+      ],
+      "clip_offset_s": 4.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "118985",
+        "url": "https://freesound.org/s/118985/"
+      }
+    },
+    {
+      "id": "grinder",
+      "label": "Coffee grinder",
+      "class": 5,
+      "kind": "machine",
+      "track": "grinder",
+      "az_deg": -129.5,
+      "el_deg": -0.52,
+      "dist_m": 5.49,
+      "brir_idx": 1009,
+      "intervals": [
+        [
+          8.0,
+          16.2
+        ],
+        [
+          62.0,
+          70.2
+        ]
+      ],
+      "clip_offset_s": 0.0,
+      "gain_db": -5.0,
+      "clip": {
+        "fname": "56563",
+        "url": "https://freesound.org/s/56563/"
+      },
+      "clip_offsets_s": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "talk_left",
+      "label": "Talking, on my left",
+      "class": 0,
+      "kind": "voice",
+      "track": "talk_left",
+      "az_deg": 90.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 3,
+      "intervals": [
+        [
+          12.3,
+          18.73
+        ],
+        [
+          36.2,
+          42.495
+        ]
+      ],
+      "clip_offset_s": 12.3,
+      "gain_db": 0.0,
+      "clip": {
+        "fname": "2428-83699-0042+2428-83699-0029",
+        "url": "https://www.openslr.org/12",
+        "path": "speech_v5/talk_left.wav"
+      },
+      "clip_offsets_s": [
+        12.3,
+        36.2
+      ]
+    },
+    {
+      "id": "laugh_behind",
+      "label": "Laugh, behind",
+      "class": 4,
+      "kind": "laugh",
+      "track": "laugh_behind",
+      "az_deg": 159.59,
+      "el_deg": -1.95,
+      "dist_m": 2.93,
+      "brir_idx": 956,
+      "intervals": [
+        [
+          12.5,
+          14.0
+        ],
+        [
+          39.5,
+          40.7
+        ]
+      ],
+      "clip_offset_s": 0.5,
+      "gain_db": 0.0,
+      "clip": {
+        "fname": "345023",
+        "url": "https://freesound.org/s/345023/"
+      },
+      "clip_offsets_s": [
+        0.5,
+        5.5
+      ]
+    },
+    {
+      "id": "talk_behind",
+      "label": "Talking, behind",
+      "class": 0,
+      "kind": "voice",
+      "track": "talk_behind",
+      "az_deg": 179.59,
+      "el_deg": -1.95,
+      "dist_m": 2.93,
+      "brir_idx": 836,
+      "intervals": [
+        [
+          18.0,
+          28.0
+        ],
+        [
+          37.0,
+          47.0
+        ]
+      ],
+      "clip_offset_s": 0.0,
+      "gain_db": 0.0,
+      "clip": {
+        "fname": "82322",
+        "url": "https://freesound.org/s/82322/"
+      },
+      "clip_offsets_s": [
+        0.0,
+        12.0
+      ]
+    },
+    {
+      "id": "walk_2_0",
+      "label": "Footsteps, behind then across",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_2",
+      "az_deg": -150.41,
+      "el_deg": -1.95,
+      "dist_m": 2.93,
+      "brir_idx": 656,
+      "intervals": [
+        [
+          49.5,
+          50.5
+        ]
+      ],
+      "clip_offset_s": 0.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "172361",
+        "url": "https://freesound.org/s/172361/"
+      }
+    },
+    {
+      "id": "walk_2_1",
+      "label": "Footsteps, behind then across",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_2",
+      "az_deg": -110.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 1025,
+      "intervals": [
+        [
+          50.5,
+          51.5
+        ]
+      ],
+      "clip_offset_s": 1.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "172361",
+        "url": "https://freesound.org/s/172361/"
+      }
+    },
+    {
+      "id": "walk_2_2",
+      "label": "Footsteps, behind then across",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_2",
+      "az_deg": -70.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 785,
+      "intervals": [
+        [
+          51.5,
+          52.5
+        ]
+      ],
+      "clip_offset_s": 2.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "172361",
+        "url": "https://freesound.org/s/172361/"
+      }
+    },
+    {
+      "id": "walk_2_3",
+      "label": "Footsteps, behind then across",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_2",
+      "az_deg": -30.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 545,
+      "intervals": [
+        [
+          52.5,
+          53.5
+        ]
+      ],
+      "clip_offset_s": 3.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "172361",
+        "url": "https://freesound.org/s/172361/"
+      }
+    },
+    {
+      "id": "walk_2_4",
+      "label": "Footsteps, behind then across",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_2",
+      "az_deg": 10.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 305,
+      "intervals": [
+        [
+          53.5,
+          54.5
+        ]
+      ],
+      "clip_offset_s": 4.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "172361",
+        "url": "https://freesound.org/s/172361/"
+      }
+    },
+    {
+      "id": "walk_2_5",
+      "label": "Footsteps, behind then across",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_2",
+      "az_deg": 40.0,
+      "el_deg": -0.72,
+      "dist_m": 3.97,
+      "brir_idx": 300,
+      "intervals": [
+        [
+          54.5,
+          55.5
+        ]
+      ],
+      "clip_offset_s": 5.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "172361",
+        "url": "https://freesound.org/s/172361/"
+      }
+    },
+    {
+      "id": "door_open_2",
+      "label": "Door opens",
+      "class": 7,
+      "kind": "door",
+      "track": "door_open_2",
+      "az_deg": 50.0,
+      "el_deg": -0.72,
+      "dist_m": 3.97,
+      "brir_idx": 240,
+      "intervals": [
+        [
+          55.0,
+          56.25
+        ]
+      ],
+      "clip_offset_s": 0.0,
+      "gain_db": -14.0,
+      "clip": {
+        "fname": "352439",
+        "url": "https://freesound.org/s/352439/"
+      },
+      "clip_offsets_s": [
+        0.0
+      ]
+    },
+    {
+      "id": "laugh_right",
+      "label": "Laugh, on my right",
+      "class": 4,
+      "kind": "laugh",
+      "track": "laugh_right",
+      "az_deg": -90.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 905,
+      "intervals": [
+        [
+          56.0,
+          59.5
+        ]
+      ],
+      "clip_offset_s": 0.0,
+      "gain_db": 0.0,
+      "clip": {
+        "fname": "89286",
+        "url": "https://freesound.org/s/89286/"
+      },
+      "clip_offsets_s": [
+        0.0
+      ]
+    },
+    {
+      "id": "door_close_2",
+      "label": "Door closes",
+      "class": 7,
+      "kind": "door",
+      "track": "door_close_2",
+      "az_deg": 50.0,
+      "el_deg": -0.72,
+      "dist_m": 3.97,
+      "brir_idx": 240,
+      "intervals": [
+        [
+          58.0,
+          59.0
+        ]
+      ],
+      "clip_offset_s": 2.6,
+      "gain_db": -14.0,
+      "clip": {
+        "fname": "352439",
+        "url": "https://freesound.org/s/352439/"
+      },
+      "clip_offsets_s": [
+        2.6
+      ]
+    }
+  ],
+  "credits": [
+    {
+      "title": "women speaking slavic hall verb.wav",
+      "uploader": "IEDlabs",
+      "license": "CC-BY-3.0",
+      "url": "https://freesound.org/s/82322/"
+    },
+    {
+      "title": "Laugh1",
+      "uploader": "leszekstan",
+      "license": "CC0",
+      "url": "https://freesound.org/s/345023/"
+    },
+    {
+      "title": "ccc_laughter.wav",
+      "uploader": "uair01",
+      "license": "CC-BY-3.0",
+      "url": "https://freesound.org/s/89286/"
+    },
+    {
+      "title": "coffeegrinder.wav",
+      "uploader": "guitarguy1985",
+      "license": "CC0",
+      "url": "https://freesound.org/s/56563/"
+    },
+    {
+      "title": "Wooden Door, Open, Soft Close, Hard Close",
+      "uploader": "Kinoton",
+      "license": "CC0",
+      "url": "https://freesound.org/s/352439/"
+    },
+    {
+      "title": "male-foot-walk-marble-stereo.aif",
+      "uploader": "ragamuffin",
+      "license": "CC0",
+      "url": "https://freesound.org/s/118985/"
+    },
+    {
+      "title": "High heels on wooden floor, approaching",
+      "uploader": "avakas",
+      "license": "CC-BY-3.0",
+      "url": "https://freesound.org/s/172361/"
+    },
+    {
+      "title": "LibriSpeech dev-clean 1988-24833-0005, 1988-24833-0006, 1988-24833-0007, 1988-24833-0008, 1988-24833-0009, 1988-24833-0010, 1988-24833-0011, 1988-24833-0012, 1988-24833-0013, 1988-24833-0014 (reader 1988 Ransom, \"It's Like This, Cat\", LibriVox)",
+      "uploader": "Panayotov et al.",
+      "license": "CC-BY-4.0",
+      "url": "https://www.openslr.org/12"
+    },
+    {
+      "title": "LibriSpeech dev-clean 2428-83699-0042, 2428-83699-0029 (reader 2428 Stephen Kinford, \"An Old-Fashioned Christmas\", LibriVox)",
+      "uploader": "Panayotov et al.",
+      "license": "CC-BY-4.0",
+      "url": "https://www.openslr.org/12"
+    },
+    {
+      "title": "Coffeehouse Ambience (café bed)",
+      "uploader": "mars_98",
+      "license": "CC-BY-4.0",
+      "url": "https://freesound.org/s/445094"
+    },
+    {
+      "title": "140812_Vienna_CafeZentral_R.wav (second café bed)",
+      "uploader": "blaukreuz",
+      "license": "CC0",
+      "url": "https://freesound.org/s/252704"
+    },
+    {
+      "title": "Binaural room impulse responses, Auditorium 3 (KEMAR), Wierstorf and Geier",
+      "uploader": "TU Berlin",
+      "license": "CC-BY-4.0",
+      "url": "https://doi.org/10.5281/zenodo.160749"
+    }
+  ],
+  "utterances": {
+    "talk_front": [
+      {
+        "id": "1988-24833-0005",
+        "t0": 0.3,
+        "t1": 6.755,
+        "text": "i explain that i'm taking music and also biology algebra english and french music he snorts"
+      },
+      {
+        "id": "1988-24833-0006",
+        "t0": 7.455,
+        "t1": 9.435,
+        "text": "pop it's a course"
+      },
+      {
+        "id": "1988-24833-0007",
+        "t0": 19.5,
+        "t1": 24.78,
+        "text": "he does and for once i win a round i keep music for this semester"
+      },
+      {
+        "id": "1988-24833-0008",
+        "t0": 25.58,
+        "t1": 28.05,
+        "text": "i'll be lucky if i have time to breathe"
+      },
+      {
+        "id": "1988-24833-0009",
+        "t0": 28.85,
+        "t1": 35.37,
+        "text": "sometimes schools do let kids take a lot of soft courses and then they're out on a limb later huh"
+      },
+      {
+        "id": "1988-24833-0010",
+        "t0": 43.4,
+        "t1": 46.43,
+        "text": "so he cares huh"
+      },
+      {
+        "id": "1988-24833-0011",
+        "t0": 47.13,
+        "t1": 56.82,
+        "text": "besides says tom half the reason you and your father are always bickering is that you're so much alike me like him sure"
+      },
+      {
+        "id": "1988-24833-0012",
+        "t0": 57.82,
+        "t1": 61.46,
+        "text": "as long as there's a bone on the floor the two of you worry it"
+      },
+      {
+        "id": "1988-24833-0013",
+        "t0": 62.26,
+        "t1": 67.795,
+        "text": "i get the pillows comfortably arranged on the floor with a big bottle of soda and a bag of popcorn within easy reach"
+      },
+      {
+        "id": "1988-24833-0014",
+        "t0": 68.695,
+        "t1": 71.225,
+        "text": "pop goes right on tuning his channel"
+      }
+    ],
+    "talk_left": [
+      {
+        "id": "2428-83699-0042",
+        "t0": 12.3,
+        "t1": 18.73,
+        "text": "we've lost the key of the cellar and there's nothing out except water and i don't think you'd care for that"
+      },
+      {
+        "id": "2428-83699-0029",
+        "t0": 36.2,
+        "t1": 42.495,
+        "text": "there appeared to be no knocker though whether it had been twisted off was more than i could say"
+      }
+    ]
+  },
+  "transcripts": {
+    "talk_front": "i explain that i'm taking music and also biology algebra english and french music he snorts pop it's a course he does and for once i win a round i keep music for this semester i'll be lucky if i have time to breathe sometimes schools do let kids take a lot of soft courses and then they're out on a limb later huh so he cares huh besides says tom half the reason you and your father are always bickering is that you're so much alike me like him sure as long as there's a bone on the floor the two of you worry it i get the pillows comfortably arranged on the floor with a big bottle of soda and a bag of popcorn within easy reach pop goes right on tuning his channel",
+    "talk_left": "we've lost the key of the cellar and there's nothing out except water and i don't think you'd care for that there appeared to be no knocker though whether it had been twisted off was more than i could say"
+  }
+}

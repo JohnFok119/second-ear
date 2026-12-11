@@ -1,0 +1,85 @@
+// Checks the per-beat sound table (web/cafe/storysound.js) against the beat table (web/cafe/story.js). Prints PASS or FAIL lines.
+// Run: node scripts/check_story_sound.mjs
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const S = await import(pathToFileURL(path.join(root, 'web/cafe/story.js')).href);
+const Z = await import(pathToFileURL(path.join(root, 'web/cafe/storysound.js')).href);
+const { BEATS, initialState, beatIndex, earAt } = S;
+const { soundAt, FADE_MS } = Z;
+
+let fails = 0;
+const report = (ok, msg) => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', msg); };
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+
+const at = (id, local, extra = {}) => ({ ...initialState(), i: beatIndex(id), local, clicked: true, ...extra });
+const snd = (id, local) => soundAt(at(id, local));
+const is = (id, local, cafe, street) => {
+  const s = snd(id, local);
+  return near(s.cafe, cafe) && near(s.street, street);
+};
+const label = (id, local) => { const s = snd(id, local); return `${id}@${local}: cafe ${s.cafe.toFixed(3)} street ${s.street.toFixed(3)} ear ${s.ear}`; };
+
+report(FADE_MS === 150, `FADE_MS ${FADE_MS} (150)`);
+
+// gains at the start, middle and end of every beat; open-ended beats (len null) use 0, 5 and 20 s
+const rules = {
+  street: [[0, 0, 1], [5, 0, 1], [10, 0, 1]],
+  wait: [[0, 0, 1], [5, 0, 1], [20, 0, 1]],
+  enter: [[0, 0.45, 1], [3.5, 0.725, 0], [7, 1, 0]],
+  'sit-two': [[0, 1, 0], [11.5, 1, 0], [23, 1, 0]],
+  switch: [[0, 1, 0], [1.5, 1, 0], [3, 1, 0]],
+  'sit-mine': [[0, 1, 0], [7.5, 1, 0], [15, 1, 0]],
+  coffee: [[0, 0.7, 0], [6, 0.7, 0], [12, 0.7, 0]],
+  'sit-again': [[0, 1, 0], [3.25, 1, 0], [6.5, 1, 0]],
+  leave: [[0, 1, 0], [4.65, 0.5, 0], [7.5, 0, 0.8]],
+  end: [[0, 0, 0.6], [10, 0, 0.45], [20, 0, 0.3]],
+};
+report(Object.keys(rules).join() === BEATS.map((b) => b.id).join(), 'a rule exists for every beat, in beat order');
+for (const [id, pts] of Object.entries(rules)) {
+  const bad = pts.filter(([t, c, s]) => !is(id, t, c, s)).map(([t]) => label(id, t));
+  report(bad.length === 0, `${id}: gains at start, middle, end (${bad.join('; ') || pts.map(([t]) => t).join('/') + ' s ok'})`);
+}
+
+// street leaves in the first 1.5 s of enter; leave brings it in only from half way
+report(is('enter', 0.75, 0.45 + 0.55 * (0.75 / 7), 0.5) && is('enter', 1.5, 0.45 + 0.55 * (1.5 / 7), 0), 'enter: street ramps 1 to 0 over the first 1.5 s');
+report(is('leave', 1.8, 1, 0) && is('leave', 3.225, 0.75, 0) && is('leave', 6.075, 0.25, 0.4), 'leave: café full during the goodbye (1.8 s), then 1 to 0 over the walk, street 0 to 0.8 from half way');
+report(is('end', 30, 0, 0.3) && is('end', 100, 0, 0.3), 'end: street holds 0.3 after local 20 s');
+
+// ear follows story.earAt
+const earOk = BEATS.every((b) => {
+  const times = b.len === null ? [0, 5, 20] : [0, b.len / 4, b.len / 2, (3 * b.len) / 4, b.len];
+  return times.every((t) => soundAt(at(b.id, t)).ear === earAt(at(b.id, t)));
+});
+report(earOk, 'ear equals story.earAt for every beat and time');
+const ears = (id, t) => soundAt(at(id, t)).ear;
+report(ears('street', 1) === 'two' && ears('switch', 1) === 'two' && ears('switch', 2) === 'mine' && ears('sit-mine', 1) === 'mine' && ears('end', 1) === 'none', 'ear: two on street, switch flips at 1.5 s, mine on sit-mine, none on end');
+
+// unclicked = silent
+const silent = BEATS.every((b, i) => [0, 1, 5].every((t) => {
+  const s = soundAt({ ...initialState(), i, local: t, clicked: false });
+  return s.cafe === 0 && s.street === 0;
+}));
+report(silent, 'before the first click every beat is silent');
+
+// gains in 0..1 and no jump over one 1/60 s tick, on a fine grid inside every beat
+const dt = 1 / 60;
+let range = true, maxJump = 0, worst = '';
+for (const b of BEATS) {
+  const end = b.len === null ? 30 : b.len;
+  let prev = null;
+  for (let t = 0; t < end - 1e-9; t += dt) {
+    const s = soundAt(at(b.id, t));
+    if (!(s.cafe >= 0 && s.cafe <= 1 && s.street >= 0 && s.street <= 1)) range = false;
+    if (prev) {
+      const j = Math.max(Math.abs(s.cafe - prev.cafe), Math.abs(s.street - prev.street));
+      if (j > maxJump) { maxJump = j; worst = `${b.id}@${t.toFixed(3)}`; }
+    }
+    prev = s;
+  }
+}
+report(range, 'cafe and street stay inside 0..1 everywhere');
+report(maxJump <= 0.2, `no jump over 0.2 between ticks of 1/60 s inside a beat (max ${maxJump.toFixed(4)} at ${worst})`);
+
+process.exit(fails ? 1 : 0);

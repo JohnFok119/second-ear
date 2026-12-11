@@ -2,7 +2,9 @@
 // Everything is a pure function of the audio time t (no Math.random, no accumulated state),
 // so scrubbing to any t gives the same picture.
 import { azToXZ, activeAt } from './geo.js';
+import { FRIEND_WAVE, waveAmount, friendSipAt } from './acts.js';
 import { seats, makePath, walkerKeys, walkerSeat, backTable } from './layout.js';
+import { WAYPOINTS } from './path.js';
 
 const HEAD_R = 0.17;
 const HIP_STAND = 0.62; // hip height when standing
@@ -180,7 +182,22 @@ export function createCharacterFactory(THREE) {
       arms[1].add(lid);
     }
 
-    return { root, rig, torso, head, arms, legs, legsStand, legsSeat, setFace, seed, spec };
+    // optional cup the barista holds out on the coffee beat (hidden until a hand-over; see acts.js)
+    let handCup = null;
+    if (spec.handCup) {
+      handCup = new THREE.Group();
+      const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.039, 0.11, 10), lambert(0xf3ead6));
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.043, 0.04, 10), lambert(0x2f6b62));
+      band.position.y = -0.005;
+      const cl = new THREE.Mesh(new THREE.CylinderGeometry(0.053, 0.053, 0.02, 10), lambert(0x7a4426));
+      cl.position.y = 0.065;
+      handCup.add(cb, band, cl);
+      handCup.position.set(0, -0.27, 0);
+      handCup.visible = false;
+      arms[1].add(handCup);
+    }
+
+    return { root, rig, torso, head, arms, legs, legsStand, legsSeat, setFace, seed, spec, handCup };
   }
   return { makeCharacter, lambert };
 }
@@ -225,7 +242,7 @@ export function buildPeople(THREE, scene, clip) {
   const btx = backTable.x, btz = backTable.z;
 
   const defs = [
-    { id: 'friend', seat: 'friend', skin: 0xf1c9a5, shirt: 0xd9542c, hair: 0x3a2418, hairStyle: 'short', seed: 1 },
+    { id: 'friend', seat: 'friend', skin: 0xf1c9a5, shirt: 0xd9542c, hair: 0x3a2418, hairStyle: 'short', cup: true, seed: 1 },
     { id: 'left', seat: 'left', skin: 0x8d5a3c, shirt: 0xe8b84a, hair: 0x1b1411, hairStyle: 'bun', seed: 2 },
     { id: 'right', seat: 'right', skin: 0xe0ac86, shirt: 0xb5533c, hair: 0x6a3f22, hairStyle: 'cap', capColor: 0x2f6b62, seed: 3 },
     { id: 'leftCompanion', seat: 'leftCompanion', companion: 'left', skin: 0xb97a56, shirt: 0x4a78b0, hair: 0xd8cfc0, hairStyle: 'short', cup: true, seed: 8 },
@@ -233,7 +250,7 @@ export function buildPeople(THREE, scene, clip) {
     { id: 'back', seat: 'back', skin: 0xc68642, shirt: 0xc9785a, hair: 0x2c1c10, hairStyle: 'short', seed: 4 },
     { id: 'walker1', skin: 0xf4d3b6, shirt: 0x3f9a8e, hair: 0xc8793a, hairStyle: 'bun', seed: 5 },
     { id: 'walker2', skin: 0x6b4129, shirt: 0xe0903a, hair: 0x201812, hairStyle: 'cap', capColor: 0x8a5a3b, cup: true, seed: 6 },
-    { id: 'barista', skin: 0xe8b894, shirt: 0xefe2c0, hair: 0x5a2f1a, hairStyle: 'short', apron: 0x2f6b62, seed: 7 },
+    { id: 'barista', skin: 0xe8b894, shirt: 0xefe2c0, hair: 0x5a2f1a, hairStyle: 'short', apron: 0x2f6b62, handCup: true, seed: 7 },
   ];
   for (const d of defs) {
     const c = makeCharacter(d);
@@ -273,8 +290,10 @@ export function buildPeople(THREE, scene, clip) {
   const w1SeatYaw = seatLook(walkerSeat.pos.x, walkerSeat.pos.z, btx, btz);
   const W1_SIT0 = w1End.t, W1_SIT1 = w1End.t + 0.7;
   // after the door (about 25.6 s) he turns right and walks away along the near sidewalk, past the shop window
-  const w2path = makePath([...wk.w2, { t: 27.6, x: -1.3, z: -4.9 }, { t: 31.5, x: 3.2, z: -5.0 }]);
-  const W2_END = 30.5;
+  // (times relative to the moment walker 2 leaves the counter, W2_T0: 18 s in the 30 s clip, 48 s in the 74 s one)
+  const W2_T0 = wk.w2[0].t;
+  const w2path = makePath([...wk.w2, { t: W2_T0 + 9.6, x: -1.3, z: -4.9 }, { t: W2_T0 + 13.5, x: 3.2, z: -5.0 }]);
+  const W2_END = W2_T0 + 12.5;
 
   // door indicator (no person)
   const doorInd = makeIndicator();
@@ -295,12 +314,22 @@ export function buildPeople(THREE, scene, clip) {
   };
 
   // ---------- companions: a pure function of t (no state, no randomness) ----------
+  // companion timings come from the clip's scene intervals (first start, last end), not constants
+  const span = (id) => {
+    const iv = clip.sources.filter((s) => s.id === id).flatMap((s) => s.intervals);
+    return [Math.min(...iv.map((i) => i[0])), Math.max(...iv.map((i) => i[1]))];
+  };
+  const friendTalk = (clip.sources.find((s) => s.id === 'talk_front') || { intervals: [] }).intervals; // his speech: he sips only in the gaps
+  // the left talker may speak in several windows (v5): a bump over each of them
+  const talkIv = clip.sources.filter((s) => s.id === 'talk_left').flatMap((s) => s.intervals);
+  const talkBump = (t, ramp = 0.4) => Math.max(0, ...talkIv.map(([a, b]) => bump(t, a, b, ramp)));
+  const [laughR0, laughR1] = span('laugh_right');
   const bump = (t, a, b, ramp = 0.4) => smooth((t - a) / ramp) * (1 - smooth((t - b) / ramp)); // 0..1 inside [a, b]
   function companionPose(d, t) {
     const sd = d.seed;
     const out = { armL: -0.85, armR: -0.85, tilt: 0, yaw: 0, roll: 0, headDy: 0, lean: 0, rigDy: 0, laughing: false };
     // their partner talks (left) or laughs (right): listen, with slow nods
-    const partner = d.companion === 'left' ? bump(t, 10.5, 19) : bump(t, 26, 29.5, 0.25);
+    const partner = d.companion === 'left' ? talkBump(t) : bump(t, laughR0, laughR1, 0.25);
     const idle = 1 - partner;
     // a sip every 9 s (own phase), small gestures between
     const ph = ((t + sd * 1.7) % 9 + 9) % 9;
@@ -312,12 +341,12 @@ export function buildPeople(THREE, scene, clip) {
     out.yaw = 0.1 * idle * Math.sin(2 * Math.PI * 0.11 * t + sd);
     if (d.companion === 'left') {
       // slow nods and a small head tilt while the left person talks
-      const nod = bump(t, 10.5, 19, 0.6);
+      const nod = talkBump(t, 0.6);
       out.tilt += nod * (0.1 + 0.1 * Math.sin(2 * Math.PI * 0.45 * t));
       out.roll = nod * 0.06;
     } else {
       // leans in and gestures in the 2 s before the laugh, then laughs along with the body only
-      const lead = bump(t, 24, 26, 0.5);
+      const lead = bump(t, laughR0 - 2, laughR0, 0.5);
       out.lean = 0.28 * lead;
       const g = lead * Math.max(0, Math.sin(2 * Math.PI * 1.1 * t));
       out.armL -= 0.5 * g; out.armR -= 0.6 * g;
@@ -339,7 +368,10 @@ export function buildPeople(THREE, scene, clip) {
 
   // ---------- per-frame pose, a pure function of t ----------
   const tmpV = new THREE.Vector3();
-  function update(t, camera = null) {
+  // acts (optional, from cafe.js on the story walk): { friendWave: { s, hold, turn, target: {x, z}, len?, out? } | null (len: the wave's length, default FRIEND_WAVE.len; the wave is also the friend's goodbye on `leave`), barista: { turn, reach, cup } | null }.
+  // Both are pure functions of a beat's local time (acts.js); without them, or outside their window, nothing changes.
+  const BARISTA_FACE = Math.atan2(WAYPOINTS.counter.x - cast.barista.pos.x, WAYPOINTS.counter.z - cast.barista.pos.z); // toward the visitor at the counter
+  function update(t, camera = null, acts = null) {
     const act = activeAt(clip.sources, t);
     const state = {};
     for (const s of act) {
@@ -375,10 +407,10 @@ export function buildPeople(THREE, scene, clip) {
         const a = w2path(t - 0.15), b = w2path(t + 0.15);
         const vx = b.x - a.x, vz = b.z - a.z;
         speed = Math.hypot(vx, vz) / 0.3;
-        const tH = clamp(t, 18.4, 30.2);
+        const tH = clamp(t, W2_T0 + 0.4, W2_T0 + 12.2);
         const ha = w2path(tH - 0.15), hb = w2path(tH + 0.15);
         const walkYaw = Math.atan2(hb.x - ha.x, hb.z - ha.z);
-        yaw = lerpAngle(0, walkYaw, smooth((t - 18.0) / 0.5)); // waits facing the counter (+Z)
+        yaw = lerpAngle(0, walkYaw, smooth((t - W2_T0) / 0.5)); // waits facing the counter (+Z)
       }
 
       c.root.visible = visible;
@@ -419,8 +451,9 @@ export function buildPeople(THREE, scene, clip) {
         yawSway = 0.12 * Math.sin(2 * Math.PI * 0.9 * t + d.seed);
         tilt = 0.05 * Math.sin(2 * Math.PI * 2 * t);
         const g1 = 0.35 * Math.max(0, Math.sin(2 * Math.PI * 0.8 * t + d.seed));
-        armR = (seated ? seatedArm : -0.3) - g1 * 1.2;
-        armL = (seated ? seatedArm : -0.3) - 0.2 * g1;
+        const friend = d.id === 'friend'; // the cup is in his right hand, so he gestures with the left
+        armR = (seated ? seatedArm : -0.3) - g1 * (friend ? 0.2 : 1.2);
+        armL = (seated ? seatedArm : -0.3) - g1 * (friend ? 1.2 : 0.2);
       } else if (kind === 'laugh') {
         eyes = 'l';
         mouth = r < 0.3 ? 'o' : 'w';
@@ -440,6 +473,11 @@ export function buildPeople(THREE, scene, clip) {
         tilt = 0.18 + 0.05 * sw;
       } else if (c.kind === 'barista') { // idle behind the counter, hands resting on it
         armL = -0.85; armR = -0.85;
+      }
+      if (d.id === 'friend') { // a sip of his coffee, only in a gap of his speech (acts.js sipStarts)
+        const sip = friendSipAt(t, friendTalk, clip.duration_s);
+        armR += -1.05 * sip; tilt += -0.28 * sip;
+        if (sip > 0.5) mouth = 'c';
       }
       let lean = 0;
       if (d.companion) { // listens, gestures and sips; never opens the mouth, never shows the talk indicator
@@ -461,11 +499,36 @@ export function buildPeople(THREE, scene, clip) {
       if (d.id === 'walker1' && sit > 0.01) {
         armL = lerpAngle(armL, seatedArm, sit); armR = lerpAngle(armR, seatedArm, sit);
       }
+      let armLz = 0.12;
+      const fw = d.id === 'friend' && acts && acts.friendWave;
+      if (fw) { // the friend raises an arm and waves at the visitor
+        const fwLen = fw.len ?? FRIEND_WAVE.len;
+        const amt = fw.s < 0 || fw.s > fwLen ? 0 : waveAmount(fw.s, fwLen, fw.hold);
+        if (fw.turn > 0 && fw.target) { // turns (body about 65%, head the rest) toward the visitor coming in
+          const want = Math.atan2(fw.target.x - x, fw.target.z - z);
+          const delta = lerpAngle(0, want - yaw, 1);
+          c.root.rotation.y = yaw + 0.65 * delta * fw.turn;
+          yawSway += 0.35 * delta * fw.turn;
+        }
+        armL += (-2.75 - armL) * amt;
+        armLz += (fw.out ? -1 : 1) * amt * (0.75 + (fw.hold ? 0 : 0.3 * Math.sin(2 * Math.PI * 2.6 * fw.s)));
+        eyes = 'l'; mouth = 'c';
+      }
+      const bh = c.kind === 'barista' && acts && acts.barista;
+      if (bh) { // turns to the visitor at the counter, reaches out with a cup
+        c.root.rotation.y = lerpAngle(yaw, BARISTA_FACE, bh.turn);
+        armR += (-1.5 - armR) * bh.reach;
+        mouth = 'o';
+      }
       c.head.position.y = headY;
       c.head.rotation.set(tilt, yawSway, roll);
       c.setFace(eyes, mouth);
-      c.arms[0].rotation.set(armL, 0, 0.12);
+      c.arms[0].rotation.set(armL, 0, armLz);
       c.arms[1].rotation.set(armR, 0, -0.12);
+      if (c.handCup) {
+        c.handCup.visible = !!(bh && bh.cup);
+        c.handCup.rotation.x = -armR; // upright whatever the arm does
+      }
 
       // sound indicator
       const ind = c.ind;

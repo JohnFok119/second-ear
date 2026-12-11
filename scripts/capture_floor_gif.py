@@ -25,7 +25,7 @@ def shot(url: str, path: Path) -> None:
     subprocess.run(
         [CHROME, "--headless=new", f"--screenshot={path}",
          f"--window-size={SIZE[0]},{SIZE[1]}", "--virtual-time-budget=8000",
-         "--hide-scrollbars", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+         "--hide-scrollbars", "--use-angle=d3d11", "--mute-audio",
          url],
         check=True, capture_output=True, timeout=120,
     )

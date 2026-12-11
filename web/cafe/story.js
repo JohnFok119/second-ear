@@ -1,0 +1,111 @@
+// The story beat table and its pure state machine for the café walk (tasks/story-walk/ARCHITECTURE.md).
+// No three.js, no DOM, so node can check it (scripts/check_story.mjs).
+// Story clock: `local` is seconds inside the current beat. The café clip clock t is separate (see clipTimeAt).
+// The words on screen are not here: they live in dialogue-data.js (SCRIPT), keyed by beat id.
+
+// Length of web/clips/cafe_v5.json (duration_s). Clip time is story time: each beat's clipStart is its start in the untouched walk.
+export const CLIP_LEN = 74;
+
+export const BEATS = [
+  { id: 'street',    len: 10,   cam: 'walk',  ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false },
+  { id: 'wait',      len: null, cam: 'stand', ear: 'two',    sound: 'street',    clipStart: null, marks: false, stay: false },
+  { id: 'enter',     len: 7,    cam: 'walk',  ear: 'two',    sound: 'cafe',      clipStart: 0,    marks: true,  stay: false },
+  { id: 'sit-two',   len: 23,   cam: 'seat',  ear: 'two',    sound: 'cafe',      clipStart: 7,    marks: true,  stay: true },
+  { id: 'switch',    len: 3,    cam: 'seat',  ear: 'switch', sound: 'cafe',      clipStart: 30,   marks: true,  stay: false },
+  { id: 'sit-mine',  len: 15,   cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 33,   marks: true,  stay: true },
+  { id: 'coffee',    len: 12,   cam: 'walk',  ear: 'mine',   sound: 'cafe',      clipStart: 48,   marks: true,  stay: false },
+  { id: 'sit-again', len: 6.5,  cam: 'seat',  ear: 'mine',   sound: 'cafe',      clipStart: 60,   marks: true,  stay: true },
+  { id: 'leave',     len: 7.5,  cam: 'walk',  ear: 'mine',   sound: 'cafe-fade', clipStart: 66.5, marks: true,  stay: false },
+  { id: 'end',       len: null, cam: 'walk',  ear: 'none',   sound: 'off',       clipStart: null, marks: false, stay: false },
+];
+
+const WAIT = 1;
+
+export function beatIndex(id) {
+  const i = BEATS.findIndex((b) => b.id === id);
+  if (i < 0) throw new Error(`unknown beat id: ${id}`);
+  return i;
+}
+
+// The door (`wait`) has no length: everyone stops there and only a press moves on (act 'next' or 'continue'). Untouched, the walk
+// plays the street and then stands at the door. From the press at the door the rest plays by itself: enter through leave.
+export function untouchedFromDoor() {
+  let s = 0;
+  for (let i = beatIndex('enter'); i <= beatIndex('leave'); i++) s += BEATS[i].len;
+  return s;
+}
+
+export function initialState() {
+  return { i: 0, local: 0, clicked: false, paused: false, stay: false };
+}
+
+// Advance the story clock by dt seconds. Paused: nothing moves. A beat with len null (the door, the end) holds: its local
+// keeps counting, the beat does not change.
+// When stay is on and the beat allows it, a finished beat wraps local back to 0 (local %= len) instead of
+// ending, so clip seeks keyed to local stay sane while the clip loops. Stay on any other beat is ignored.
+export function tick(state, dt) {
+  if (state.paused) return state;
+  let { i, local, stay } = state;
+  local += dt;
+  for (;;) {
+    const len = BEATS[i].len;
+    if (len === null || local < len) break;
+    if (stay && BEATS[i].stay) { local %= len; break; }
+    local -= len;
+    i += 1;
+    stay = false;
+  }
+  return { ...state, i, local, stay };
+}
+
+function goto(state, i) {
+  return { ...state, i, local: 0, stay: false };
+}
+
+export function act(state, action) {
+  const last = BEATS.length - 1;
+  switch (action.type) {
+    case 'next':
+      if (state.i === WAIT) return act(state, { type: 'continue' });
+      if (state.i >= last) return state;
+      return goto(state, state.i + 1);
+    case 'prev':
+      if (state.i <= 0) return state;
+      return goto(state, state.i - 1);
+    case 'jump':
+      return goto(state, beatIndex(action.id));
+    case 'continue':
+      if (state.i === WAIT) return goto({ ...state, clicked: true }, WAIT + 1);
+      return { ...state, clicked: true };
+    case 'click':
+      return { ...state, clicked: true };
+    case 'pause':
+      return { ...state, paused: true };
+    case 'resume':
+      return { ...state, paused: false };
+    case 'stay':
+      return { ...state, stay: !state.stay };
+    case 'restart':
+      return { ...goto(state, 0), clicked: true };
+    default:
+      return state;
+  }
+}
+
+// Café clip time for the current beat, or null when the beat has no café sound.
+export function clipTimeAt(state) {
+  const c = BEATS[state.i].clipStart;
+  if (c === null) return null;
+  return (c + state.local) % CLIP_LEN;
+}
+
+export function earAt(state) {
+  const b = BEATS[state.i];
+  if (b.ear === 'switch') return state.local < b.len / 2 ? 'two' : 'mine';
+  return b.ear;
+}
+
+// True when the beat changed; the caller then seeks the clip behind a fade.
+export function changed(prev, next) {
+  return prev.i !== next.i;
+}

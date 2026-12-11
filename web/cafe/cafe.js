@@ -1,54 +1,91 @@
 // Pixel café entry: builds its own DOM inside `root`, then wires room + pixel pass + seat camera +
 // audio clock + controls. Every id/class it uses starts with `cafe-` so it can live on index.html.
-// Capture params (t, still, cam, yaw, ear, mode, nowebgl) are read only when opts.capture is true (cafe.html).
+// Capture params (t, still, cam, yaw, ear, mode, nowebgl, story, beat, u) are read only when opts.capture is true (cafe.html).
+// mountCafe(root, { story: true }) (index.html) runs the story walk (story.js beats, storycam.js camera on path.js); ?story=1 does the same in capture mode;
+// without either the page is the plain café. In the walk, ?nowebgl=1 also forces the fallback (still image + numbered story lines + audio).
 // No WebGL (or a renderer error): a still image replaces the canvas; audio, slider, ear switch, caption keep working.
 import { createPixelPass } from './pixel.js';
 import { buildPeople } from './people.js';
 import { activeAt } from './geo.js';
-import { createAudio } from './audio.js';
+import { createAudio, createStreetAudio } from './audio.js';
+import { createHearing } from './hearing.js';
+import { wordsLost, NOTE_TEXT, LOOK_LEFT_TEXT, liveDir, captionLabel } from './hearing-data.js';
+import { markPosition } from './marks-data.js';
 import { createFirstPerson } from './firstperson.js';
+import { BEATS, initialState, tick as storyTick, act as storyAct, clipTimeAt, beatIndex, earAt } from './story.js';
+import { soundAt, FADE_MS } from './storysound.js';
+import { createMarks } from './marks.js';
+import { createEarMeter } from './earmeter.js';
+import { createStoryCam } from './storycam.js';
+import { createPhoneHand } from './hand.js';
+import { friendWaveAt, friendByeAt, baristaAt, handAt, signFaceAt } from './acts.js';
+import { createStoryUI, createStorySteps } from './storyui.js';
+import { BEAT_TIME } from './path.js';
+import { SCRIPT } from './dialogue-data.js';
 
 const FALLBACK_SRC = 'assets/cafe/fallback.jpg';
 const FALLBACK_ALT = "A pixel-art café seen from Johnny's seat: a friend sits across a small round table, with the door on the left and the counter behind.";
 
 const TEMPLATE = `
-<div class="cafe-stage" role="img" aria-label="A warm pixel-art café seen from Johnny's seat">
-  <div class="cafe-hint">Drag to look around</div>
+<div class="cafe-stage" role="group" aria-label="A warm pixel-art café seen from Johnny's seat">
   <div class="cafe-fps" hidden></div>
-</div>
-<p class="cafe-caption" aria-live="polite">Quiet café</p>
-<div class="cafe-controls">
-  <button id="cafe-play" class="bigbtn" type="button">&#9654; Play</button>
-  <input id="cafe-time" class="cafe-time" type="range" min="0" max="30" step="0.05" value="0" aria-label="Time in the clip">
-  <output id="cafe-time-out" class="cafe-time-out" for="cafe-time">0.0 / 30.0 s</output>
-</div>
-<div class="cafe-controls cafe-view-row">
-  <span class="cafe-lbl" id="cafe-mode-lbl">View:</span>
-  <div class="seg" role="group" aria-labelledby="cafe-mode-lbl">
-    <button type="button" id="cafe-mode-seat" aria-pressed="true">Sit in my seat</button>
-    <button type="button" id="cafe-mode-over" aria-pressed="false">See from above</button>
+  <div class="cafe-top">
+    <div class="cafe-intro">
+      <p class="cafe-title">Second Ear</p>
+      <p class="cafe-tag">I'm deaf in my left ear. Sit in my seat.</p>
+    </div>
+    <div class="cafe-legend" hidden>
+      <p class="cafe-live" aria-live="polite"></p>
+      <details class="cafe-keybox">
+        <summary>What the markers mean</summary>
+        <ul class="cafe-key">
+          <li><i class="cafe-sw cafe-sw-two"></i> Teal: two ears</li>
+          <li><i class="cafe-sw cafe-sw-one"></i> Pink: one ear (right)</li>
+          <li><i class="cafe-sw cafe-sw-truth"></i> Yellow ring: where the sound really was</li>
+          <li><i class="cafe-sw cafe-sw-fill"></i> Filled: within 20&deg; of a real sound. Hollow with an x: a miss</li>
+        </ul>
+        <p class="cafe-clipline"></p>
+      </details>
+    </div>
+  </div>
+  <div class="cafe-bottom">
+    <div class="cafe-hint">Drag to look around, all the way round</div>
+    <p class="cafe-caption" aria-live="polite">Quiet café</p>
+    <div class="cafe-bar">
+      <div class="cafe-controls cafe-row1">
+        <button id="cafe-play" class="bigbtn" type="button">&#9654; Play</button>
+        <input id="cafe-time" class="cafe-time" type="range" min="0" max="74" step="0.05" value="0" aria-label="Time in the clip">
+        <output id="cafe-time-out" class="cafe-time-out" for="cafe-time">0.0 / 74.0 s</output>
+      </div>
+      <div class="cafe-controls cafe-row2">
+        <span class="cafe-view-row">
+          <span class="cafe-lbl" id="cafe-mode-lbl">View:</span>
+          <span class="seg" role="group" aria-labelledby="cafe-mode-lbl">
+            <button type="button" id="cafe-mode-seat" aria-pressed="true">Sit in my seat</button>
+            <button type="button" id="cafe-mode-over" aria-pressed="false">See from above</button>
+          </span>
+        </span>
+        <span class="cafe-ear-row">
+          <span class="cafe-lbl" id="cafe-listen-lbl">Listen as:</span>
+          <span class="seg" role="group" aria-labelledby="cafe-listen-lbl">
+            <button type="button" id="cafe-ear-two" aria-pressed="true">Two ears</button>
+            <button type="button" id="cafe-ear-mine" aria-pressed="false">My ear</button>
+          </span>
+        </span>
+        <button type="button" id="cafe-sound" class="cafe-sound" aria-pressed="false">Sound: off</button>
+      </div>
+      <p class="cafe-ear-status" aria-live="polite">Two ears: both sides play normally. Headphones work best.</p>
+    </div>
+    <p class="cafe-cue"><span>Computer-made café, not a recording.</span></p>
   </div>
 </div>
-<div class="cafe-legend" hidden>
-  <ul class="cafe-key">
-    <li><i class="cafe-sw cafe-sw-two"></i> Teal: two ears</li>
-    <li><i class="cafe-sw cafe-sw-one"></i> Pink: one ear (right)</li>
-    <li><i class="cafe-sw cafe-sw-truth"></i> Yellow ring: where the sound really was</li>
-    <li><i class="cafe-sw cafe-sw-fill"></i> Filled: within 20&deg; of a real sound. Hollow with an x: a miss</li>
-  </ul>
-  <p class="cafe-live" aria-live="polite"></p>
-  <p class="cafe-clipline"></p>
-</div>
-<div class="cafe-controls">
-  <span class="cafe-lbl" id="cafe-listen-lbl">Listen as:</span>
-  <div class="seg" role="group" aria-labelledby="cafe-listen-lbl">
-    <button type="button" id="cafe-ear-two" aria-pressed="true">Two ears</button>
-    <button type="button" id="cafe-ear-mine" aria-pressed="false">My ear</button>
-  </div>
-</div>
-<p class="cafe-ear-status" aria-live="polite">Two ears: both sides play normally.</p>
-<p class="small">Use headphones.</p>
 `;
+
+// The words of the chalk sign are the street title's, from the script (never typed a second time); null when no line lands there.
+function signWords() {
+  const line = SCRIPT.street.lines.find((l) => l.land === 'sign');
+  return line ? { title: line.text, sub: line.sub } : null;
+}
 
 function webglAvailable() {
   try {
@@ -79,10 +116,25 @@ export async function mountCafe(root, opts = {}) {
   const startMode = q.get('mode') === 'overview' ? 'overview' : 'seat';
   const yawDeg = parseFloat(q.get('yaw') || '0') || 0; // seat camera yaw, + = turn left
   const earParam = q.get('ear') === 'mine' ? 'mine' : 'two';
-  const forceNoGl = q.get('nowebgl') === '1';
+  const forceNoGl = q.get('nowebgl') === '1' || (!!opts.story && new URLSearchParams(location.search).get('nowebgl') === '1');
+  const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const showFps = new URLSearchParams(location.search).get('fps') === '1';
-  const DUR = 30;
+  let DUR = 74; // set from the clip's duration_s as soon as it has loaded (below), before anything uses it
+  let earNow = earParam; // 'two' | 'mine', follows the Listen as toggle (also in ?still=1 captures, where there is no audio)
   let t = Math.min(DUR, Math.max(0, parseFloat(q.get('t') || '0') || 0));
+  // ?story=1: the story clock drives the beat; t is the café clip time (held at 0 on the street), tv the visual clock for the street
+  let storyOn = !!opts.story || q.get('story') === '1';
+  let story = storyOn ? initialState() : null;
+  let tv = t;
+  let storyDt = 0; // seconds since the last drawn frame, for the camera blend (0 on redraws)
+  if (storyOn && still && q.get('beat')) { // ?story=1&beat=<id>&u=<0..1>&still=1: that beat, u of the way through it
+    const i = beatIndex(q.get('beat'));
+    const b = BEATS[i];
+    const u = Math.min(1, Math.max(0, parseFloat(q.get('u') || '0') || 0));
+    story = { ...initialState(), i, clicked: b.id !== 'wait', local: u * (b.len ?? (b.id === 'end' ? BEAT_TIME.end : 10)) };
+  }
+  if (storyOn && reduced && !still) story = { ...story, paused: true }; // reduced motion: the story waits for the visitor
+  const storyClip = () => (story ? clipTimeAt(story) ?? 0 : null); // café clip time of the story's beat (0 when it has none)
 
   // ---------- DOM (all inside root) ----------
   root.classList.add('cafe-root');
@@ -97,6 +149,8 @@ export async function mountCafe(root, opts = {}) {
   const earStatus = $('.cafe-ear-status');
   const caption = $('.cafe-caption');
   const hint = $('.cafe-hint');
+  const soundBtn = $('#cafe-sound');
+  const keybox = $('.cafe-keybox');
   const modeSeat = $('#cafe-mode-seat');
   const modeOver = $('#cafe-mode-over');
   const modeRow = $('.cafe-view-row');
@@ -109,6 +163,8 @@ export async function mountCafe(root, opts = {}) {
   let gl3 = null;
   let mode = 'seat';
   let fellBack = false;
+  let storyUi = null;     // story screen layer (storyui.js), null outside the walk and after a fallback
+  let streetAudio = null; // the street loop, story walk only
 
   function enterFallback(reason) {
     if (fellBack) return;
@@ -133,11 +189,25 @@ export async function mountCafe(root, opts = {}) {
     root.dataset.cafeFallback = '1';
   }
 
+  // No 3D: the walk cannot run, so the story lines become numbered steps under the still image (storyui.js); the plain café
+  // controls (Play, time, Listen as, Sound) carry the audio and the ear switch.
+  function leaveStory() {
+    if (!storyOn) return;
+    storyOn = false; story = null;
+    if (storyUi) { storyUi.destroy(); storyUi = null; }
+    if (streetAudio) { if (streetAudio.playing()) streetAudio.pause(); streetAudio = null; }
+    createStorySteps(root, stage, clip);
+  }
+
   // ---------- data ----------
   const [sceneData, clip] = await Promise.all([
-    fetch('scenes/coffee_shop_v3.json').then((r) => r.json()),
-    fetch('clips/cafe_v3.json').then((r) => r.json()),
+    fetch('scenes/coffee_shop_v5.json').then((r) => r.json()),
+    fetch('clips/cafe_v5.json').then((r) => r.json()),
   ]);
+  DUR = clip.duration_s;
+  t = Math.min(DUR, t);
+  if (slider) { slider.max = String(DUR); slider.setAttribute('max', String(DUR)); }
+  if (out) out.textContent = `${t.toFixed(1)} / ${DUR.toFixed(1)} s`;
 
   try {
     // ---------- 3D (any failure here drops to the fallback) ----------
@@ -156,12 +226,16 @@ export async function mountCafe(root, opts = {}) {
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x14100d);
       const world = await buildWorld(THREE, scene, sceneData);
-      const outdoor = await buildOutdoor(THREE, scene, { light: stage.clientWidth < 600 }); // the street, seen through the openings
+      const outdoor = await buildOutdoor(THREE, scene, { light: stage.clientWidth < 600, walk: storyOn, sign: storyOn ? signWords() : null }); // the street, seen through the openings
       const people = buildPeople(THREE, scene, clip);
       scene.add(people.group);
       const pass = createPixelPass(THREE, renderer, { height: 320 });
       const camera = new THREE.PerspectiveCamera(70, 1.6, 0.1, 400);
+      const hearing = createHearing(THREE, root, scene, camera, clip, sceneData, people); // word bubbles + floor bars
+      const marks = storyOn ? createMarks(THREE, root, camera, clip, sceneData) : null; // story sound marks (marks.js)
+      const meter = storyOn ? createEarMeter(root, clip, { reducedMotion: reduced }) : null; // story ear meters (earmeter.js)
       const firstPerson = createFirstPerson(camera, renderer.domElement);
+      const storycam = storyOn ? createStoryCam(camera, firstPerson, world) : null;
       // parts that block the view from above: ceiling, beams, outside, back-wall upper cabinets
       const upperCabinets = world.group.children.filter((o) => o.position.y === 1.5 && o.position.z > 4);
       const setRoofHidden = (hide) => {
@@ -172,7 +246,8 @@ export async function mountCafe(root, opts = {}) {
       };
       const overview = createOverview(THREE, camera, renderer.domElement, clip, sceneData);
       scene.add(overview.group);
-      gl3 = { THREE, renderer, scene, camera, world, outdoor, people, pass, firstPerson, overview, setRoofHidden };
+      gl3 = { THREE, renderer, scene, camera, world, outdoor, people, hearing, pass, firstPerson, overview, setRoofHidden, storycam, marks, meter };
+      if (storyOn) { scene.add(camera); gl3.hand = createPhoneHand(THREE, camera); if (still && q.get('handclock')) gl3.hand.setClock(parseFloat(q.get('handclock')) || 0); } // first-person hand and phone, shown on the wait beat (hand.js)
       renderer.domElement.setAttribute('aria-hidden', 'true');
       if (camMode === 'free' && startMode !== 'overview') {
         const nums = (k, d) => (q.get(k) ? q.get(k).split(',').map(Number) : d);
@@ -199,9 +274,12 @@ export async function mountCafe(root, opts = {}) {
     } catch (e) {
       enterFallback(e);
     }
+    if (fellBack) leaveStory(); // the walk was asked for but the 3D failed
 
     // never touch audio in still (capture) mode
-    const audio = still ? null : createAudio('clips/cafe_v3.mp3');
+    const audio = still ? null : createAudio('clips/cafe_v5.mp3', { loop: true, loopLen: DUR });
+    // story sound: the street loop shares the café AudioContext and starts silent (storysound.js sets its level)
+    streetAudio = storyOn && audio ? createStreetAudio('clips/street.mp3', { ctx: audio.context(), gain: 0 }) : null;
 
     function resize() {
       if (!gl3) return;
@@ -217,16 +295,61 @@ export async function mountCafe(root, opts = {}) {
     function draw() {
       if (!gl3) return;
       try {
-        const { world, outdoor, people, overview, firstPerson, pass, scene, camera } = gl3;
+        const { world, outdoor, people, hearing, overview, firstPerson, pass, scene, camera, storycam, marks } = gl3;
         world.update(t);
-        outdoor.update(t);
-        people.update(t, camera);
+        if (storyOn) outdoor.update(tv); // the street keeps the visual clock
+        else outdoor.update(t);
+        // story hand acts (acts.js): pure functions of the beat's local time; reduced motion holds the raised hand and the cup
+        const sb = storyOn ? BEATS[story.i] : null;
+        const withTarget = (w, pos) => (w ? { ...w, target: { x: pos.x, z: pos.z } } : w); // where the visitor is on the enter path
+        const holdActs = !!sb && reduced && !still && sb.cam === 'walk';
+        const dv = storyOn && storyUi ? storyUi.view() : null;
+        people.update(t, camera, sb ? { friendWave: sb.id === 'enter' ? withTarget(friendWaveAt(story.local, holdActs), storycam.pathPose(story).pos) : sb.id === 'leave' ? friendByeAt(story.local, holdActs, !!dv && dv.kind === 'say') : null, barista: sb.id === 'coffee' && !holdActs ? baristaAt(story.local) : null } : null);
+        if (storyOn) {
+          hearing.setVisible(BEATS[story.i].marks); // sound marks only from the café door onward
+          hearing.setSay(dv && dv.kind === 'say' ? { by: dv.by, text: dv.text } : null);
+          if (clipTimeAt(story) === null) { // street and door: the walkers would stand outside, so they stay out of the shot
+            for (const id of ['walker1', 'walker2']) { people.byId[id].root.visible = false; people.byId[id].ind.g.visible = false; }
+          }
+        }
         if (mode === 'overview') { overview.update(t); outdoor.updateView(camera); syncLive(); }
+        else if (storyOn && storycam) {
+          // reduced motion: walking beats show their end pose, so beats change by cut
+          // (the leave beat keeps the seat pose until its lines are done, so the friend's "Bye!" bubble is seen)
+          const byeFirst = reduced && !still && sb.id === 'leave' && !!storyUi && storyUi.linesLeft() > 0;
+          const cs = reduced && !still && BEATS[story.i].cam === 'walk' ? { ...story, local: byeFirst ? 0 : BEAT_TIME[BEATS[story.i].id] } : story;
+          if (gl3.hand) {
+            const h = handAt(sb.id, story.local, holdActs);
+            gl3.hand.setMode(h.mode, h.s, h.hold);
+            // the door: while the script's message thread is up, the phone is raised and storyui draws the words over its screen
+            const threadOn = h.mode === 'phone' && !!storyUi && storyUi.view().thread.length > 0;
+            gl3.hand.setThread(threadOn, still || reduced || story.paused);
+            gl3.hand.update(storyDt, stage.clientHeight);
+            if (storyUi) storyUi.placeThread(threadOn ? gl3.hand.threadRect(stage.clientWidth, stage.clientHeight) : null);
+          }
+          storycam.update(cs, storyDt); storyDt = 0;
+          if (storyUi) storyUi.placeSign(storyUi.view().land === 'sign' ? outdoor.signRect(camera, stage.clientWidth, stage.clientHeight) : null);
+          // narrow screens (the pixel pass's low target, pixel.js phoneWidth 600): the sign's words are laid over its face, crisp, on the walk-up
+          if (storyUi) {
+            const fa = stage.clientWidth < 600 ? signFaceAt(sb.id, story.local, BEAT_TIME.street) : 0;
+            storyUi.placeSignFace(fa > 0 ? outdoor.signQuad(camera, stage.clientWidth, stage.clientHeight) : null, fa, outdoor.signCanvas);
+          }
+          if (still && yawDeg && BEATS[story.i].cam === 'seat') firstPerson.setYaw(yawDeg); // ?yaw= also turns the seated story still
+        }
         else if (!fixedCam) firstPerson.update();
+        hearing.update(t, earNow);
+        if (gl3.meter) { // C14: ear meters, and the switch-beat hint bubble (crisp in two ears, scribble in my ear)
+          gl3.meter.update(t, earNow, BEATS[story.i].marks);
+          hearing.setHint(BEATS[story.i].id === 'switch' && story.local >= 0.3 && story.local < 2.7, earNow, t);
+        }
+        if (marks) marks.update(t, earNow, mode !== 'overview' && BEATS[story.i].marks && earAt(story) !== 'none'); // story sound marks
+        updateLook();
+        syncCaption(); // the direction words follow the head, so the caption is re-checked every frame (cheap: it only writes when the text changes)
         pass.render(scene, camera);
       } catch (e) {
         console.error(e);
         enterFallback(e);
+        leaveStory();
       }
     }
     resize();
@@ -256,10 +379,11 @@ export async function mountCafe(root, opts = {}) {
       if (modeSeat) modeSeat.setAttribute('aria-pressed', String(!over));
       if (modeOver) modeOver.setAttribute('aria-pressed', String(over));
       if (legend) legend.hidden = !over;
+      if (over && keybox) keybox.open = stage.clientWidth >= 700; // phone: the key starts folded
       setRoofHidden(over);
       if (over) { firstPerson.disable(); overview.enable(); camera.fov = wide() ? 45 : 62; camera.updateProjectionMatrix(); syncLive(); }
       else { overview.disable(); camera.fov = wide() ? 70 : 80; camera.updateProjectionMatrix(); firstPerson.enable(); }
-      if (hint) hint.textContent = over ? 'Drag to orbit, pinch to zoom' : 'Drag to look around';
+      if (hint) hint.textContent = over ? 'Drag to orbit, pinch to zoom' : 'Drag to look around, all the way round';
       stage.setAttribute('aria-label', over ? 'The café seen from above, with sound markers' : "A warm pixel-art café seen from Johnny's seat");
       if (!still) draw();
     };
@@ -269,6 +393,7 @@ export async function mountCafe(root, opts = {}) {
       if (modeSeat) modeSeat.setAttribute('aria-pressed', 'false');
       if (modeOver) modeOver.setAttribute('aria-pressed', 'true');
       if (legend) legend.hidden = false;
+      if (keybox) keybox.open = stage.clientWidth >= 700;
       if (hint) hint.textContent = 'Drag to orbit, pinch to zoom';
     }
 
@@ -277,65 +402,194 @@ export async function mountCafe(root, opts = {}) {
       if (out) out.textContent = `${t.toFixed(1)} / ${DUR.toFixed(1)} s`;
     };
     let lastCaptionKey = null;
+    // "(look left)": added while the left talker talks and the view does not show them; once they have
+    // been on screen it stays off until they stop and start again
+    let lookHint = false, lookSeen = false;
+    function updateLook() {
+      const talking = activeAt(sceneData.sources, t).some((s) => s.id === 'talk_left');
+      const off = talking && gl3 && gl3.hearing.offscreen('talk_left');
+      if (!talking) lookSeen = false;
+      else if (!off) lookSeen = true;
+      const next = !!off && !lookSeen;
+      if (next !== lookHint) { lookHint = next; lastCaptionKey = null; syncCaption(); }
+    }
+    // C17: the direction word in a source label ("Talking, on my left" is written for a head facing straight ahead) follows
+    // the live head: camera space of the source's room position. Not in the overview or a fixed camera, nor without 3D: labels as written.
+    const liveCamera = () => (gl3 && !fellBack && mode === 'seat' && !fixedCam ? gl3.camera : null);
+    function camSpaceOf(cam, s) {
+      const p = markPosition(s.az_deg, s.el_deg || 0, s.dist_m);
+      const l = cam.worldToLocal(cam.position.clone().set(p.x, p.y, p.z));
+      return { lx: l.x, lz: l.z };
+    }
     const syncCaption = () => {
-      const labels = [...new Set(activeAt(sceneData.sources, t).map((s) => s.label))];
+      const cam = liveCamera();
+      if (cam) cam.updateMatrixWorld();
+      // a voice whose words are lost for My ear gets a note after its label (clarity from the clip)
+      const labels = [...new Set(activeAt(sceneData.sources, t).map((s) => {
+        const c = cam ? camSpaceOf(cam, s) : null;
+        const base = c ? captionLabel(s.label, c.lx, c.lz) : s.label;
+        let l = s.kind === 'voice' && wordsLost(clip, s.id, earNow, t) ? base + NOTE_TEXT : base;
+        // "(look left)" only while that talker really is on the head's left; any other side is already in the phrase
+        if (s.id === 'talk_left' && lookHint && (!c || liveDir(c.lx, c.lz) === 'on your left')) l += LOOK_LEFT_TEXT;
+        return l;
+      }))];
       const key = labels.join('|');
       if (key === lastCaptionKey) return;
       lastCaptionKey = key;
       if (caption) caption.textContent = labels.length ? labels.join(' · ') : 'Quiet café';
     };
-    const setPlayLabel = (playing) => {
-      if (!playBtn) return;
-      playBtn.textContent = playing ? '⏸ Pause' : '▶ Play';
+    // ---------- clock ----------
+    // Two clocks, one scene. Silent: t runs from performance.now (vBase + elapsed, wrapped to 0..DUR).
+    // After the first Play / Sound tap the audio is the clock (audio.time(), which loops by itself).
+    // People, door, walkers and bubbles are pure functions of t, so they follow either clock.
+    let running = false;            // the scene is advancing (silent or with sound)
+    let vBase = t, vStart = 0;      // silent clock: t at vStart (a performance.now stamp)
+    let soundOn = false;            // the visitor wants sound
+    let soundTouched = false;       // the visitor has used Play / Sound at least once
+    const restartVisual = () => { vBase = t; vStart = performance.now(); };
+    function tick() {
+      if (audio && audio.playing()) t = audio.time();
+      else if (running) t = (vBase + (performance.now() - vStart) / 1000) % DUR;
+      if (storyOn) { tv = t; t = storyClip(); } // story: the beat decides the café time
+    }
+    const setLabels = () => {
+      if (playBtn) playBtn.textContent = running ? '⏸ Pause' : '▶ Play';
+      if (soundBtn) {
+        soundBtn.textContent = soundOn ? 'Sound: on' : 'Sound: off';
+        soundBtn.setAttribute('aria-pressed', String(soundOn));
+      }
     };
+    async function startSound() {
+      if (!audio) return;
+      try { await audio.ready; } catch (e) { console.error(e); return; }
+      let streetOk = !!streetAudio;
+      if (streetAudio) { try { await streetAudio.ready; } catch (e) { streetOk = false; console.warn('cafe: street clip not available', e); } }
+      tick();
+      audio.seek(t);
+      audio.play(); // resumes the AudioContext; this runs inside the tap that called us
+      if (streetOk) streetAudio.play(); // story: both clips start in the same gesture, levels come from storySync()
+      soundOn = true; soundTouched = true; running = true;
+      setLabels(); kick();
+      window.dispatchEvent(new CustomEvent('secondear:play', { detail: 'cafe' }));
+    }
+    function silence() { // sound off, the scene keeps going on the silent clock
+      tick();
+      if (audio && audio.playing()) audio.pause();
+      if (streetAudio && streetAudio.playing()) streetAudio.pause();
+      soundOn = false;
+      restartVisual();
+      setLabels();
+    }
+    function pauseAll() {
+      tick();
+      if (audio && audio.playing()) audio.pause();
+      if (streetAudio && streetAudio.playing()) streetAudio.pause();
+      running = false;
+      setLabels();
+    }
+    function resumeAll() {
+      if (audio && (soundOn || !soundTouched)) { startSound(); return; }
+      running = true; restartVisual(); setLabels(); kick();
+    }
     const setEar = (m) => {
       const mine = m === 'mine';
+      earNow = mine ? 'mine' : 'two';
+      lastCaptionKey = null;
       if (earTwo) earTwo.setAttribute('aria-pressed', String(!mine));
       if (earMine) earMine.setAttribute('aria-pressed', String(mine));
       if (earStatus) {
         earStatus.textContent = mine
           ? 'My ear: only the right side reaches you, on both sides, like Johnny hears.'
-          : 'Two ears: both sides play normally.';
+          : 'Two ears: both sides play normally. Headphones work best.';
       }
       if (audio) audio.setEar(mine ? 'mine' : 'two');
+      if (streetAudio) streetAudio.setEar(mine ? 'mine' : 'two');
     };
     setEar(earParam);
+    const onEar = (m) => { setEar(m); syncCaption(); if (!still) draw(); };
+
+    // ---------- story sound (?story=1): levels, ear and clip seeks follow the beat (storysound.js) ----------
+    let lastStoryEar = null, seekHold = false;
+    const clipDrift = (want) => { const d = Math.abs(audio.time() - want) % DUR; return Math.min(d, DUR - d); };
+    function storySync() {
+      if (!storyOn) return;
+      const g = soundAt(story);
+      if (g.ear !== lastStoryEar) { // a story-driven change (beat change, the switch beat); a visitor flip in between is left alone
+        lastStoryEar = g.ear;
+        if (g.ear !== 'none' && g.ear !== earNow) { setEar(g.ear); syncCaption(); }
+      }
+      if (!audio) return;
+      if (streetAudio) streetAudio.fadeTo(g.street, 120);
+      const want = clipTimeAt(story);
+      // a café beat whose clip time the audio is not at (beat change, or Stay wrapping the beat but not the clip): seek behind a fade
+      if (audio.playing() && want !== null && !seekHold && clipDrift(want) > 0.25) {
+        seekHold = true;
+        audio.fadeTo(0, FADE_MS);
+        setTimeout(() => {
+          const c = clipTimeAt(story);
+          if (c !== null && audio.playing()) audio.seek(c);
+          seekHold = false;
+        }, FADE_MS);
+      }
+      if (!seekHold) audio.fadeTo(g.cafe, 120);
+    }
+    // story screen layer (storyui.js): its buttons and inputs act on the story here; pause and play also stop and start the sound
+    if (storyOn) {
+      const uiAct = (a) => {
+        if (a.type === 'pause') { story = storyAct(story, a); pauseAll(); }
+        else if (a.type === 'resume') { story = storyAct(story, a); resumeAll(); }
+        else {
+          story = storyAct(story, a);
+          if ((a.type === 'continue' || a.type === 'jump' || a.type === 'restart') && audio && !soundTouched && !story.paused) startSound(); // a button press is the gesture
+        }
+        storyUi.update(story);
+      };
+      storyUi = createStoryUI(root, {
+        act: uiAct, getState: () => story, getEar: () => earNow, setEar: onEar, reducedMotion: reduced, clip, still,
+        toggleSound: audio ? () => { if (soundOn) silence(); else startSound(); } : null,
+        isSoundOn: () => soundOn,
+      });
+    }
+    if (storyOn && audio) { // any click, tap or key on the stage is the gesture that starts both clips
+      const gesture = (e) => {
+        if (!storyOn) return;
+        if (e.target && e.target.closest && e.target.closest('button, input, a, summary')) return; // those have their own handlers
+        if (!story.clicked) story = storyAct(story, { type: 'click' });
+        if (!soundTouched && !story.paused) startSound();
+      };
+      stage.addEventListener('pointerdown', gesture);
+      window.addEventListener('keydown', gesture);
+    }
 
     if (slider) {
       slider.addEventListener('input', () => {
         t = parseFloat(slider.value) || 0;
-        if (audio) audio.seek(t);
+        if (audio && audio.playing()) audio.seek(t);
+        restartVisual();
         sync(); syncCaption();
         if (!still) draw();
       });
     }
     if (audio) {
-      audio.onEnd(() => { t = DUR; sync(); syncCaption(); setPlayLabel(false); });
-      if (playBtn) {
-        playBtn.addEventListener('click', async () => {
-          if (audio.playing()) { audio.pause(); setPlayLabel(false); return; }
-          try { await audio.ready; } catch (e) { console.error(e); return; }
-          if (t >= DUR - 0.05) t = 0;
-          audio.seek(t);
-          audio.play();
-          setPlayLabel(true);
-          kick();
-          window.dispatchEvent(new CustomEvent('secondear:play', { detail: 'cafe' }));
-        });
-        // Another player on the page (section 1) started: pause the café so sounds never overlap.
-        window.addEventListener('secondear:play', (e) => {
-          if (e.detail !== 'cafe' && audio.playing()) { audio.pause(); setPlayLabel(false); }
-        });
-      }
+      if (playBtn) playBtn.addEventListener('click', () => { if (running) pauseAll(); else resumeAll(); });
+      if (soundBtn) soundBtn.addEventListener('click', () => { if (soundOn) silence(); else startSound(); });
+      // Another player on the page (section 1) started: silence the café so sounds never overlap.
+      window.addEventListener('secondear:play', (e) => { if (e.detail !== 'cafe' && soundOn) silence(); });
+    } else {
+      if (playBtn) playBtn.hidden = true;
+      if (soundBtn) soundBtn.hidden = true;
     }
-    if (earTwo) earTwo.addEventListener('click', () => setEar('two'));
-    if (earMine) earMine.addEventListener('click', () => setEar('mine'));
+    if (earTwo) earTwo.addEventListener('click', () => onEar('two'));
+    if (earMine) earMine.addEventListener('click', () => onEar('mine'));
     if (hint && gl3) {
       const hide = () => { hint.classList.add('gone'); };
       gl3.renderer.domElement.addEventListener('pointermove', (e) => { if (e.buttons) hide(); });
       gl3.renderer.domElement.addEventListener('keydown', hide);
     }
-    sync(); syncCaption(); setPlayLabel(false);
+    if (storyOn) { tv = t; t = storyClip(); }
+    storySync(); // story: the beat's ear (a still of sit-mine hears as my ear)
+    if (storyUi) storyUi.update(story);
+    sync(); syncCaption(); setLabels();
     draw();
 
     // ---------- frame-rate counter: rendered frames of the last 2 s ----------
@@ -363,10 +617,18 @@ export async function mountCafe(root, opts = {}) {
     let onScreen = true;
     let rafId = 0;
     const shouldRun = () => onScreen && !document.hidden;
+    let lastFrameAt = null;
     function frame(now) {
       rafId = 0;
       if (!shouldRun()) return;
-      if (audio && audio.playing()) { t = audio.time(); sync(); syncCaption(); }
+      if (storyOn) {
+        const dt = lastFrameAt === null ? 0 : Math.min(0.1, (now - lastFrameAt) / 1000);
+        if (running) { story = storyTick(story, dt); storyDt += dt; }
+        storySync();
+        if (storyUi) storyUi.update(story, running ? dt : 0); // the script's lines age on the same clock (dialogue-data.js)
+      }
+      lastFrameAt = now;
+      tick(); sync(); syncCaption();
       if (gl3) { draw(); if (gl3) recordFrame(now); }
       rafId = requestAnimationFrame(frame);
     }
@@ -394,14 +656,15 @@ export async function mountCafe(root, opts = {}) {
       if ('IntersectionObserver' in window) {
         new IntersectionObserver((entries) => {
           onScreen = entries[entries.length - 1].isIntersecting;
-          if (onScreen && audio && audio.playing()) { t = audio.time(); sync(); syncCaption(); }
+          if (onScreen) { tick(); sync(); syncCaption(); }
           kick();
         }).observe(stage);
       }
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && audio && audio.playing()) { t = audio.time(); sync(); syncCaption(); }
+        if (!document.hidden) { tick(); sync(); syncCaption(); }
         kick();
       });
+      if (!reduced) { running = true; restartVisual(); setLabels(); } // alive on load, silent, looping
       kick();
       afterPresent(markReady);
     }
@@ -409,6 +672,13 @@ export async function mountCafe(root, opts = {}) {
     window.__cafe = {
       audio,
       firstPerson: gl3 && gl3.firstPerson,
+      camera: gl3 && gl3.camera,
+      get story() { return story; },
+      storyAct: (a) => { if (!story) return; if (storyUi && (a.type === 'jump' || a.type === 'restart')) storyUi.resetDialogue(); story = storyAct(story, a); },
+      get dialogue() { return storyUi ? storyUi.view() : null; },           // what the script shows now (dialogueView)
+      get dialogueState() { return storyUi ? storyUi.dialogue() : null; },  // { beat, k, shown }
+      press: () => { if (storyUi) storyUi.press(); },                       // one press, as a click on empty stage would do
+      get hand() { return gl3 && gl3.hand; },                               // the first-person hand (hand.js): raise, threadRect
       overview: gl3 && gl3.overview,
       setMode, getMode: () => mode, getT: () => t, fps, scene: gl3 && gl3.scene,
       isFallback: () => fellBack,
@@ -431,7 +701,7 @@ export async function mountCafe(root, opts = {}) {
     };
     return {
       scene: gl3 && gl3.scene, camera: gl3 && gl3.camera, world: gl3 && gl3.world, clip,
-      setTime: (v) => { t = v; if (audio) audio.seek(v); sync(); syncCaption(); draw(); },
+      setTime: (v) => { t = v; if (audio && audio.playing()) audio.seek(v); restartVisual(); sync(); syncCaption(); draw(); },
     };
   } catch (e) {
     console.error(e);
