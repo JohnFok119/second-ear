@@ -3,6 +3,6 @@
 // SCENE -> scenes/<SCENE>.json (where every sound sits, what it is, its credits).
 // Two voice styles are built from the same lines (src/secondear/scene/coffee_shop_v6.py): 'babble' and 'words'.
 // Swapping the style is this one line; the node checks and the Python tests read it from here too.
-export const STYLE = 'babble';
+export const STYLE = 'words';
 export const CLIP = `cafe_v6_${STYLE}`;
 export const SCENE = `coffee_shop_v6_${STYLE}`;

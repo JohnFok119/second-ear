@@ -161,7 +161,7 @@ def test_v6_scene_and_clip_shape():
         )
     assert set(clip["clarity"]["talkers"]) == {*v6.VOICES, *v6.LAUGHS}
     credits = " ".join(c["title"] for c in scene["credits"])
-    assert "LibriSpeech" in credits and "played faster" in credits
+    assert ("LibriSpeech" if STYLE == "babble" else "Kokoro-82M") in credits and "played faster" in credits
 
 
 @needs_files

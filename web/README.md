@@ -47,7 +47,7 @@ from that press the rest plays by itself, 74 s. The messages are DOM text laid o
 On the street the title card starts big in the centre, then flies to the chalk A-board on the sidewalk (`layout.js` `CHALK_SIGN`, built in `outdoor.js`; `signRect` gives its place on screen, `storyui.js` `placeSign` moves the card) and fades there.
 The screen layer also carries Pause, Stay, the ear chip and Sound (no sideways scroll at 390 px, 14 px
 minimum text; every control is at least 24 px, shows a focus ring and is reached by Tab). On the end beat the street
-dims and a big receipt shows the two numbers with bars (two ears 65%, one ear 32% on this clip, read from
+dims and a big receipt shows the two numbers with bars (two ears 52%, one ear 16% on this clip, read from
 the café clip's JSON, never typed), "walk in again" and one link, "the code".
 
 Story modules in `cafe/` (all plain ES modules):
@@ -72,13 +72,15 @@ and the link to the code, and the café controls underneath (Play, time, Listen 
 the audio working.
 
 Honesty notes (computed from the model's output, which exists for the seat only):
-- The café clip is `clips/cafe_v6_babble` (since 2026-12-11): the friend says hello as you walk in ("Hey! Over here!",
+- The café clip is `clips/cafe_v6_words` (since 2026-12-11): the friend says hello as you walk in ("Hey! Over here!",
   with his wave), the talk leaves gaps for your answers, he is quiet while you are at the counter, and after his "Bye!"
-  (on the bubble, 0.4 s into the leave beat) he says nothing. The voices are babble: every letter of a written line is one
-  short voiced grain of a LibriSpeech reader, raised to a pitch that fits the character's look (the friend and the man
-  behind masculine, the guest on the left feminine). The words cannot be understood by ear; the bubbles show them.
-  The lines live in `src/secondear/scene/coffee_shop_v6.py` (`LINES`); a second style, `words` (a text-to-speech voice
-  says the real words, raised and quick), uses the same lines and the same pipeline (`scripts/make_speech_v6.py`).
+  (on the bubble, 0.4 s into the leave beat) he says nothing. The voices are cartoon voices that say real words (style `words`,
+  Johnny's pick): a text-to-speech voice (Kokoro-82M) says each written line, then it is raised by 5 to 9 semitones and
+  played 1.12 times faster (`scripts/make_speech_v6.py`, needs the `tts` extra: `uv run --extra tts ...`). Each voice
+  fits the character's look (the friend and the man behind masculine, the guest on the left feminine).
+  The lines live in `src/secondear/scene/coffee_shop_v6.py` (`LINES`). A second style, `babble`, is built from the same
+  lines with the same pipeline and is the one-line swap: every letter is one short voiced grain of a LibriSpeech reader,
+  so the words cannot be understood by ear and only the bubbles show them (`clips/cafe_v6_babble`, 65% and 32%).
   Rebuild: `render_cafe_v6.py <style>`, `export_cafe_v6.py <style>` (both models, GPU), `add_words_cafe_v6.py <style>`,
   `clarity_cafe.py --clip ... --scene ...`, then `STYLE` in `cafe/clip.js`.
 - The café sound is computed for the seat only. On the walk in and during the coffee beat the same mix plays,

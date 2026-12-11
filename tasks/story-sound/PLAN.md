@@ -60,6 +60,6 @@ notes (taps, voices that match the characters). Design: `ARCHITECTURE.md`. Block
   are made again; the two numbers of the end card come from the new clip.
 - [x] **story-sound-C6 The walk on v6.** The site plays the new clip; the wave and the "Hello!" land on the spoken
   hello, the "Bye!" bubble on the spoken bye.
-- [ ] **story-sound-C7 Real words, cartoon voice (parked, see BLOCKED.md).** The computer voice says the lines; it is
+- [x] **story-sound-C7 Real words, cartoon voice (Johnny's yes to Kokoro, 2026-12-11).** The computer voice says the lines; it is
   raised and made quick; this clip becomes the one the walk plays, the babble clip stays as the swap.
 - [ ] **story-sound-C8 Final.** All checks, pytest, stills, a recording, the review page with sound, docs, brain.

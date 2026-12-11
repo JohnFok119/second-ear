@@ -75,7 +75,20 @@ Generated from `web/scenes/coffee_shop_v5.json` (74 s). The story walk played th
 
 Room: TU Berlin Auditorium 3, KEMAR head (`room` in the scene JSON).
 
-## Café v6 clip (the story walk plays this one)
+## Café v6 clip, real words (the story walk plays this one)
+
+Generated from `web/scenes/coffee_shop_v6_words.json` (74 s) by `src/secondear/scene/coffee_shop_v6.py` and `scripts/make_speech_v6.py`.
+The lines are written for the walk and spoken by a text-to-speech program, Kokoro-82M (code and voice model Apache-2.0); no recording of a
+person is played. Changes: each line is raised in pitch and played faster, so it sounds like a cartoon character. Every other sound (laughs,
+grinder, doors, steps, café beds, room) is the same as in the babble clip below and is credited there.
+
+| Title | Uploader | Licence | Link | Used for |
+|---|---|---|---|---|
+| Kokoro-82M text to speech, voice am_michael (raised 9 semitones and played 1.12 times faster, as a masculine cartoon voice) | hexgrad | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M | talk_front (the friend) |
+| Kokoro-82M text to speech, voice af_heart (raised 7 semitones and played 1.12 times faster, as a feminine cartoon voice) | hexgrad | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M | talk_left (the guest on the left) |
+| Kokoro-82M text to speech, voice am_fenrir (raised 5 semitones and played 1.12 times faster, as a masculine cartoon voice) | hexgrad | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M | talk_behind (the man on the phone) |
+
+## Café v6 clip, babble (the one-line swap, `STYLE` in `web/cafe/clip.js`)
 
 Generated from `web/scenes/coffee_shop_v6_babble.json` (74 s) by `src/secondear/scene/coffee_shop_v6.py`. The lines are written for the walk;
 no recorded sentence is played. Each voice is babble: short voiced grains (a few hundredths of a second each) cut from a LibriSpeech

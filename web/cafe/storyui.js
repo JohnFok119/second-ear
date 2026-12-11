@@ -108,7 +108,10 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   // --talk-h: the talk box's height (plus a gap) while it is up, so the caption chip and the look-around hint ride just above it
   let lastTalkH = '';
   function syncTalkH() {
-    const h = talk.hidden ? '0px' : `${talk.offsetHeight + 12}px`;
+    // the name tab ("Me") sits on the box's top edge and sticks out above it: a caption of two lines spans the full width on a phone
+    // and would touch it, so the gap grows by what sticks out (story-sound, 2026-12-11)
+    const up = talk.hidden || !talkWho.offsetHeight ? 0 : Math.max(0, Math.round(talk.getBoundingClientRect().top - talkWho.getBoundingClientRect().top));
+    const h = talk.hidden ? '0px' : `${talk.offsetHeight + 12 + up}px`;
     if (h !== lastTalkH) { lastTalkH = h; root.style.setProperty('--talk-h', h); }
   }
   const talkObs = typeof ResizeObserver === 'function' ? new ResizeObserver(syncTalkH) : null;

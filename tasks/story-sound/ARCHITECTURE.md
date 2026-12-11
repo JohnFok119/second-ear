@@ -66,8 +66,14 @@ sit-mine.
 both models (GPU) and writes `web/clips/cafe_v6_<style>.json` and `.mp3`; `add_words_cafe_v6.py <style>` copies the
 exact word times; `clarity_cafe.py --clip ... --scene ...` adds the clarity table. The site names its clip in one
 place, `web/cafe/clip.js` (`STYLE`, `CLIP`, `SCENE`), so swapping the style is one line; the node checks and the
-Python tests read the name from there. On this clip the models find 65% of the sounds with two ears and 32% with one
-(v5: 68% and 11%); the end card reads the numbers from the clip.
+Python tests read the name from there. The walk plays `words` since Johnny's yes to the voice program (2026-12-11, chat). The models find 52% of the sounds with two
+ears and 16% with one on `words`, 65% and 32% on `babble` (v5: 68% and 11%); the end card reads the numbers from the clip.
+
+`words` as built: Kokoro-82M voices am_michael (friend), af_heart (left guest), am_fenrir (man behind); raised 9, 7 and 5
+semitones with ffmpeg's rubberband filter (formants move with the pitch, so the voice gets smaller) and played 1.12 times
+faster; the silence the voice leaves around a line is cut; word times come from the voice's own token times. Measured
+pitch: friend 194 Hz, left guest 321 Hz, man behind 188 Hz. The first run downloads the voice model and spaCy's small
+English model by itself.
 
 The hello needs no script line: the clip's own word bubbles show "hey over here" and "hello so good to see you" over
 the friend while the visitor walks in (`enter` has `marks: true`), in step with his wave (3.6 s).

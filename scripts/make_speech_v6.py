@@ -1,7 +1,7 @@
 """The `words` style of the v6 voices: a text-to-speech voice says each line, then it is made cute.
 
-NOT RUN YET (2026-12-11): it needs the Kokoro text-to-speech package, whose install waits for Johnny
-(tasks/story-sound/BLOCKED.md, Q1). Written ahead so that one command makes the lines once he says yes.
+It needs the Kokoro text-to-speech package: the `tts` extra in pyproject.toml (Johnny's yes, 2026-12-11). The first
+run downloads the voice model (about 330 MB) and a small English word model (spaCy en_core_web_sm) by itself.
 
 For every line of `coffee_shop_v6.LINES` it writes `data/speech_v6/tts/<talker>_<nn>.wav` (48 kHz mono)
 and a `.json` beside it with the word times, which is what `coffee_shop_v6.line_audio('words')` reads.
@@ -31,9 +31,9 @@ OUT = ROOT / "data" / "speech_v6" / "tts"
 KOKORO_FS = 24000
 # talker -> (Kokoro voice id, semitones up, tempo). Grades on the model card: am_michael C+, af_heart A, am_fenrir C+.
 CUTE = {
-    "talk_front": ("am_michael", 5.0, 1.08),
-    "talk_left": ("af_heart", 4.0, 1.08),
-    "talk_behind": ("am_fenrir", 4.0, 1.08),
+    "talk_front": ("am_michael", 9.0, 1.12),
+    "talk_left": ("af_heart", 7.0, 1.12),
+    "talk_behind": ("am_fenrir", 5.0, 1.12),
 }
 
 
@@ -75,6 +75,15 @@ def cute(x: np.ndarray, semitones: float, tempo: float, tmp: Path) -> np.ndarray
     return y
 
 
+def trim(y: np.ndarray, floor_db: float = -40.0, pad_s: float = 0.03) -> tuple[np.ndarray, float]:
+    """Cuts the silence the voice leaves before and after a line (about 0.35 s and 0.5 s); returns the
+    line and the seconds cut from its start, so the word times can follow."""
+    loud = np.nonzero(np.abs(y) > 10 ** (floor_db / 20))[0]
+    a = max(int(loud[0]) - round(pad_s * v6.FS), 0)
+    b = min(int(loud[-1]) + round(pad_s * v6.FS), len(y))
+    return y[a:b], a / v6.FS
+
+
 def main() -> None:
     from kokoro import KPipeline  # the `tts` extra
 
@@ -90,8 +99,16 @@ def main() -> None:
                 words = spread_words(text, len(x) / KOKORO_FS)
             y = cute(x, semis, tempo, tmp)
             y /= max(float(np.abs(y).max()), 1e-9)
-            words = [{"w": w["w"], "t0": round(w["t0"] / tempo, 3), "t1": round(w["t1"] / tempo, 3)}
-                     for w in words]  # fmt: skip
+            y, lead = trim(y)
+            dur = len(y) / v6.FS
+            words = [
+                {
+                    "w": w["w"],
+                    "t0": round(min(max(w["t0"] / tempo - lead, 0.0), dur), 3),
+                    "t1": round(min(max(w["t1"] / tempo - lead, 0.0), dur), 3),
+                }
+                for w in words
+            ]
             wav = OUT / f"{tid}_{n:02d}.wav"
             sf.write(str(wav), y, v6.FS, subtype="FLOAT")
             wav.with_suffix(".json").write_text(

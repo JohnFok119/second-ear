@@ -303,6 +303,20 @@ def build_scene(data_root: Path, style: str) -> dict:
                     "url": "https://www.openslr.org/12",
                 }
             )
+    else:  # words: the voices that scripts/make_speech_v6.py used, read from its records
+        for tid, (_, _, _, look, _, _) in VOICES.items():
+            rec = json.loads(
+                (Path(data_root) / "speech_v6" / "tts" / f"{tid}_00.json").read_text("utf-8")
+            )
+            credits.append(
+                {
+                    "title": f"Kokoro-82M text to speech, voice {rec['voice']} (raised {rec['semitones']:g} "
+                    f"semitones and played {rec['tempo']:g} times faster, as a {look} cartoon voice)",
+                    "uploader": "hexgrad",
+                    "license": "Apache-2.0",
+                    "url": "https://huggingface.co/hexgrad/Kokoro-82M",
+                }
+            )
     utts = {t: [{k: s[k] for k in ("id", "t0", "t1", "text")} for s in man["lines"][t]]
             for t in WORD_TALKERS}  # fmt: skip
     return {

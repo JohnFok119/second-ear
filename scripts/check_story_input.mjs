@@ -463,6 +463,9 @@ async function run() {
         if (k >= 0) { const shown = await box(); report(sameLine(shown, lines[k]) && (await beat()) === id, `${tag}: the screen shows "${lines[k].text.slice(0, 40)}" (${shown.kind})`); }
         const info = await ev(`(() => {
           const W = innerWidth, H = innerHeight, bad = [], small = [], hit = [];
+          // the caption chip slides above the talk box over 0.2 s; on the frozen clock headless Chrome can stop drawing frames mid-slide,
+          // so the slide is finished here and the resting layout is what gets measured
+          { const cb = document.querySelector('.cafe-bottom'); if (cb && cb.getAnimations) for (const an of cb.getAnimations()) { try { an.finish(); } catch { /* endless */ } } }
           const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
           const all = (sel) => [...document.querySelectorAll(sel)].filter(vis);
           const rc = (e) => e.getBoundingClientRect();
@@ -479,7 +482,7 @@ async function run() {
           if (talk && who && vis(who)) { const w = rc(who); talk.top = Math.min(talk.top, w.top); } // the "Me" tab sits on the top edge
           const over = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
           const check = (name, A, sels) => { // every visible A against every visible element of the selectors
-            for (const sel of sels) for (const e of all(sel)) for (const a of A) if (over(a, rc(e))) hit.push(name + ' over ' + sel + (e.textContent ? ' "' + e.textContent.trim().slice(0, 16) + '"' : ''));
+            for (const sel of sels) for (const e of all(sel)) for (const a of A) if (over(a, rc(e))) hit.push(name + ' over ' + sel + (e.textContent ? ' "' + e.textContent.trim().slice(0, 16) + '"' : '') + ' (top/bottom ' + [a.top, a.bottom, rc(e).top, rc(e).bottom].map(Math.round).join(' ') + ')');
           };
           const one = (sel) => all(sel).map(rc);
           if (talk) check('talk box', [talk], ['.cafe-bub.edge', '.cafe-mark-chip', '.cafe-em', '.story-ctrls', '.story-obj', '.cafe-caption', '.cafe-hint', '.story-tap']);

@@ -1,6 +1,6 @@
-# story-sound: blocked, waiting for Johnny
+# story-sound: questions parked for Johnny (none open)
 
-## Q1. May I install the computer voice (Kokoro)? (parks story-sound-C7)
+## Q1. May I install the computer voice (Kokoro)? ANSWERED: "Yes to kokoro" (Johnny, chat, 2026-12-11). Installed as the `tts` extra; story-sound-C7 is built.
 - What: the free text to speech program Kokoro (`kokoro` on PyPI, model `hexgrad/Kokoro-82M`). Code and voice model
   are Apache-2.0 (free to use and to publish what it makes); no limit on the audio it makes was found. It has feminine
   and masculine American voices. Sources: https://huggingface.co/hexgrad/Kokoro-82M , https://pypi.org/project/kokoro/
