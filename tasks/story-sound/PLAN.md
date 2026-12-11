@@ -52,9 +52,9 @@ notes (taps, voices that match the characters). Design: `ARCHITECTURE.md`. Block
 - [x] **story-sound-C2 Marimba on the street.** The tune is made by `scripts/make_tune.py` (a seamless loop); it plays
   on the street and at the door, fades as you walk in, and comes back quietly on the end card.
   *Done when:* `check_story_sound.mjs` holds the levels per beat; the tune file is under 400 KB.
-- [ ] **story-sound-C3 Babble voices.** Cute babble made from short grains of LibriSpeech readers already on this
+- [x] **story-sound-C3 Babble voices.** Cute babble made from short grains of LibriSpeech readers already on this
   machine (a feminine and a masculine reader), one grain per letter, raised and quick.
-- [ ] **story-sound-C4 Scene v6 and its render.** Sam says hello as you come in, the approved lines, quiet at the
+- [x] **story-sound-C4 Scene v6 and its render.** Sam says hello as you come in, the approved lines, quiet at the
   counter, "Bye!" and then quiet; the guest on the left has a feminine voice; laughs match their characters.
 - [ ] **story-sound-C5 Export v6.** Both models hear the new clip (GPU lease); words, clarity, marks and hearing data
   are made again; the two numbers of the end card come from the new clip.
