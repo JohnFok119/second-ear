@@ -141,6 +141,33 @@ export async function mountCafe(root, opts = {}) {
   root.innerHTML = TEMPLATE;
   const $ = (sel) => root.querySelector(sel);
   const stage = $('.cafe-stage');
+  // The walk: while the page loads there is only a loading card, no café control and no button (Johnny, 2026-12-11).
+  // .story-mode is on from here (it hides the plain café's title box, slider and rows); the card goes when the first frame is up.
+  // index.html has the card in its own markup, so it is on screen before any script has loaded (opts.loadCard); other pages get one here.
+  let loadCard = null;
+  if (storyOn && !still) {
+    const head = SCRIPT.street.lines[0]; // the walk's title: the card shows the same two lines, from the script
+    root.classList.add('story-mode', 'story-loading');
+    loadCard = opts.loadCard || null;
+    if (!loadCard) {
+      loadCard = document.createElement('div');
+      loadCard.className = 'story-load';
+      loadCard.setAttribute('role', 'status');
+      loadCard.innerHTML = '<b class="story-load-title"></b><span class="story-load-sub"></span><span class="story-load-dots" role="img" aria-label="Loading"><i></i><i></i><i></i></span>';
+      stage.appendChild(loadCard);
+    }
+    const put = (sel, text) => { const e = loadCard.querySelector(sel); if (e) e.textContent = text; };
+    put('.story-load-title', head.text);
+    put('.story-load-sub', head.sub || '');
+  }
+  const endLoading = () => {
+    root.classList.remove('story-loading');
+    if (!loadCard) return;
+    const card = loadCard;
+    loadCard = null;
+    card.classList.add('gone'); // fades out (style.css), then leaves the page
+    setTimeout(() => card.remove(), 450);
+  };
   const slider = $('#cafe-time');
   const out = $('#cafe-time-out');
   const playBtn = $('#cafe-play');
@@ -187,6 +214,7 @@ export async function mountCafe(root, opts = {}) {
     if (modeRow) modeRow.hidden = true;
     if (legend) legend.hidden = true;
     root.dataset.cafeFallback = '1';
+    endLoading();
   }
 
   // No 3D: the walk cannot run, so the story lines become numbered steps under the still image (storyui.js); the plain café
@@ -194,6 +222,7 @@ export async function mountCafe(root, opts = {}) {
   function leaveStory() {
     if (!storyOn) return;
     storyOn = false; story = null;
+    root.classList.remove('story-mode'); // on since the page was built: the steps page shows the plain café controls
     if (storyUi) { storyUi.destroy(); storyUi = null; }
     if (streetAudio) { if (streetAudio.playing()) streetAudio.pause(); streetAudio = null; }
     createStorySteps(root, stage, clip);
@@ -446,11 +475,18 @@ export async function mountCafe(root, opts = {}) {
     let vBase = t, vStart = 0;      // silent clock: t at vStart (a performance.now stamp)
     let soundOn = false;            // the visitor wants sound
     let soundTouched = false;       // the visitor has used Play / Sound at least once
-    const restartVisual = () => { vBase = t; vStart = performance.now(); };
+    // story: the beat decides the café time (t), and the street has its own clock (tv). tv runs on the wall clock while the walk
+    // runs and holds on Pause; it never follows the audio, whose clip is restarted and seeked by the beats (that moved everyone
+    // outside back to their start on Pause, on Play and at the first tap)
+    const restartVisual = () => { vBase = storyOn ? tv : t; vStart = performance.now(); };
     function tick() {
+      if (storyOn) {
+        if (running) tv = (vBase + (performance.now() - vStart) / 1000) % DUR;
+        t = storyClip();
+        return;
+      }
       if (audio && audio.playing()) t = audio.time();
       else if (running) t = (vBase + (performance.now() - vStart) / 1000) % DUR;
-      if (storyOn) { tv = t; t = storyClip(); } // story: the beat decides the café time
     }
     const setLabels = () => {
       if (playBtn) playBtn.textContent = running ? '⏸ Pause' : '▶ Play';
@@ -465,6 +501,7 @@ export async function mountCafe(root, opts = {}) {
       let streetOk = !!streetAudio;
       if (streetAudio) { try { await streetAudio.ready; } catch (e) { streetOk = false; console.warn('cafe: street clip not available', e); } }
       tick();
+      if (storyOn) restartVisual(); // the street clock carries on from where it stands (it stood still if the walk was paused)
       audio.seek(t);
       audio.play(); // resumes the AudioContext; this runs inside the tap that called us
       if (streetOk) streetAudio.play(); // story: both clips start in the same gesture, levels come from storySync()
@@ -640,6 +677,7 @@ export async function mountCafe(root, opts = {}) {
     const markReady = () => {
       root.dataset.cafeErrors = String(errors);
       root.dataset.cafeReady = '1';
+      endLoading();
       if (still) document.title = `ready errors=${errors}`;
       if (capture && q.get('stats') === '1' && window.__cafe) root.dataset.cafeStats = JSON.stringify(window.__cafe.stats(40));
     };
@@ -674,6 +712,7 @@ export async function mountCafe(root, opts = {}) {
       firstPerson: gl3 && gl3.firstPerson,
       camera: gl3 && gl3.camera,
       get story() { return story; },
+      getStreetT: () => tv, // the street's clock (the passers-by and cars outside follow it)
       storyAct: (a) => { if (!story) return; if (storyUi && (a.type === 'jump' || a.type === 'restart')) storyUi.resetDialogue(); story = storyAct(story, a); },
       get dialogue() { return storyUi ? storyUi.view() : null; },           // what the script shows now (dialogueView)
       get dialogueState() { return storyUi ? storyUi.dialogue() : null; },  // { beat, k, shown }
@@ -705,6 +744,7 @@ export async function mountCafe(root, opts = {}) {
     };
   } catch (e) {
     console.error(e);
+    endLoading();
     if (still) document.title = `failed errors=${errors}`;
     throw e;
   }

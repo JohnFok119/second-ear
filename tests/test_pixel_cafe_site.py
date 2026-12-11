@@ -71,7 +71,7 @@ def test_no_showcase_js_script_tag():
 
 
 def test_site_mounts_the_story_walk():
-    assert "mountCafe(root, { story: true })" in _read("cafe/site.js")
+    assert "mountCafe(root, { story: true, loadCard })" in _read("cafe/site.js")
     js = _read("cafe/cafe.js")
     assert "opts.story" in js and "createStorySteps" in js and "leaveStory" in js
 
@@ -154,3 +154,24 @@ def test_no_link_to_the_write_up_page_is_left():
         if p.resolve() == Path(__file__).resolve() or not p.is_file() or "__pycache__" in p.parts:
             continue
         assert gone not in p.read_text(encoding="utf-8", errors="ignore"), f"{p} still mentions {gone}"
+
+
+def test_the_walk_loads_behind_a_card_without_buttons():
+    """While the page loads the visitor sees a loading card and no control (Johnny, 2026-12-11); the walk then plays by itself."""
+    hero = _hero_section()
+    card = re.search(r'<div class="story-load" id="story-load" role="status">(.*?)</div>', hero, re.DOTALL)
+    assert card, "index.html has no loading card in the hero section"
+    assert "<button" not in card.group(1) and "<a " not in card.group(1) and "<input" not in card.group(1)
+    assert "<button" not in _read("index.html")
+    # the card's two lines are the walk's title, as the script has it (cafe.js writes them again from the script)
+    data = (WEB / "cafe" / "dialogue-data.js").read_text(encoding="utf-8")
+    title, sub = re.search(r'story-load-title">([^<]+)<', card.group(1)).group(1), re.search(r'story-load-sub">([^<]+)<', card.group(1)).group(1)
+    assert f"title(0, '{title}', '{sub}'" in data
+    js = (WEB / "cafe" / "cafe.js").read_text(encoding="utf-8")
+    assert "'story-mode', 'story-loading'" in js and "endLoading()" in js and "opts.loadCard" in js
+    assert "loadCard" in (WEB / "cafe" / "site.js").read_text(encoding="utf-8")
+    css = _read("style.css")
+    for needle in (".story-load {", ".story-load.gone", ".story-loading .cafe-bottom", "html.js .cafe-hero > .story-load"):
+        assert needle in css, needle
+    # the street has its own clock in the walk: it never follows the audio, and it holds on Pause
+    assert "getStreetT" in js and "if (running) tv = " in js

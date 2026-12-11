@@ -3,7 +3,20 @@
 Design: `ARCHITECTURE.md` in this folder. Status: **approved by Johnny 2026-11-25 ("I approve the build"), to be
 built unattended by a fresh session.** Review page (history of the questions): `.lavish/story-walk/index.html`.
 
-## Start here after /clear (written 2026-12-11, after Johnny's review of the final page)
+## Start here after /clear (written 2026-12-11, after Johnny's first look at the live site)
+- **Johnny on the live site, 2026-12-11 (chat).** Seven points. Three are built on the branch `story-fixes`
+  (76d739e, 5880606, ec28813; chunks C35 to C37 below): a loading card with no buttons, a larger tap chip at the
+  door, Pause holds the people outside in place. Checks: node checks green, browser check 281 PASS, pytest 311
+  passed, 1 xfailed. Stills: `docs/research/story-walk/c35/`. **The branch waits for his go to merge into `main`
+  and push** (a push that touches `web/` goes live).
+- **Open, his words:** "can we add a little cutsey music during the intro before we get into the cafe?"; "when i
+  enter, theres no hello, sam just immediately start talking"; "the audio keeps going when we say bye and the
+  conversation doesnt seem to flow like na actual conversation"; "can we add a little cutesey higher pitch so it
+  doesnt sound like normal audio?". Cause of the three voice points: Sam's voice is an audiobook reader (LibriSpeech)
+  mixed into the one clip `cafe_v5.mp3`, talking from 0.3 s to 71.2 s. They need a new clip (C38 below): his
+  decisions first, then a plan page. Nothing of C38 is built.
+
+## Earlier start note (written 2026-12-11, after Johnny's review of the final page)
 - **Johnny's review, 2026-12-10** (final page, Lavish session 0fdfc9cac4abe3bd, ended by him). Step 3 "keep", step 10
   "good". His changes: new words for street, sit-two, sit-mine, sit-again (in the chunk lines C30); no receipt at the
   counter ("this is all deferred to the end of the walk"); ball hands, no fingers, in all three hand modes; "my body
@@ -351,6 +364,26 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   *Done when:* the no-orphan test allows no unreached module; pytest passes.
 - [x] **story-walk-C34 Final media again, docs, ticks.** ARCHITECTURE "As built" for C30 to C33, beat table,
   `web/README.md`; final stills and both recordings re-shot; C22 to C29 ticked (reviewed 2026-12-10).
+- [x] **story-walk-C35 Loading card, no buttons.** (Johnny, live site 2026-12-11: "there should be no option to pause
+  or play it should just start playing, if it needs to load then there should be a loading screen, no buttons".) Cause:
+  the plain café's page (title box, Play, slider, View, Listen as, Sound) stood on a black stage until the first frame;
+  `.story-mode` came on only with the story's own screen layer. Now `index.html` carries a loading card in its markup
+  (title, sub-title, three dots), `.story-mode` and `.story-loading` are on from the moment the page is built, and
+  the card fades when the first frame is drawn. The walk's own chips (Pause, ear, Sound) stay.
+  *Done when:* the browser check watches a slow load of `index.html`: the card is up at every look and no café
+  control or button is visible; the walk runs by itself right after.
+- [x] **story-walk-C36 Larger tap chip at the door.** (Johnny: "the Tap to continue icon is too small".) Letters 26 to
+  34 px (were 16), mark 42 to 54 px (was 26). *Done when:* the check holds the size and the chip touches nothing at
+  1280 and 390 px.
+- [x] **story-walk-C37 Pause holds the street in place.** (Johnny: "characters disappear whenever i click pause, it
+  should pause them in place".) Cause: the street's clock `tv` took the café audio's time whenever sound was on, and
+  the beat's clip time on Pause; so Pause, Play and the first tap threw everyone outside back to their start. Now `tv`
+  runs on the wall clock while the walk runs and holds on Pause. *Done when:* the check reads the clock through
+  `getStreetT`: it stops where it was, holds, and carries on from there on Play.
+- [ ] **story-walk-C38 (waits for Johnny) A new café clip: hello, a real conversation, quiet at the goodbye, cute
+  voices; music on the street.** His four sound points of 2026-12-11. Needs his decisions (who voices Sam, what is
+  said, how high, which tune), then a plan page, then: new speech, new render, both models run again (the two
+  numbers of the end card and every sound mark come from them), words, marks, the timing checks.
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [x] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).

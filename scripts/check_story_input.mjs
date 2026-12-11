@@ -191,6 +191,8 @@ async function run() {
   await parkAt('wait'); // frozen; the door has no end of its own (see 8b)
   const cr = await waitRect('.story-tap');
   report(!!cr && cr.w > 0, 'on wait: the tap hint is visible');
+  const tapFont = await ev(`parseFloat(getComputedStyle(document.querySelector('.story-tap')).fontSize)`);
+  report(!!cr && cr.h >= 56 && cr.w >= 120 && tapFont >= 26, `on wait: the tap hint is large (${cr ? Math.round(cr.w) + ' x ' + Math.round(cr.h) : 'none'} px, letters ${tapFont} px)`);
   report((await box()).kind === null && !(await rectOf('.story-talk')), 'on wait, before any message: no thread and no talk box (the phone shows its feed)');
   await press(); await press(); await press(); // the three door messages
   await waitFor(async () => (await box()).n === 3, 3000, 40);
@@ -765,6 +767,65 @@ async function run() {
   }
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+
+  // 12. Pause holds the street's clock: the people and cars outside follow it, so a jump of that clock is a jump on screen
+  {
+    await parkAt('street'); await act({ type: 'click' }); await act({ type: 'resume' });
+    await clickSel('.story-pause'); await waitFor(async () => (await st()).paused, 3000, 40);
+    await clickSel('.story-pause'); await waitFor(async () => !(await st()).paused, 3000, 40); // the real Play: the page's own clock runs
+    await sleep(1500);
+    const tvRun = await ev('window.__cafe.getStreetT()');
+    await clickSel('.story-pause'); await waitFor(async () => (await st()).paused, 3000, 40);
+    await sleep(300);
+    const tv1 = await ev('window.__cafe.getStreetT()');
+    await sleep(1200);
+    const tv2 = await ev('window.__cafe.getStreetT()');
+    report(tvRun > 1 && tv1 >= tvRun && tv1 - tvRun < 0.6 && tv2 === tv1, `pause: the street clock stops where it was and holds (running ${tvRun.toFixed(2)} s, paused ${tv1.toFixed(2)} s, 1.2 s later ${tv2.toFixed(2)} s)`);
+    await clickSel('.story-pause'); await waitFor(async () => !(await st()).paused, 3000, 40);
+    await sleep(700);
+    const tv3 = await ev('window.__cafe.getStreetT()');
+    report(tv3 > tv1 && tv3 - tv1 < 2, `pause: on Play the street clock carries on from there (${tv1.toFixed(2)} -> ${tv3.toFixed(2)} s)`);
+    await act({ type: 'pause' });
+  }
+
+  // 13. loading (the real page, index.html, on a slow line): from the first paint to the first frame there is a loading card and
+  // no café control, no button; then the walk plays by itself
+  {
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 80, downloadThroughput: 300 * 1024, uploadThroughput: 300 * 1024 });
+    cdp.send('Page.navigate', { url: URL.replace('cafe.html?story=1', 'index.html') }).catch(() => {});
+    await sleep(150);
+    const seen = { card: 0, mounted: 0, bad: [], samples: 0 };
+    const probe = `(() => {
+      const root = document.getElementById('cafe-root');
+      if (!root || location.pathname.indexOf('index.html') < 0) return null; // the new page is not there yet
+      const vis = (e) => { if (!e || e.getClientRects().length === 0) return false; const c = getComputedStyle(e); return c.visibility !== 'hidden' && c.display !== 'none'; };
+      const card = document.querySelector('.story-load');
+      return { ready: root.dataset.cafeReady === '1', mounted: root.classList.contains('cafe-root'), card: !!card && !card.classList.contains('gone') && vis(card),
+        shown: [...root.querySelectorAll('button, input, a[href], .cafe-intro, .cafe-bar, .cafe-cue')].filter(vis).map((e) => e.tagName.toLowerCase() + '.' + (e.id || e.className)) };
+    })()`;
+    const t0 = Date.now();
+    let ready = false;
+    while (!ready && Date.now() - t0 < 120000) {
+      const p = await ev(probe).catch(() => null);
+      if (p) {
+        ready = p.ready;
+        if (!ready) { seen.samples++; if (p.card) seen.card++; if (p.mounted) seen.mounted++; for (const s of p.shown) if (!seen.bad.includes(s)) seen.bad.push(s); }
+      }
+      await sleep(50);
+    }
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
+    report(ready && seen.samples >= 10 && seen.mounted >= 3, `loading: the page was watched while it loaded (${seen.samples} looks before the first frame, ${seen.mounted} of them after the café script had built its page)`);
+    report(seen.card === seen.samples, `loading: the loading card is up the whole time (${seen.card} of ${seen.samples} looks)`);
+    report(seen.bad.length === 0, `loading: no café control and no button shows while it loads${seen.bad.length ? ' :: ' + seen.bad.join(' | ') : ''}`);
+    await sleep(1300);
+    const after = await ev(`({ card: !!document.querySelector('.story-load'), cls: document.getElementById('cafe-root').classList.contains('story-loading'), i: window.__cafe.story.i, paused: window.__cafe.story.paused, local: window.__cafe.story.local,
+      title: document.querySelector('.story-chapter-title') ? document.querySelector('.story-chapter-title').textContent : null })`);
+    report(!after.card && !after.cls, 'loading: the card is gone once the first frame is up');
+    report(after.i === 0 && !after.paused && after.local > 0.3, `loading: the walk plays by itself right after (beat ${BEAT_IDS[after.i]}, ${after.local.toFixed(2)} s in, not paused)`);
+  }
 
   await sleep(300);
   report(errors.length === 0, `no console errors or exceptions during the run${errors.length ? ' :: ' + errors.slice(0, 5).join(' | ') : ''}`);

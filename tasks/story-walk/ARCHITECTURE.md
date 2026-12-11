@@ -485,3 +485,20 @@ As built in story-walk-C30 to C33 (2026-12-11, from Johnny's review of the final
   `timeline.js`, `ui.js`, `floor.js` are deleted; the site test allows no unreached module. The older scene files in
   `web/scenes/` stay: scripts and tests under `src/`, `scripts/` and `tests/` still write or read them, and
   `coffee_shop_v5.json` is the café's own data.
+
+As built in story-walk-C35 to C37 (2026-12-11, from Johnny's first look at the live site):
+
+- **C35, loading.** From the first paint to the first drawn frame the visitor sees one card: the walk's title, its
+  sub-title and three dots, no control. The card is in `index.html`'s own markup (`#story-load`, shown only where
+  scripts run: `html.js`), so it is up before `cafe.js` and three.js have loaded; `site.js` hands it to
+  `mountCafe(root, { story: true, loadCard })`. `cafe.js` writes the two lines again from the script's title line,
+  puts `.story-mode` and `.story-loading` on the root at once (the plain café's title box, slider and rows are never
+  seen; `.story-loading` also hides the bottom row, the ear meters and the story's screen layer), and `endLoading()`
+  fades the card out when the page is marked ready, on the fallback page and on a failure. A page without the card
+  in its markup (`cafe.html?story=1`) gets one from `cafe.js`. The no-WebGL steps page takes `.story-mode` off again,
+  since its plain controls carry the audio.
+- **C36, the tap chip.** `.story-tap`: letters `clamp(26px, 2.8vw, 34px)`, mark `clamp(42px, 4.4vw, 54px)`.
+- **C37, two clocks in the walk.** `t` is the café's clip time and comes from the beat (`clipTimeAt`); `tv` is the
+  street's clock (passers-by, cars) and runs on the wall clock while the walk runs. `tv` never follows the audio: the
+  café clip is seeked by the beats and restarted on Play, which used to move everyone outside. On Pause `tv` holds;
+  `restartVisual()` restarts it from where it stands (also when sound starts). `window.__cafe.getStreetT()` reads it.
