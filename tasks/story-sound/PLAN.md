@@ -56,7 +56,7 @@ notes (taps, voices that match the characters). Design: `ARCHITECTURE.md`. Block
   machine (a feminine and a masculine reader), one grain per letter, raised and quick.
 - [x] **story-sound-C4 Scene v6 and its render.** Sam says hello as you come in, the approved lines, quiet at the
   counter, "Bye!" and then quiet; the guest on the left has a feminine voice; laughs match their characters.
-- [ ] **story-sound-C5 Export v6.** Both models hear the new clip (GPU lease); words, clarity, marks and hearing data
+- [x] **story-sound-C5 Export v6.** Both models hear the new clip (GPU lease); words, clarity, marks and hearing data
   are made again; the two numbers of the end card come from the new clip.
 - [ ] **story-sound-C6 The walk on v6.** The site plays the new clip; the wave and the "Hello!" land on the spoken
   hello, the "Bye!" bubble on the spoken bye.
