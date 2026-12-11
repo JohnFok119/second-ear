@@ -191,6 +191,8 @@ async function run() {
   await parkAt('wait'); // frozen; the door has no end of its own (see 8b)
   const cr = await waitRect('.story-tap');
   report(!!cr && cr.w > 0, 'on wait: the tap hint is visible');
+  const tapFont = await ev(`parseFloat(getComputedStyle(document.querySelector('.story-tap')).fontSize)`);
+  report(!!cr && cr.h >= 56 && cr.w >= 120 && tapFont >= 26, `on wait: the tap hint is large (${cr ? Math.round(cr.w) + ' x ' + Math.round(cr.h) : 'none'} px, letters ${tapFont} px)`);
   report((await box()).kind === null && !(await rectOf('.story-talk')), 'on wait, before any message: no thread and no talk box (the phone shows its feed)');
   await press(); await press(); await press(); // the three door messages
   await waitFor(async () => (await box()).n === 3, 3000, 40);
