@@ -78,6 +78,10 @@ Honesty notes (computed from the model's output, which exists for the seat only)
 
 ## Showcase: the pixel café
 
+**Loading.** While the page loads the visitor sees one loading card (the walk's title and three dots, no buttons):
+it is in `index.html`'s markup, and `cafe.js` removes it when the first frame is drawn; the walk then plays by itself.
+In the walk the street has its own clock (`tv`, wall time, held on Pause); the café's time comes from the beat.
+
 **Landing stage.** The café (the walk) is all of `index.html`. The plain café, without the story, is what
 `mountCafe(root)` builds when no story option is given (this is `cafe.html` without `story=1`). Its title, caption,
 controls (Play, scrubber, View, Listen as, Sound) are overlaid on the scene (dark palette, 14 px minimum, two rows
