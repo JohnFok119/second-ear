@@ -113,7 +113,7 @@ def test_relative_imports_exist():
 
 def test_page_module_scripts_resolve_and_no_orphan_modules():
     """Every module script of index.html exists and its relative imports resolve; every web/*.js and
-    web/cafe/*.js is reached from a page (directly or through imports, including the lazy import of main.js)."""
+    web/cafe/*.js is reached from a page (directly or through imports)."""
     reached: set[Path] = set()
 
     def walk(js: Path) -> None:
@@ -132,12 +132,16 @@ def test_page_module_scripts_resolve_and_no_orphan_modules():
             walk(WEB / src)
     # cafe.html (the capture page) loads cafe/cafe.js inline
     walk(WEB / "cafe" / "cafe.js")
-    # The old viewer's scripts were loaded only by the write-up page, removed in story-walk-C26. They stay on disk
-    # until Johnny decides whether they go; this list is exact, so any new unreachable module still fails.
-    kept_unreached = {"problem.js", "advanced.js", "main.js", "scene.js", "perception.js", "timeline.js", "ui.js", "floor.js"}
+    # The old viewer's scripts were deleted in story-walk-C33, so no module under web/ may be unreached.
     on_disk = {p.resolve() for p in [*WEB.glob("*.js"), *(WEB / "cafe").glob("*.js")]}
     unreached = {p.name for p in on_disk - reached}
-    assert unreached <= kept_unreached, sorted(unreached - kept_unreached)
+    assert not unreached, sorted(unreached)
+
+
+def test_the_old_viewer_scripts_are_gone():
+    for name in ("problem", "advanced", "main", "scene", "perception", "timeline", "ui", "floor"):
+        assert not (WEB / f"{name}.js").exists(), name
+    assert (WEB / "scenes" / "coffee_shop_v5.json").is_file()
 
 
 def test_no_link_to_the_write_up_page_is_left():
