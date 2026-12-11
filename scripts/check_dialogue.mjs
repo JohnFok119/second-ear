@@ -161,13 +161,17 @@ function walk({ dt, seconds, start = initialState(), press = () => false, o = op
     const time = j * dt;
     if (press(time, story, d)) {
       presses++;
-      const before = d, i0 = story.i, v0 = dialogueView(d, story, o);
+      const before = d, i0 = story.i, v0 = dialogueView(d, story, o), storyBefore = JSON.stringify(story);
       const r = dialoguePress(d, story, o);
       d = r.d;
       const lines = script[ids[i0]].lines;
       if (v0.kind && !v0.done) { // still typing: the press only finishes the typing of the same line
         const v1 = dialogueView(d, story, o);
         if (r.action || v1.k !== v0.k || !v1.done || v1.typed !== v0.text || v1.ring !== 0) broken.push(`t=${time.toFixed(2)} press while typing did more than finish ${ids[i0]}#${v0.k}`);
+      } else if (ids[i0] !== 'wait') { // outside the door a press never moves the walk: it closes the line on screen, or does nothing
+        const live = before.beat === ids[i0] ? before : null;
+        const wantK = live && live.shown ? live.shown.k + 1 : (live ? live.k : 0);
+        if (r.action !== null || d.shown !== null || d.k !== wantK || JSON.stringify(story) !== storyBefore) broken.push(`t=${time.toFixed(2)} press on ${ids[i0]} did more than close the line on screen (or nothing)`);
       } else {
         const nextK = before.beat === ids[i0] ? (before.shown ? before.shown.k + 1 : before.k) : 0;
         if (nextK < lines.length) { if (r.action || !d.shown || d.shown.k !== nextK || d.shown.age !== 0) broken.push(`t=${time.toFixed(2)} press did not open ${ids[i0]}#${nextK}`); }
@@ -216,9 +220,45 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   report(!worst, `200 pressed runs (${total} presses, random timing): every press moves one step, every line of the walk shows once, none skipped${worst ? ' :: ' + worst : ''}`);
 
   // pressing as fast as possible
-  const fast = walk({ dt: 1 / 60, seconds: 30, press: () => true, start: { ...initialState(), clicked: false } });
+  const fast = walk({ dt: 1 / 60, seconds: 120, press: () => true, start: { ...initialState(), clicked: false } });
   report(fast.broken.length === 0 && fast.opened.join() === all.join() && ids[fast.story.i] === 'end',
     `a press on every frame still shows all ${all.length} lines once and ends on the end beat (broken: ${fast.broken[0] || 'none'})`);
+}
+
+{ // a press never moves the walk (outside the door)
+  let tried = 0, badTag = '';
+  for (const b of BEATS) {
+    if (b.id === 'wait') continue;
+    const top = b.len === null || b.len === undefined ? 10 : b.len;
+    for (let n = 0; n * 0.25 <= top + 1e-9 && !badTag; n++) {
+      const st = { ...initialState(), i: beatIndex(b.id), clicked: true, local: n * 0.25 };
+      let d = D.dialogueAt(st, opts);
+      for (let p = 0; p < 6; p++) {
+        const r = dialoguePress(d, st, opts);
+        tried++;
+        if (r.action !== null) { badTag = `${b.id} at ${st.local} s, press ${p + 1} asked for ${r.action}`; break; }
+        d = r.d;
+      }
+    }
+  }
+  report(!badTag && tried > 0, `a press never moves the walk (outside the door): ${tried} presses tried on every beat but wait, every 0.25 s of the beat, up to six in a row, none asked for a beat change${badTag ? ' :: ' + badTag : ''}`);
+}
+{ // a closed line does not come back; the next one comes at its own time
+  const lines = script.street.lines, thinks = lines.map((l, k) => [l, k]).filter(([l]) => l.kind === 'think').map(([, k]) => k);
+  const k1 = thinks[0], k2 = thinks[1], at1 = lines[k1].at, at2 = lines[k2].at;
+  let st = { ...at0('street'), local: at1 }, d = D.dialogueAt(st, opts);
+  const startedOk = d.shown && d.shown.k === k1;
+  let presses = 0;
+  while (d.shown && presses < 6) { d = dialoguePress(d, st, opts).d; presses++; }
+  let early = null, openedAt = null;
+  for (let j = 1; j <= 200 && openedAt === null; j++) {
+    st = { ...st, local: at1 + j * 0.1 };
+    d = dialogueTick(d, st, 0.1, opts);
+    if (d.shown) openedAt = { local: st.local, k: d.shown.k, age: d.shown.age };
+    else if (st.local >= at2 + 1e-9) early = early || `still nothing at ${st.local.toFixed(2)} s`;
+  }
+  report(startedOk && !!d.shown && openedAt && openedAt.k === k2 && openedAt.age === 0 && openedAt.local >= at2 - 1e-9 && openedAt.local < at2 + 0.1 + 1e-9 && !early && presses === 2,
+    `a closed line does not come back, the next one comes at its own time: street#${k1} closed by ${presses} presses, nothing shown until street#${k2} opens at ${openedAt ? openedAt.local.toFixed(2) : 'never'} s (its at ${at2} s) from age ${openedAt ? openedAt.age : '?'}`);
 }
 
 // ---------- the door: the phone thread ----------
@@ -277,16 +317,17 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   const closed = dialogueTick(d, s1, line.hold / 2, opts);
   report(closed.shown === null && closed.k === 1, 'the line closes when the hold is over and k moves on');
   r = dialoguePress(d, s1, opts);
-  report(r.action === null && r.d.shown && r.d.shown.k === 1 && r.d.shown.age === 0, 'a press on the finished first line of sit-two closes it and opens the second at once');
+  report(r.action === null && r.d.shown === null && r.d.k === 1, 'a press on the finished first line of sit-two closes it and does not open the second (it opens by itself at its `at`)');
   const lastD = { beat: 'sit-two', k: 1, shown: { k: 1, age: 10 } };
   r = dialoguePress(lastD, s1, opts);
-  report(r.action === 'next' && r.d.shown === null && r.d.k === 2, 'a press on the finished last line of a beat closes it and asks for the story\'s next');
+  const rr2 = dialoguePress(r.d, s1, opts);
+  report(r.action === null && r.d.shown === null && r.d.k === 2 && rr2.action === null && JSON.stringify(rr2.d) === JSON.stringify(r.d), 'a press on the finished last line of a beat closes it (action null, k one further); a second press then changes nothing');
 }
-{ // a press on a finished line opens the beat's next line at once
+{ // a press on a finished line only closes it; the next line opens at its own `at`
   const st = at0('street');
   const d = dialogueTick(initialDialogue(), st, 0, opts);
   const r = dialoguePress(d, st, opts), v = dialogueView(r.d, st, opts);
-  report(d.shown && d.shown.k === 0 && r.action === null && v.kind === 'think' && v.k === 1 && v.typed === '' && !v.done, 'a press on the chapter card opens the next line of the beat at once (the inner voice, before its `at`)');
+  report(d.shown && d.shown.k === 0 && r.action === null && r.d.shown === null && r.d.k === 1 && v.kind === null, 'a press on the chapter card closes it and does not open the next line (the inner voice waits for its `at`)');
 }
 { // chapter card: 2.2 s hold, no typing
   const st = at0('switch');
@@ -301,8 +342,16 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   const o = { script, reduced: true }, st = at0('sit-again', { local: 1 });
   const d = dialogueTick(initialDialogue(), st, 0, o), v = dialogueView(d, st, o);
   report(typeTime(script['sit-again'].lines[0], true) === 0 && v.done && v.typed === v.text, 'reduced motion: a think line shows whole (typing time 0)');
-  const r = dialoguePress(d, st, o), r2 = dialoguePress(r.d, st, o);
-  report(r.action === null && r.d.shown && r.d.shown.k === 1 && r2.action === 'next', 'reduced motion: one press closes the first line and opens the second, the next press asks for next');
+  const r = dialoguePress(d, st, o), at2 = script['sit-again'].lines[1].at;
+  const st2 = { ...st, local: at2 };
+  const later = dialogueTick(r.d, st2, 0, o), r2 = dialoguePress(later, st2, o);
+  report(r.action === null && r.d.shown === null && r.d.k === 1 && later.shown && later.shown.k === 1 && later.shown.age === 0 && r2.action === null && r2.d.shown === null,
+    'reduced motion (sit-again, a timed beat): a press closes the first line and does not open the second (action null); ticked to the second line\'s `at` it opens by itself; no press asks for next');
+  const w = at0('wait', { local: 0.7 }), wo = { script, reduced: true };
+  let dw = dialogueTick(initialDialogue(), w, 0, wo);
+  const wr = dialoguePress(dw, w, wo), wr2 = dialoguePress(wr.d, w, wo);
+  report(wr.action === null && wr.d.shown && wr.d.shown.k === 1 && wr2.action === null && wr2.d.shown && wr2.d.shown.k === 2 && dialoguePress(dialoguePress(wr2.d, w, wo).d, w, wo).action === 'next',
+    'reduced motion at the door (unchanged): each press closes a message and opens the next, and with none left the press asks for next');
 }
 { // Stay loops the beat, the lines do not replay
   const r = walk({ dt: 1 / 60, seconds: 120, start: act(at0('sit-two'), { type: 'stay' }) });
@@ -322,7 +371,15 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   const ps = at0('sit-two', { paused: true });
   d = dialogueTick(initialDialogue(), ps, 30, opts);
   const r = dialoguePress(d, ps, opts);
-  report(d.shown === null && r.d.shown && r.d.shown.k === 0 && r.action === null, 'paused (reduced motion start): no line opens by itself, a press opens the first one');
+  report(d.shown === null && r.d.shown === null && r.d.k === 0 && r.action === null && JSON.stringify(r.d) === JSON.stringify(d), 'paused without reduced motion: no line opens by itself, and a press with no line on screen changes nothing (outside the door)');
+  const ro = { script, reduced: true }; // reduced motion start: the walk is paused, the press is the visitor's way through the script
+  const dr = dialogueTick(initialDialogue(), ps, 30, ro), r1 = dialoguePress(dr, ps, ro), r2 = dialoguePress(r1.d, ps, ro), r3 = dialoguePress(r2.d, ps, ro);
+  report(dr.shown === null && r1.action === null && r1.d.shown && r1.d.shown.k === 0 && r2.action === null && r2.d.shown && r2.d.shown.k === 1 && r3.action === 'next' && r3.d.shown === null,
+    'paused (reduced motion start): no line opens by itself, a press opens the first line, the next presses step through the lines of the beat, then the press asks for next');
+  const rp = at0('sit-again', { local: 1 }), rd = dialogueTick(initialDialogue(), rp, 0, ro);
+  let rAct = null, rdd = rd;
+  for (let n = 0; n < 6; n++) { const q = dialoguePress(rdd, rp, ro); rdd = q.d; if (q.action) rAct = q.action; }
+  report(rAct === null, 'reduced motion and playing (not paused): six presses on a timed beat never ask for next (the new rule)');
 }
 { // dialogueAt = the untouched walk at that moment (used for stills)
   const cases = [['street', 1, 0], ['street', 4, 1], ['street', 6.5, 2], ['street', 9.5, 2], ['wait', 1, 0], ['wait', 3, 1], ['wait', 5, 2], ['wait', 9, null], ['sit-two', 9, null], ['sit-two', 17, null], ['sit-mine', 6, 0], ['leave', 3, null], ['end', 12, null]];

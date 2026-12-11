@@ -39,8 +39,8 @@ the beat table in `story.js` (street, wait, enter, sit-two, switch, sit-mine, co
 the camera, the café and street sound, the marks and the screen layer. The words are a script in `dialogue-data.js`:
 per beat an objective line and a list of lines (the inner voice in a talk box, chapter cards, the friend's messages
 on the phone at the door, the friend's "Bye!" in a speech bubble over his head). A line opens at its time, an inner-voice line types out, it stays 4.5 s (or its own shorter hold where a beat is short) and moves on by
-itself; a press (click or tap on empty stage, Space, Enter, Right, wheel down, swipe up outside the seat) moves the script one step at once: finish the typing,
-then the next line, then the next beat. Left and wheel up go back a beat; a swipe down does nothing, and on a seated beat a touch drag turns the head and is never a press. Everyone stops at the door (`wait` has no
+itself; a press (click or tap on empty stage, Space, Enter, Right, wheel down, swipe up outside the seat) only finishes the typing of the line on screen or closes it; it never moves the walk, and the next line opens by itself at its own time.
+At the door a press is one step: it brings the next message, and with none left it walks in. With reduced motion, while the walk is paused (how that visitor starts), a press still steps through the lines and the beats. Left and wheel up go back a beat; a swipe down does nothing, and on a seated beat a touch drag turns the head and is never a press. Everyone stops at the door (`wait` has no
 length): three messages arrive on the raised phone, it goes back to its feed, and the walk stands there until a press;
 from that press the rest plays by itself, 74 s. The messages are DOM text laid over the 3D phone's screen
 (`hand.js` `threadRect`, `storyui.js` `placeThread`), because the pixel pass cannot carry a sentence on a phone screen.
@@ -138,4 +138,4 @@ Checks (node; the browser ones need Chrome, the rest only node):
 - `scripts/check_path.mjs`: the camera path against the café layout, the street props and the walkers.
 - `scripts/check_story_sound.mjs`: the per-beat sound table against the beat table.
 - `scripts/check_marks.mjs`: the sound-marks data against `clips/cafe_v5.json`.
-- `scripts/check_story_input.mjs`: the walk in real headless Chrome (presses step the script; click, wheel, keys, Stay, Pause, swipe, end card; untouched the walk waits at the door with the messages on the phone, then one press there runs the 74 s to the end card with every line once; 390 px, 14 px floor, no console errors).
+- `scripts/check_story_input.mjs`: the walk in real headless Chrome (a press finishes or closes the line and never cuts the walk forward, except at the door; click, wheel, keys, Stay, Pause, swipe, end card; untouched the walk waits at the door with the messages on the phone, then one press there runs the 74 s to the end card with every line once; 390 px, 14 px floor, no console errors).

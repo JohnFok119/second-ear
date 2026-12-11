@@ -127,12 +127,21 @@ export function dialogueTick(d, story, dt, opts = {}) {
   return d;
 }
 
-// One press = one step. Still typing: finish the typing. Otherwise close the line and open the beat's next line at
-// once. With no line left, `action` is 'next' (the caller hands { type: 'next' } to story.act). Works while paused.
+// The door (`wait`): one press = one step. Still typing: finish the typing; otherwise close the line and open the next
+// message at once; with no line left, `action` is 'next' and the walk goes in. Every other beat: a press only finishes
+// the typing of the line on screen or closes it, and never moves the walk (`action` is always null); the next line opens
+// by itself at its own `at`. Works while paused. With reduced motion while the walk is paused (how that visitor starts: nothing
+// moves), the door's rule holds on every beat: the press is their way through the script, one step each, and 'next' at the end.
 export function dialoguePress(d, story, opts = {}) {
   const { script = SCRIPT, reduced = false } = opts;
   d = synced(d, story);
   const lines = linesOf(script, d.beat);
+  if (d.beat !== 'wait' && !(reduced && story.paused)) {
+    if (!d.shown) return { d, action: null };
+    const tt = typeTime(lines[d.shown.k], reduced);
+    if (d.shown.age < tt) return { d: { ...d, shown: { k: d.shown.k, age: tt } }, action: null };
+    return { d: { ...d, k: d.shown.k + 1, shown: null }, action: null };
+  }
   if (d.shown) {
     const tt = typeTime(lines[d.shown.k], reduced);
     if (d.shown.age < tt) return { d: { ...d, shown: { k: d.shown.k, age: tt } }, action: null };
