@@ -13,7 +13,7 @@ import { wordsLost, NOTE_TEXT, LOOK_LEFT_TEXT, liveDir, captionLabel } from './h
 import { markPosition } from './marks-data.js';
 import { createFirstPerson } from './firstperson.js';
 import { BEATS, initialState, tick as storyTick, act as storyAct, clipTimeAt, beatIndex, earAt } from './story.js';
-import { soundAt, FADE_MS } from './storysound.js';
+import { soundAt, FADE_MS, TUNE_LOOP_S } from './storysound.js';
 import { createMarks } from './marks.js';
 import { createEarMeter } from './earmeter.js';
 import { createStoryCam } from './storycam.js';
@@ -192,6 +192,7 @@ export async function mountCafe(root, opts = {}) {
   let fellBack = false;
   let storyUi = null;     // story screen layer (storyui.js), null outside the walk and after a fallback
   let streetAudio = null; // the street loop, story walk only
+  let musicAudio = null; // the street tune, story walk only
 
   function enterFallback(reason) {
     if (fellBack) return;
@@ -225,6 +226,7 @@ export async function mountCafe(root, opts = {}) {
     root.classList.remove('story-mode'); // on since the page was built: the steps page shows the plain café controls
     if (storyUi) { storyUi.destroy(); storyUi = null; }
     if (streetAudio) { if (streetAudio.playing()) streetAudio.pause(); streetAudio = null; }
+    if (musicAudio) { if (musicAudio.playing()) musicAudio.pause(); musicAudio = null; }
     createStorySteps(root, stage, clip);
   }
 
@@ -309,6 +311,7 @@ export async function mountCafe(root, opts = {}) {
     const audio = still ? null : createAudio('clips/cafe_v5.mp3', { loop: true, loopLen: DUR });
     // story sound: the street loop shares the café AudioContext and starts silent (storysound.js sets its level)
     streetAudio = storyOn && audio ? createStreetAudio('clips/street.mp3', { ctx: audio.context(), gain: 0 }) : null;
+    musicAudio = storyOn && audio ? createStreetAudio('clips/tune.mp3', { ctx: audio.context(), gain: 0, loopLen: TUNE_LOOP_S }) : null;
 
     function resize() {
       if (!gl3) return;
@@ -500,11 +503,14 @@ export async function mountCafe(root, opts = {}) {
       try { await audio.ready; } catch (e) { console.error(e); return; }
       let streetOk = !!streetAudio;
       if (streetAudio) { try { await streetAudio.ready; } catch (e) { streetOk = false; console.warn('cafe: street clip not available', e); } }
+      let musicOk = !!musicAudio;
+      if (musicAudio) { try { await musicAudio.ready; } catch (e) { musicOk = false; console.warn('cafe: tune not available', e); } }
       tick();
       if (storyOn) restartVisual(); // the street clock carries on from where it stands (it stood still if the walk was paused)
       audio.seek(t);
       audio.play(); // resumes the AudioContext; this runs inside the tap that called us
-      if (streetOk) streetAudio.play(); // story: both clips start in the same gesture, levels come from storySync()
+      if (streetOk) streetAudio.play(); // story: all clips start in the same gesture, levels come from storySync()
+      if (musicOk) musicAudio.play();
       soundOn = true; soundTouched = true; running = true;
       setLabels(); kick();
       window.dispatchEvent(new CustomEvent('secondear:play', { detail: 'cafe' }));
@@ -513,6 +519,7 @@ export async function mountCafe(root, opts = {}) {
       tick();
       if (audio && audio.playing()) audio.pause();
       if (streetAudio && streetAudio.playing()) streetAudio.pause();
+      if (musicAudio && musicAudio.playing()) musicAudio.pause();
       soundOn = false;
       restartVisual();
       setLabels();
@@ -521,6 +528,7 @@ export async function mountCafe(root, opts = {}) {
       tick();
       if (audio && audio.playing()) audio.pause();
       if (streetAudio && streetAudio.playing()) streetAudio.pause();
+      if (musicAudio && musicAudio.playing()) musicAudio.pause();
       running = false;
       setLabels();
     }
@@ -557,6 +565,7 @@ export async function mountCafe(root, opts = {}) {
       }
       if (!audio) return;
       if (streetAudio) streetAudio.fadeTo(g.street, 120);
+      if (musicAudio) musicAudio.fadeTo(g.music, 120);
       const want = clipTimeAt(story);
       // a café beat whose clip time the audio is not at (beat change, or Stay wrapping the beat but not the clip): seek behind a fade
       if (audio.playing() && want !== null && !seekHold && clipDrift(want) > 0.25) {
@@ -709,6 +718,7 @@ export async function mountCafe(root, opts = {}) {
 
     window.__cafe = {
       audio,
+      get music() { return musicAudio; },
       firstPerson: gl3 && gl3.firstPerson,
       camera: gl3 && gl3.camera,
       get story() { return story; },

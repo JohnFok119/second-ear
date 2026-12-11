@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const S = await import(pathToFileURL(path.join(root, 'web/cafe/story.js')).href);
 const Z = await import(pathToFileURL(path.join(root, 'web/cafe/storysound.js')).href);
 const { BEATS, initialState, beatIndex, earAt } = S;
-const { soundAt, FADE_MS } = Z;
+const { soundAt, FADE_MS, MUSIC_LEVEL, MUSIC_END } = Z;
 
 let fails = 0;
 const report = (ok, msg) => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', msg); };
@@ -19,7 +19,8 @@ const is = (id, local, cafe, street) => {
   const s = snd(id, local);
   return near(s.cafe, cafe) && near(s.street, street);
 };
-const label = (id, local) => { const s = snd(id, local); return `${id}@${local}: cafe ${s.cafe.toFixed(3)} street ${s.street.toFixed(3)} ear ${s.ear}`; };
+const musicIs = (id, local, want) => near(snd(id, local).music, want);
+const label =(id, local) => { const s = snd(id, local); return `${id}@${local}: cafe ${s.cafe.toFixed(3)} street ${s.street.toFixed(3)} ear ${s.ear}`; };
 
 report(FADE_MS === 150, `FADE_MS ${FADE_MS} (150)`);
 
@@ -62,6 +63,17 @@ const silent = BEATS.every((b, i) => [0, 1, 5].every((t) => {
   return s.cafe === 0 && s.street === 0;
 }));
 report(silent, 'before the first click every beat is silent');
+const tuneSilent = BEATS.every((b, i) => [0, 1, 5].every((t) => soundAt({ ...initialState(), i, local: t, clicked: false }).music === 0));
+report(tuneSilent, 'before the first click the tune is 0 on every beat');
+
+// the tune: the walk's score, up on the street and at the door, gone 2.5 s into enter, back quiet on the end card
+report(MUSIC_LEVEL > 0 && MUSIC_END > 0 && MUSIC_END < MUSIC_LEVEL, `tune levels: street ${MUSIC_LEVEL}, end card ${MUSIC_END}`);
+report(musicIs('street', 0, MUSIC_LEVEL) && musicIs('street', 9, MUSIC_LEVEL) && musicIs('wait', 0, MUSIC_LEVEL) && musicIs('wait', 30, MUSIC_LEVEL), 'tune: MUSIC_LEVEL on street (0, 9 s) and wait (0, 30 s)');
+report(musicIs('enter', 0, MUSIC_LEVEL) && musicIs('enter', 1.25, MUSIC_LEVEL / 2) && musicIs('enter', 2.5, 0) && musicIs('enter', 6, 0), 'tune: enter starts at MUSIC_LEVEL, half at 1.25 s, gone at 2.5 s and after');
+const seatBeats = [['sit-two', 5], ['switch', 1], ['sit-mine', 5], ['coffee', 5], ['sit-again', 3], ['leave', 1], ['leave', 7]];
+const seatBad = seatBeats.filter(([id, t]) => !musicIs(id, t, 0)).map(([id, t]) => `${id}@${t}`);
+report(seatBad.length === 0, `tune: 0 in the café, at the counter and on the walk out (${seatBad.join('; ') || seatBeats.map(([id, t]) => `${id}@${t}`).join(' ')})`);
+report(musicIs('end', 0, 0) && musicIs('end', 1.5, MUSIC_END / 2) && musicIs('end', 3, MUSIC_END) && musicIs('end', 60, MUSIC_END), 'tune: end card 0 at 0 s, half of MUSIC_END at 1.5 s, MUSIC_END from 3 s on');
 
 // gains in 0..1 and no jump over one 1/60 s tick, on a fine grid inside every beat
 const dt = 1 / 60;
@@ -71,15 +83,15 @@ for (const b of BEATS) {
   let prev = null;
   for (let t = 0; t < end - 1e-9; t += dt) {
     const s = soundAt(at(b.id, t));
-    if (!(s.cafe >= 0 && s.cafe <= 1 && s.street >= 0 && s.street <= 1)) range = false;
+    if (!(s.cafe >= 0 && s.cafe <= 1 && s.street >= 0 && s.street <= 1 && s.music >= 0 && s.music <= 1)) range = false;
     if (prev) {
-      const j = Math.max(Math.abs(s.cafe - prev.cafe), Math.abs(s.street - prev.street));
+      const j = Math.max(Math.abs(s.cafe - prev.cafe), Math.abs(s.street - prev.street), Math.abs(s.music - prev.music));
       if (j > maxJump) { maxJump = j; worst = `${b.id}@${t.toFixed(3)}`; }
     }
     prev = s;
   }
 }
-report(range, 'cafe and street stay inside 0..1 everywhere');
+report(range, 'cafe, street and tune stay inside 0..1 everywhere');
 report(maxJump <= 0.2, `no jump over 0.2 between ticks of 1/60 s inside a beat (max ${maxJump.toFixed(4)} at ${worst})`);
 
 process.exit(fails ? 1 : 0);

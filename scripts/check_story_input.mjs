@@ -672,7 +672,9 @@ async function run() {
   report(advanced, 'index.html live: café audio time() advances');
   report(samples >= 8 && maxDrift <= 0.3, `index.html live: café audio time tracks the story clip time within 0.3 s (worst drift ${maxDrift.toFixed(3)} s over ${samples} samples)`);
   const res = await ev(`performance.getEntriesByType('resource').map((r) => r.name)`);
-  report(res.some((n) => /clips\/street\.mp3/.test(n)) && res.some((n) => /clips\/cafe_v5\.mp3/.test(n)), 'index.html live: street and café audio files both loaded');
+  report(res.some((n) => /clips\/street\.mp3/.test(n)) && res.some((n) => /clips\/cafe_v5\.mp3/.test(n)) && res.some((n) => /clips\/tune\.mp3/.test(n)), 'index.html live: street, tune and café audio files all three loaded');
+  const tuneState = await ev(`(() => { const m = window.__cafe.music; return { has: !!m, playing: !!(m && m.playing()) }; })()`);
+  report(tuneState.has && tuneState.playing, `index.html live: the tune (window.__cafe.music) exists and is playing once the café sound runs (has ${tuneState.has}, playing ${tuneState.playing})`);
   // plain cafe.html (not story): Play makes time advance, slider max is 74
   await cdp.send('Page.navigate', { url: URL.replace('?story=1', '') });
   await sleep(500);

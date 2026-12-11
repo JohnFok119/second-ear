@@ -75,6 +75,7 @@ Honesty notes (computed from the model's output, which exists for the seat only)
   turned down, and it is approximate.
 - Marks while walking stay at their room positions (door to seat, coffee), which is an approximation.
 - The street has sound but no marks; the model was not run on the street clip.
+- The marimba tune (`clips/tune.mp3`) plays on the street and at the door, fades out over the first 2.5 s of walking in, and returns at a quarter level on the end card. It is the walk's score, so the ear switch does not change it.
 
 ## Showcase: the pixel café
 
