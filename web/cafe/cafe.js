@@ -14,6 +14,7 @@ import { markPosition } from './marks-data.js';
 import { createFirstPerson } from './firstperson.js';
 import { BEATS, initialState, tick as storyTick, act as storyAct, clipTimeAt, beatIndex, earAt } from './story.js';
 import { soundAt, FADE_MS, TUNE_LOOP_S } from './storysound.js';
+import { CLIP, SCENE } from './clip.js';
 import { createMarks } from './marks.js';
 import { createEarMeter } from './earmeter.js';
 import { createStoryCam } from './storycam.js';
@@ -232,8 +233,8 @@ export async function mountCafe(root, opts = {}) {
 
   // ---------- data ----------
   const [sceneData, clip] = await Promise.all([
-    fetch('scenes/coffee_shop_v5.json').then((r) => r.json()),
-    fetch('clips/cafe_v5.json').then((r) => r.json()),
+    fetch(`scenes/${SCENE}.json`).then((r) => r.json()),
+    fetch(`clips/${CLIP}.json`).then((r) => r.json()),
   ]);
   DUR = clip.duration_s;
   t = Math.min(DUR, t);
@@ -308,7 +309,7 @@ export async function mountCafe(root, opts = {}) {
     if (fellBack) leaveStory(); // the walk was asked for but the 3D failed
 
     // never touch audio in still (capture) mode
-    const audio = still ? null : createAudio('clips/cafe_v5.mp3', { loop: true, loopLen: DUR });
+    const audio = still ? null : createAudio(`clips/${CLIP}.mp3`, { loop: true, loopLen: DUR });
     // story sound: the street loop shares the café AudioContext and starts silent (storysound.js sets its level)
     streetAudio = storyOn && audio ? createStreetAudio('clips/street.mp3', { ctx: audio.context(), gain: 0 }) : null;
     musicAudio = storyOn && audio ? createStreetAudio('clips/tune.mp3', { ctx: audio.context(), gain: 0, loopLen: TUNE_LOOP_S }) : null;

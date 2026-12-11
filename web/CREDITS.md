@@ -56,7 +56,7 @@ Changes: resampled 16 kHz to 48 kHz and level-matched; the two front utterances 
 
 ## Café v5 clip
 
-Generated from `web/scenes/coffee_shop_v5.json` (74 s, the story walk's café clip).
+Generated from `web/scenes/coffee_shop_v5.json` (74 s). The story walk played this clip until 2026-12-11; the files stay as a record, the site now plays v6 (below).
 
 | Title | Uploader | Licence | Link | Used for |
 |---|---|---|---|---|
@@ -69,6 +69,30 @@ Generated from `web/scenes/coffee_shop_v5.json` (74 s, the story walk's café cl
 | High heels on wooden floor, approaching | avakas | CC-BY-3.0 | https://freesound.org/s/172361/ | walk_2_0 to walk_2_5 |
 | LibriSpeech dev-clean 1988-24833-0005, 1988-24833-0006, 1988-24833-0007, 1988-24833-0008, 1988-24833-0009, 1988-24833-0010, 1988-24833-0011, 1988-24833-0012, 1988-24833-0013, 1988-24833-0014 (reader 1988 Ransom, "It's Like This, Cat", LibriVox) | Panayotov et al. | CC-BY-4.0 | https://www.openslr.org/12 | reader 1988 Ransom; utterances 1988-24833-0005 to 1988-24833-0014 (talk_front) |
 | LibriSpeech dev-clean 2428-83699-0042, 2428-83699-0029 (reader 2428 Stephen Kinford, "An Old-Fashioned Christmas", LibriVox) | Panayotov et al. | CC-BY-4.0 | https://www.openslr.org/12 | reader 2428 Stephen Kinford; utterances 2428-83699-0042, 2428-83699-0029 (talk_left) |
+| Coffeehouse Ambience (café bed) | mars_98 | CC-BY-4.0 | https://freesound.org/s/445094 | café bed |
+| 140812_Vienna_CafeZentral_R.wav (second café bed) | blaukreuz | CC0 | https://freesound.org/s/252704 | second café bed |
+| Binaural room impulse responses, Auditorium 3 (KEMAR), Wierstorf and Geier | TU Berlin | CC-BY-4.0 | https://doi.org/10.5281/zenodo.160749 | room (all sources) |
+
+Room: TU Berlin Auditorium 3, KEMAR head (`room` in the scene JSON).
+
+## Café v6 clip (the story walk plays this one)
+
+Generated from `web/scenes/coffee_shop_v6_babble.json` (74 s) by `src/secondear/scene/coffee_shop_v6.py`. The lines are written for the walk;
+no recorded sentence is played. Each voice is babble: short voiced grains (a few hundredths of a second each) cut from a LibriSpeech
+reader, one grain per letter, played faster so the pitch fits the character. Changes to the sources: cut into grains, re-pitched,
+level-matched; the two laughs are played 1.25 to 1.5 times faster.
+
+| Title | Uploader | Licence | Link | Used for |
+|---|---|---|---|---|
+| Laugh1 (played faster) | leszekstan | CC0 | https://freesound.org/s/345023/ | laugh_behind, raised to a feminine pitch |
+| ccc_laughter.wav (played faster) | uair01 | CC-BY-3.0 | https://freesound.org/s/89286/ | laugh_right |
+| coffeegrinder.wav | guitarguy1985 | CC0 | https://freesound.org/s/56563/ | grinder |
+| Wooden Door, Open, Soft Close, Hard Close | Kinoton | CC0 | https://freesound.org/s/352439/ | door_open_1, door_close_1, door_open_2, door_close_2 |
+| male-foot-walk-marble-stereo.aif | ragamuffin | CC0 | https://freesound.org/s/118985/ | walk_1_0 to walk_1_4 |
+| High heels on wooden floor, approaching | avakas | CC-BY-3.0 | https://freesound.org/s/172361/ | walk_2_0 to walk_2_5 |
+| LibriSpeech dev-clean, reader 251 Mark Nelson (short voiced grains, played faster, as a masculine babble voice) | Panayotov et al. | CC-BY-4.0 | https://www.openslr.org/12 | talk_front (the friend) |
+| LibriSpeech dev-clean, reader 3536 Arielle Lipshaw (short voiced grains, played faster, as a feminine babble voice) | Panayotov et al. | CC-BY-4.0 | https://www.openslr.org/12 | talk_left (the guest on the left) |
+| LibriSpeech dev-clean, reader 1272 John Rose (short voiced grains, played faster, as a masculine babble voice) | Panayotov et al. | CC-BY-4.0 | https://www.openslr.org/12 | talk_behind (the man on the phone) |
 | Coffeehouse Ambience (café bed) | mars_98 | CC-BY-4.0 | https://freesound.org/s/445094 | café bed |
 | 140812_Vienna_CafeZentral_R.wav (second café bed) | blaukreuz | CC0 | https://freesound.org/s/252704 | second café bed |
 | Binaural room impulse responses, Auditorium 3 (KEMAR), Wierstorf and Geier | TU Berlin | CC-BY-4.0 | https://doi.org/10.5281/zenodo.160749 | room (all sources) |

@@ -1,12 +1,13 @@
-// Checks the sound-marks data (web/cafe/marks-data.js) against web/clips/cafe_v5.json. Prints PASS or FAIL lines.
+// Checks the sound-marks data (web/cafe/marks-data.js) against the café clip (web/cafe/clip.js). Prints PASS or FAIL lines.
 // Run: node scripts/check_marks.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { CLIP, SCENE } from '../web/cafe/clip.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v5.json'), 'utf8'));
-const scene = JSON.parse(readFileSync(path.join(root, 'web/scenes/coffee_shop_v5.json'), 'utf8'));
+const clip = JSON.parse(readFileSync(path.join(root, `web/clips/${CLIP}.json`), 'utf8'));
+const scene = JSON.parse(readFileSync(path.join(root, `web/scenes/${SCENE}.json`), 'utf8'));
 const M = await import(pathToFileURL(path.join(root, 'web/cafe/marks-data.js')).href);
 const K = await import(pathToFileURL(path.join(root, 'web/cafe/markers.js')).href);
 const G = await import(pathToFileURL(path.join(root, 'web/cafe/geo.js')).href);

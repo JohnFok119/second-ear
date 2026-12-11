@@ -3,7 +3,7 @@
 // Story clock: `local` is seconds inside the current beat. The café clip clock t is separate (see clipTimeAt).
 // The words on screen are not here: they live in dialogue-data.js (SCRIPT), keyed by beat id.
 
-// Length of web/clips/cafe_v5.json (duration_s). Clip time is story time: each beat's clipStart is its start in the untouched walk.
+// Length of the café clip (clip.js; duration_s of its JSON). Clip time is story time: each beat's clipStart is its start in the untouched walk.
 export const CLIP_LEN = 74;
 
 export const BEATS = [

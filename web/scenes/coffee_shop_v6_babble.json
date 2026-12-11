@@ -42,10 +42,10 @@
     ],
     "sit-again": [
       60,
-      68
+      66.5
     ],
     "leave": [
-      68,
+      66.5,
       74
     ]
   },
@@ -142,8 +142,12 @@
           7.064
         ],
         [
-          7.8,
-          8.974
+          7.6,
+          9.892
+        ],
+        [
+          10.5,
+          11.674
         ],
         [
           19.5,
@@ -166,16 +170,12 @@
           62.368
         ],
         [
-          62.7,
-          64.992
+          63.5,
+          65.934
         ],
         [
-          65.4,
-          67.834
-        ],
-        [
-          68.4,
-          68.616
+          66.9,
+          67.116
         ]
       ],
       "clip_offset_s": 3.5,
@@ -188,15 +188,15 @@
       "clip_offsets_s": [
         3.5,
         5.2,
-        7.8,
+        7.6,
+        10.5,
         19.5,
         24.6,
         33.2,
         42.0,
         60.3,
-        62.7,
-        65.4,
-        68.4
+        63.5,
+        66.9
       ]
     },
     {
@@ -753,56 +753,56 @@
       },
       {
         "id": "talk_front_02",
-        "t0": 7.8,
-        "t1": 8.974,
-        "text": "How was your week?"
+        "t0": 7.6,
+        "t1": 9.892,
+        "text": "It is loud in here today, isn't it?"
       },
       {
         "id": "talk_front_03",
+        "t0": 10.5,
+        "t1": 11.674,
+        "text": "How was your week?"
+      },
+      {
+        "id": "talk_front_04",
         "t0": 19.5,
         "t1": 23.758,
         "text": "Mine was busy. We moved offices and I still can't find my mug."
       },
       {
-        "id": "talk_front_04",
+        "id": "talk_front_05",
         "t0": 24.6,
         "t1": 28.538,
         "text": "Oh, and I tried the new noodle place. You would love it."
       },
       {
-        "id": "talk_front_05",
+        "id": "talk_front_06",
         "t0": 33.2,
         "t1": 35.626,
         "text": "So, what are you doing this weekend?"
       },
       {
-        "id": "talk_front_06",
+        "id": "talk_front_07",
         "t0": 42.0,
         "t1": 47.42,
         "text": "We should go hiking if the weather holds. The trail by the lake is open again."
       },
       {
-        "id": "talk_front_07",
+        "id": "talk_front_08",
         "t0": 60.3,
         "t1": 62.368,
         "text": "You're back! Was there a line?"
       },
       {
-        "id": "talk_front_08",
-        "t0": 62.7,
-        "t1": 64.992,
-        "text": "It is loud in here today, isn't it?"
-      },
-      {
         "id": "talk_front_09",
-        "t0": 65.4,
-        "t1": 67.834,
+        "t0": 63.5,
+        "t1": 65.934,
         "text": "Okay, I have to run. This was fun!"
       },
       {
         "id": "talk_front_10",
-        "t0": 68.4,
-        "t1": 68.616,
+        "t0": 66.9,
+        "t1": 67.116,
         "text": "Bye!"
       }
     ],
@@ -822,7 +822,7 @@
     ]
   },
   "transcripts": {
-    "talk_front": "Hey! Over here! Hello! So good to see you. How was your week? Mine was busy. We moved offices and I still can't find my mug. Oh, and I tried the new noodle place. You would love it. So, what are you doing this weekend? We should go hiking if the weather holds. The trail by the lake is open again. You're back! Was there a line? It is loud in here today, isn't it? Okay, I have to run. This was fun! Bye!",
+    "talk_front": "Hey! Over here! Hello! So good to see you. It is loud in here today, isn't it? How was your week? Mine was busy. We moved offices and I still can't find my mug. Oh, and I tried the new noodle place. You would love it. So, what are you doing this weekend? We should go hiking if the weather holds. The trail by the lake is open again. You're back! Was there a line? Okay, I have to run. This was fun! Bye!",
     "talk_left": "No way, you got the tickets? I have wanted to see that show for ages. And then the cat knocked the whole plant off the shelf. Dirt everywhere."
   },
   "words": {
@@ -873,24 +873,64 @@
         "t1": 7.052
       },
       {
+        "w": "it",
+        "t0": 7.6,
+        "t1": 7.736
+      },
+      {
+        "w": "is",
+        "t0": 7.806,
+        "t1": 7.942
+      },
+      {
+        "w": "loud",
+        "t0": 8.012,
+        "t1": 8.284
+      },
+      {
+        "w": "in",
+        "t0": 8.354,
+        "t1": 8.49
+      },
+      {
+        "w": "here",
+        "t0": 8.56,
+        "t1": 8.832
+      },
+      {
+        "w": "today",
+        "t0": 8.902,
+        "t1": 9.242
+      },
+      {
+        "w": "isn't",
+        "t0": 9.402,
+        "t1": 9.674
+      },
+      {
+        "w": "it",
+        "t0": 9.744,
+        "t1": 9.88
+      },
+      {
         "w": "how",
-        "t0": 7.8,
-        "t1": 8.004
+        "t0": 10.5,
+        "t1": 10.704
       },
       {
         "w": "was",
-        "t0": 8.074,
-        "t1": 8.278
+        "t0": 10.774,
+        "t1": 10.978
       },
       {
         "w": "your",
-        "t0": 8.348,
-        "t1": 8.62
+        "t0": 11.048,
+        "t1": 11.32
       },
       {
         "w": "week",
-        "t0": 8.69,
-        "t1": 8.962
+        "t0": 11.39,
+        "t1": 11.662
       },
       {
         "w": "mine",
@@ -1163,89 +1203,49 @@
         "t1": 62.356
       },
       {
-        "w": "it",
-        "t0": 62.7,
-        "t1": 62.836
-      },
-      {
-        "w": "is",
-        "t0": 62.906,
-        "t1": 63.042
-      },
-      {
-        "w": "loud",
-        "t0": 63.112,
-        "t1": 63.384
-      },
-      {
-        "w": "in",
-        "t0": 63.454,
-        "t1": 63.59
-      },
-      {
-        "w": "here",
-        "t0": 63.66,
-        "t1": 63.932
-      },
-      {
-        "w": "today",
-        "t0": 64.002,
-        "t1": 64.342
-      },
-      {
-        "w": "isn't",
-        "t0": 64.502,
-        "t1": 64.774
-      },
-      {
-        "w": "it",
-        "t0": 64.844,
-        "t1": 64.98
-      },
-      {
         "w": "okay",
-        "t0": 65.4,
-        "t1": 65.672
+        "t0": 63.5,
+        "t1": 63.772
       },
       {
         "w": "i",
-        "t0": 65.832,
-        "t1": 65.9
+        "t0": 63.932,
+        "t1": 64.0
       },
       {
         "w": "have",
-        "t0": 65.97,
-        "t1": 66.242
+        "t0": 64.07,
+        "t1": 64.342
       },
       {
         "w": "to",
-        "t0": 66.312,
-        "t1": 66.448
+        "t0": 64.412,
+        "t1": 64.548
       },
       {
         "w": "run",
-        "t0": 66.518,
-        "t1": 66.722
+        "t0": 64.618,
+        "t1": 64.822
       },
       {
         "w": "this",
-        "t0": 67.002,
-        "t1": 67.274
+        "t0": 65.102,
+        "t1": 65.374
       },
       {
         "w": "was",
-        "t0": 67.344,
-        "t1": 67.548
+        "t0": 65.444,
+        "t1": 65.648
       },
       {
         "w": "fun",
-        "t0": 67.618,
-        "t1": 67.822
+        "t0": 65.718,
+        "t1": 65.922
       },
       {
         "w": "bye",
-        "t0": 68.4,
-        "t1": 68.604
+        "t0": 66.9,
+        "t1": 67.104
       }
     ],
     "talk_left": [

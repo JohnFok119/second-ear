@@ -9,14 +9,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launchChrome, sleep, startServer, waitFor } from './cdp_util.mjs';
+import { CLIP as CLIP_NAME, SCENE } from '../web/cafe/clip.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 let URL = null; // set once the private server is up (a free port per run, so no other test can hold or kill it)
-// the script the page must show: web/cafe/dialogue-data.js with the two numbers of web/clips/cafe_v5.json filled in
+// the script the page must show: web/cafe/dialogue-data.js with the two numbers of the café clip (web/cafe/clip.js) filled in
 const DLG = await import(pathToFileURL(path.join(ROOT, 'web/cafe/dialogue-data.js')).href);
 const HAND = await import(pathToFileURL(path.join(ROOT, 'web/cafe/hand.js')).href);
-const CLIP = JSON.parse(readFileSync(path.join(ROOT, 'web/clips/cafe_v5.json'), 'utf8'));
+const CLIP = JSON.parse(readFileSync(path.join(ROOT, `web/clips/${CLIP_NAME}.json`), 'utf8'));
 const SCRIPT = DLG.fillScript(CLIP);
 
 let fails = 0;
@@ -381,7 +382,7 @@ async function run() {
   await act({ type: 'pause' }); await sleep(900);
   const card1 = await rectOf('.story-end');
   report(!!card1 && card1.w > 0, `end: card appears after the delay (local ${(await st()).local.toFixed(2)})`);
-  const n = DLG.scriptNumbers(JSON.parse(readFileSync(path.join(ROOT, 'web/clips/cafe_v5.json'), 'utf8')));
+  const n = DLG.scriptNumbers(JSON.parse(readFileSync(path.join(ROOT, `web/clips/${CLIP_NAME}.json`), 'utf8')));
   const rows = await ev(`Array.from(document.querySelectorAll('.story-end .story-slip-row')).map((e) => e.textContent)`);
   report(rows.length === 2 && rows[0].endsWith(`${n.two}%`) && rows[1].endsWith(`${n.one}%`), `end: the receipt rows end with the clip numbers (${JSON.stringify(rows)})`);
   const bars = await ev(`Array.from(document.querySelectorAll('.story-end .story-slip-bar > span')).map((e) => e.style.width)`);
@@ -608,7 +609,7 @@ async function run() {
     await sleep(500);
     const r = await ev(`(async () => {
       const md = await import('./cafe/marks-data.js'), hd = await import('./cafe/hearing-data.js');
-      const clip = await (await fetch('clips/cafe_v5.json')).json(), scene = await (await fetch('scenes/coffee_shop_v5.json')).json();
+      const clip = await (await fetch('clips/${CLIP_NAME}.json')).json(), scene = await (await fetch('scenes/${SCENE}.json')).json();
       const cam = window.__cafe.camera; cam.updateMatrixWorld();
       const stage = document.querySelector('.cafe-stage'), w = stage.clientWidth, h = stage.clientHeight;
       const t = window.__cafe.getT(), V = cam.position.constructor;
@@ -672,7 +673,7 @@ async function run() {
   report(advanced, 'index.html live: café audio time() advances');
   report(samples >= 8 && maxDrift <= 0.3, `index.html live: café audio time tracks the story clip time within 0.3 s (worst drift ${maxDrift.toFixed(3)} s over ${samples} samples)`);
   const res = await ev(`performance.getEntriesByType('resource').map((r) => r.name)`);
-  report(res.some((n) => /clips\/street\.mp3/.test(n)) && res.some((n) => /clips\/cafe_v5\.mp3/.test(n)) && res.some((n) => /clips\/tune\.mp3/.test(n)), 'index.html live: street, tune and café audio files all three loaded');
+  report(res.some((n) => /clips\/street\.mp3/.test(n)) && res.some((n) => n.includes(`clips/${CLIP_NAME}.mp3`)) && res.some((n) => /clips\/tune\.mp3/.test(n)), 'index.html live: street, tune and café audio files all three loaded');
   const tuneState = await ev(`(() => { const m = window.__cafe.music; return { has: !!m, playing: !!(m && m.playing()) }; })()`);
   report(tuneState.has && tuneState.playing, `index.html live: the tune (window.__cafe.music) exists and is playing once the café sound runs (has ${tuneState.has}, playing ${tuneState.playing})`);
   // plain cafe.html (not story): Play makes time advance, slider max is 74

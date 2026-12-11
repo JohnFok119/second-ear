@@ -1,11 +1,12 @@
-// Checks the story beat table and state machine (web/cafe/story.js) against web/clips/cafe_v5.json. Prints PASS or FAIL lines.
+// Checks the story beat table and state machine (web/cafe/story.js) against the café clip (web/cafe/clip.js). Prints PASS or FAIL lines.
 // Run: node scripts/check_story.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { CLIP } from '../web/cafe/clip.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v5.json'), 'utf8'));
+const clip = JSON.parse(readFileSync(path.join(root, `web/clips/${CLIP}.json`), 'utf8'));
 const S = await import(pathToFileURL(path.join(root, 'web/cafe/story.js')).href);
 const { BEATS, CLIP_LEN, tick, act, initialState, beatIndex } = S;
 
@@ -18,7 +19,7 @@ const ids = BEATS.map((b) => b.id);
 const at0 = (id, extra = {}) => ({ ...initialState(), i: beatIndex(id), clicked: true, ...extra });
 
 report(ids.join() === ORDER.join(), `10 beats in order: ${ids.join(', ')}`);
-report(CLIP_LEN === clip.duration_s, `CLIP_LEN ${CLIP_LEN} matches cafe_v5.json duration_s ${clip.duration_s}`);
+report(CLIP_LEN === clip.duration_s, `CLIP_LEN ${CLIP_LEN} matches ${CLIP}.json duration_s ${clip.duration_s}`);
 report(BEATS.every((b) => b.len === null || b.len > 0), 'every non-null len > 0');
 
 const d = S.untouchedFromDoor();

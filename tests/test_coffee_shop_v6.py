@@ -2,6 +2,7 @@
 unpacked LibriSpeech readers; file checks read the tracked scene and clip JSON)."""
 
 import json
+import re
 from itertools import pairwise
 from pathlib import Path
 
@@ -18,7 +19,10 @@ needs_readers = pytest.mark.skipif(
     not all(any((DATA / babble.LS_DEV_CLEAN / r).rglob("*.flac")) for r in READERS),
     reason="needs the LibriSpeech dev-clean readers under data/asset_downloads/librispeech",
 )
-STYLE = "babble"
+# the style the site plays, read from the one place that names it
+STYLE = re.search(
+    r"export const STYLE = '(\w+)';", (ROOT / "web" / "cafe" / "clip.js").read_text("utf-8")
+).group(1)
 SCENE = v6.scene_path(STYLE)
 CLIP = ROOT / "web" / "clips" / f"cafe_v6_{STYLE}.json"
 needs_files = pytest.mark.skipif(not (SCENE.is_file() and CLIP.is_file()), reason="needs v6 files")
@@ -71,12 +75,29 @@ def test_the_conversation_plan_holds_its_rules():
     assert not any(48 <= s["t0"] < 60 for s in front)  # quiet while the visitor is at the counter
 
 
+def test_the_beat_clock_is_the_sites():
+    # the clip is cut to the walk's beats: web/cafe/story.js (clipStart, len) and acts.js BYE.say
+    story = (ROOT / "web" / "cafe" / "story.js").read_text("utf-8")
+    rows = re.findall(
+        r"\{ id: '([a-z-]+)',\s+len: ([\d.]+|null),.*?clipStart: ([\d.]+|null),", story
+    )
+    site = {i: (float(c), float(c) + float(n)) for i, n, c in rows if c != "null" and n != "null"}
+    assert site == {k: (float(a), float(b)) for k, (a, b) in v6.STORY_BEATS.items()}
+    acts = (ROOT / "web" / "cafe" / "acts.js").read_text("utf-8")
+    assert float(re.search(r"export const BYE = \{ say: ([\d.]+)", acts).group(1)) == v6.BYE_SAY_S
+    assert v6.BYE_S == 66.9
+    front = _fake_spans()["talk_front"]
+    assert (
+        front[-2]["t1"] <= v6.STORY_BEATS["sit-again"][1]
+    )  # the last sit-again line ends before the walk out
+
+
 @pytest.mark.parametrize(
     "shift",
     [
-        {("talk_front", 3): -8.0},  # the friend talks over the guest on the left
-        {("talk_front", 6): 8.0},  # the friend talks while the visitor is at the counter
-        {("talk_front", 9): 0.6},  # the last line runs into the "Bye!"
+        {("talk_front", 4): -8.0},  # the friend talks over the guest on the left
+        {("talk_front", 7): 8.0},  # the friend talks while the visitor is at the counter
+        {("talk_front", 9): 1.2},  # the last line runs into the "Bye!"
         {("talk_left", 1): -10.0},  # the left guest's second line leaves sit-mine
     ],
 )
@@ -112,7 +133,7 @@ def test_v6_scene_and_clip_shape():
         assert by_id[tid]["clip"]["path"].startswith(f"speech_v6/{STYLE}/")
     front = by_id["talk_front"]["intervals"]
     assert 2.0 <= front[0][0] <= 5.0  # the hello, after the door
-    assert front[-1][0] == v6.BYE_S and front[-1][1] < 69.5  # "Bye!", then quiet
+    assert front[-1][0] == v6.BYE_S and front[-1][1] < 68.0  # "Bye!", then quiet
     assert not any(a < 60 and b > 48 for a, b in front)  # quiet at the counter
     left = by_id["talk_left"]["intervals"]
     assert (

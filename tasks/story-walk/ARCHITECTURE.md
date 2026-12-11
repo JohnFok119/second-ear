@@ -179,6 +179,10 @@ The script after these changes, with Johnny's words of 2026-12-10 (story-walk-C3
 - **Line kinds:** `title`, `think`, `phone` (`from: 'them' | 'me'`; the thread keeps every message shown so far; a
   message's hold is the gap to the next one), `say` (a speech
   bubble over a person, appears whole, short hold). A press still moves the script exactly one step in every kind.
+  **Changed by story-sound-C1 (Johnny, 2026-12-11: "it just skips the dialogue"):** outside the door a press only
+  finishes or closes the line on screen; it never opens the next line early and never moves to the next beat. The door
+  keeps its press, and so does a paused walk with reduced motion. Where this file says a press "moves on", read it with
+  this rule (`tasks/story-sound/ARCHITECTURE.md`, section 1). The café clip is now `cafe_v6_babble` (same file, section 3).
 - **The door state:** `wait` has no end of its own. `tick` holds it; a press with no line left is the only way on.
   `after()` no longer skips it for visitors who clicked. Untouched, the walk stays at the door with the feed
   scrolling; after the press the rest plays by itself: 7 + 23 + 3 + 15 + 12 + 8 + 6 = 74 s, the café clip.

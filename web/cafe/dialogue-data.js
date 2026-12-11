@@ -32,7 +32,7 @@ const title = (at, text, sub, art = null, land = null) => ({ at, kind: 'title', 
 
 // Per beat id: `obj` (the objective line, or null) and the lines. `at` is seconds inside the beat (story.local) at which the
 // line opens when nobody presses. {two} and {one} are still filled by fillScript from
-// web/clips/cafe_v5.json (no line uses them now), never typed by hand. Drafts: Johnny edits the words in story-walk-C27.
+// the café clip's JSON (clip.js; no line uses them now), never typed by hand. Drafts: Johnny edits the words in story-walk-C27.
 // The door (`wait`) has no end of its own: its three messages play, the phone goes back to its feed, and the walk stands
 // there until a press.
 export const SCRIPT = {

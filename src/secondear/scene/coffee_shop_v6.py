@@ -6,8 +6,8 @@ conversation", "a little cutesey higher pitch", "Animal Crossing or Wii games", 
 left ... is literally a man talking ... The voice they have should match".
 
 Same room, seat, BRIRs, bed, doors, walkers and grinder as v5, on the same beat clock (enter 0 to 7,
-sit-two 7 to 30, switch 30 to 33, sit-mine 33 to 48, coffee 48 to 60, sit-again 60 to 68, leave 68 to
-74). What is new:
+sit-two 7 to 30, switch 30 to 33, sit-mine 33 to 48, coffee 48 to 60, sit-again 60 to 66.5, leave 66.5
+to 74: the table of web/cafe/story.js, which moved the goodbye after v5 was made). What is new:
 
 * The friend (``talk_front``) says the lines Johnny approved: a hello as you come in, small talk that
   leaves gaps for your answers, nothing while you are at the counter, a goodbye, then nothing.
@@ -47,7 +47,6 @@ from secondear.scene.coffee_shop_v5 import (
     DURATION_S,
     EVENTS,
     GUARD_S,
-    STORY_BEATS,
     WALKER_SHIFT,
     _multi,
 )
@@ -55,7 +54,12 @@ from secondear.scene.generate import load_brir_room, load_clip
 from secondear.scene.sources import ROOT
 
 STYLES = ("babble", "words")
-BYE_S = 68.4  # the "Bye!" bubble of the walk: the leave beat starts at 68.0, acts.js BYE.say is 0.4
+STORY_BEATS = {  # name -> (start, end) in clip seconds: web/cafe/story.js BEATS (clipStart, len)
+    "enter": (0, 7), "sit-two": (7, 30), "switch": (30, 33), "sit-mine": (33, 48),
+    "coffee": (48, 60), "sit-again": (60, 66.5), "leave": (66.5, 74),
+}  # fmt: skip
+BYE_SAY_S = 0.4  # web/cafe/acts.js BYE.say: the "Bye!" bubble opens this long into the leave beat
+BYE_S = STORY_BEATS["leave"][0] + BYE_SAY_S  # 66.9: the spoken "Bye!" lands on its bubble
 MIN_GAP_S = 0.3  # between two lines of one talker
 
 # talker id -> label, direction (deg, + = left), distance (m), look, LibriSpeech reader for the babble
@@ -74,14 +78,14 @@ LINES = {
     "talk_front": [
         (3.5, "Hey! Over here!"),  # with the wave (acts.js FRIEND_WAVE at 3.6 s)
         (5.2, "Hello! So good to see you."),
-        (7.8, "How was your week?"),
+        (7.6, "It is loud in here today, isn't it?"),
+        (10.5, "How was your week?"),
         (19.5, "Mine was busy. We moved offices and I still can't find my mug."),
         (24.6, "Oh, and I tried the new noodle place. You would love it."),
         (33.2, "So, what are you doing this weekend?"),
         (42.0, "We should go hiking if the weather holds. The trail by the lake is open again."),
         (60.3, "You're back! Was there a line?"),
-        (62.7, "It is loud in here today, isn't it?"),
-        (65.4, "Okay, I have to run. This was fun!"),
+        (63.5, "Okay, I have to run. This was fun!"),
         (BYE_S, "Bye!"),
     ],
     "talk_left": [

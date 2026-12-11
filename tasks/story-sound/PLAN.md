@@ -58,7 +58,7 @@ notes (taps, voices that match the characters). Design: `ARCHITECTURE.md`. Block
   counter, "Bye!" and then quiet; the guest on the left has a feminine voice; laughs match their characters.
 - [x] **story-sound-C5 Export v6.** Both models hear the new clip (GPU lease); words, clarity, marks and hearing data
   are made again; the two numbers of the end card come from the new clip.
-- [ ] **story-sound-C6 The walk on v6.** The site plays the new clip; the wave and the "Hello!" land on the spoken
+- [x] **story-sound-C6 The walk on v6.** The site plays the new clip; the wave and the "Hello!" land on the spoken
   hello, the "Bye!" bubble on the spoken bye.
 - [ ] **story-sound-C7 Real words, cartoon voice (parked, see BLOCKED.md).** The computer voice says the lines; it is
   raised and made quick; this clip becomes the one the walk plays, the babble clip stays as the swap.

@@ -48,13 +48,14 @@ export function friendByeAt(local, hold = false, bubble = false) {
   return s >= 0 && s <= BYE.wave.len ? { s, hold: false, turn: 0, len: BYE.wave.len, out: true } : null;
 }
 
-// The friend's cup: a sip takes SIP.len seconds and happens only inside a gap of his own speech with SIP.margin of quiet on both sides; a long gap gets one every SIP.every seconds.
+// The friend's cup: a sip takes SIP.len seconds and happens only inside a gap of his own speech with SIP.margin of quiet on both sides; a long gap gets one every SIP.every seconds. No sip after his last word: that is the goodbye, his hand waves.
+// (The time before his first word counts as a gap: he drinks while the visitor comes in.)
 export const SIP = { len: 1.8, margin: 0.5, every: 5 };
 /** Start times (clip seconds) of the friend's sips. intervals: [[start, end], ...] of his speech, sorted; duration: clip length. */
 export function sipStarts(intervals, duration) {
   const out = [];
   let a = 0;
-  for (const [s, e] of [...intervals, [duration, duration]]) {
+  for (const [s, e] of intervals) { // `duration` is kept for callers; the tail after the last word gets no sip
     const room = s - a - 2 * SIP.margin - SIP.len;
     if (room >= 0) for (let k = 0; k <= Math.floor(room / SIP.every); k++) out.push(a + SIP.margin + k * SIP.every);
     a = e;

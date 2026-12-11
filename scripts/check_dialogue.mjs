@@ -1,11 +1,12 @@
 // Checks the story-game script and its state machine (web/cafe/dialogue-data.js) against the beat table (story.js) and
-// web/clips/cafe_v5.json. Prints PASS or FAIL lines. Run: node scripts/check_dialogue.mjs
+// the café clip (web/cafe/clip.js). Prints PASS or FAIL lines. Run: node scripts/check_dialogue.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { CLIP } from '../web/cafe/clip.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v5.json'), 'utf8'));
+const clip = JSON.parse(readFileSync(path.join(root, `web/clips/${CLIP}.json`), 'utf8'));
 const S = await import(pathToFileURL(path.join(root, 'web/cafe/story.js')).href);
 const D = await import(pathToFileURL(path.join(root, 'web/cafe/dialogue-data.js')).href);
 const { BEATS, tick, act, initialState, beatIndex } = S;
@@ -69,7 +70,7 @@ report(!/computer model|Each ripple|It found|get half of it|already inside/i.tes
   const n = D.scriptNumbers(clip);
   const two = Math.round(clip.models.binaural.metrics.recall20 * 100), one = Math.round(clip.models.right.metrics.recall20 * 100);
   const raw = ids.flatMap((id) => SCRIPT[id].lines.map((l) => l.text)).join(' ');
-  report(n.two === two && n.one === one && n.two === 68 && n.one === 11, `scriptNumbers reads the clip: two ears ${n.two}%, one ear ${n.one}% (68, 11)`);
+  report(n.two === two && n.one === one && n.two === 65 && n.one === 32, `scriptNumbers reads the clip: two ears ${n.two}%, one ear ${n.one}% (65, 32)`);
   report(!/\d\s*%/.test(raw) && !/\d\d/.test(raw), 'SCRIPT holds no typed percentage and no number (they are on the end card, from the clip)');
   const sample = D.fillScript(clip, { x: { obj: '{two}', lines: [{ at: 0, kind: 'think', who: 'Me', text: 'two ears {two}%, one ear {one}%', sub: '{one}' }] } });
   report(sample.x.lines[0].text === `two ears ${two}%, one ear ${one}%` && sample.x.lines[0].sub === String(one) && sample.x.obj === '{two}', 'fillScript still fills {two} and {one} in a line from the clip');
@@ -111,7 +112,7 @@ report(!/computer model|Each ripple|It found|get half of it|already inside/i.tes
   report(every.every((l) => l.kind !== 'receipt' && !('anchored' in l)) && D.RECEIPT_HOLD_S === undefined, 'no line of any beat has kind receipt or an anchored field, and RECEIPT_HOLD_S is gone');
   report(Object.values(D.RECEIPT).every((w) => typeof w === 'string' && !/\d\d|%/.test(w)), 'RECEIPT (the words of the end card) has no % and no two-digit number in any value (the numbers come from the clip; "1 coffee" keeps its single 1)');
   const rt = D.resultText(D.scriptNumbers(clip));
-  report(rt === 'Two ears 68%. One ear 11%.', `resultText(scriptNumbers(clip)) is "${rt}"`);
+  report(rt === 'Two ears 65%. One ear 32%.', `resultText(scriptNumbers(clip)) is "${rt}"`);
 }
 
 { // holds: a think line carries its own hold, and nobody has to read faster than 23 letters per second
@@ -442,7 +443,28 @@ for (const dt of [1 / 60, 0.1]) { // 0.1 s is the longest step cafe.js ever hand
   }
   const st = sipStarts(iv, dur);
   report(bad === 0 && nIn > 0, `the friend never sips while talking or within ${SIP.margin} s of it (${bad} bad samples)`);
-  report(st.length === 4 && st.some((s) => s >= 7 && s <= 30) && st.some((s) => s >= 33 && s <= 48), `4 sips (${st.map((s) => s.toFixed(2)).join(', ')}), one in sit-two's clip range and one in sit-mine's`);
+  const lastWord = iv[iv.length - 1][1];
+  report(st.length === 8 && st.some((s) => s >= 7 && s <= 30) && st.some((s) => s >= 33 && s <= 48) && st.every((s) => s + SIP.len < lastWord), `8 sips (${st.map((s) => s.toFixed(2)).join(', ')}), one in sit-two's clip range, one in sit-mine's, none after his last word (the goodbye, ${lastWord.toFixed(2)} s)`);
+}
+
+// story-sound: the clip's conversation sits on the walk's clock (Johnny, 2026-12-11: a hello on the way in, quiet after the goodbye)
+{
+  const { FRIEND_WAVE } = await import(pathToFileURL(path.join(root, 'web/cafe/acts.js')).href);
+  const iv = clip.sources.find((s) => s.id === 'talk_front').intervals;
+  const beat = (id) => BEATS.find((b) => b.id === id);
+  const enter = beat('enter'), leave = beat('leave'), coffee = beat('coffee'), again = beat('sit-again');
+  const words = clip.words.talk_front.map((w) => w.w);
+  const hello = iv[0];
+  report(hello[0] >= enter.clipStart + 2 && Math.abs(hello[0] - (enter.clipStart + FRIEND_WAVE.at)) <= 0.5 && words.slice(0, 4).join(' ') === 'hey over here hello',
+    `the friend's first words ("${words.slice(0, 4).join(' ')}") start at ${hello[0]} s, with his wave (${FRIEND_WAVE.at} s), on the way in`);
+  report(iv.filter(([a]) => a < enter.clipStart + enter.len).every(([, b]) => b <= enter.clipStart + enter.len + 0.1), 'the hello is over when the visitor sits down');
+  const bye = iv[iv.length - 1], byeAt = leave.clipStart + BYE.say;
+  report(Math.abs(bye[0] - byeAt) <= 0.05 && words[words.length - 1] === 'bye', `the spoken "Bye!" starts at ${bye[0]} s, the bubble opens at ${byeAt} s (leave ${leave.clipStart} + BYE.say ${BYE.say})`);
+  report(bye[1] <= leave.clipStart + BYE.walk && bye[1] - bye[0] < 1, `the "Bye!" is short (${(bye[1] - bye[0]).toFixed(2)} s) and over before the visitor walks (${leave.clipStart + BYE.walk} s); after it the friend says nothing`);
+  report(iv[iv.length - 2][1] <= again.clipStart + again.len, `his last line at the table ends (${iv[iv.length - 2][1]} s) before the leave beat (${again.clipStart + again.len} s)`);
+  report(!iv.some(([a, b]) => a < coffee.clipStart + coffee.len && b > coffee.clipStart), 'the friend says nothing while the visitor is at the counter');
+  const gaps = iv.slice(1).map(([a], i) => a - iv[i][1]);
+  report(gaps.filter((g) => g >= 1).length >= 4 && iv.length >= 8, `a conversation with turns: ${iv.length} lines, ${gaps.filter((g) => g >= 1).length} gaps of a second or more for the visitor's answers`);
 }
 
 process.exit(fails ? 1 : 0);

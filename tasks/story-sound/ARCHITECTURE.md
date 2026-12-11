@@ -42,12 +42,19 @@ rises on a question. Gaps: 70 ms between words, 160 ms at a comma, 280 ms at a f
 | beat | friend (in front) | others |
 |---|---|---|
 | enter 0 to 7 | 3.5 "Hey! Over here!" (with the wave), 5.2 "Hello! So good to see you." | |
-| sit-two 7 to 30 | 7.8 "How was your week?", 19.5 "Mine was busy. We moved offices and I still can't find my mug.", 24.6 "Oh, and I tried the new noodle place. You would love it." | left 12.3 "No way, you got the tickets? I have wanted to see that show for ages."; behind 18.0, 22.6, 26.3 (a phone call) |
+| sit-two 7 to 30 | 7.6 "It is loud in here today, isn't it?", 10.5 "How was your week?", 19.5 "Mine was busy. We moved offices and I still can't find my mug.", 24.6 "Oh, and I tried the new noodle place. You would love it." | left 12.3 "No way, you got the tickets? I have wanted to see that show for ages."; behind 18.0, 22.6, 26.3 (a phone call) |
 | switch 30 to 33 | quiet | |
 | sit-mine 33 to 48 | 33.2 "So, what are you doing this weekend?", 42.0 "We should go hiking if the weather holds. The trail by the lake is open again." | left 36.2 "And then the cat knocked the whole plant off the shelf. Dirt everywhere."; behind 37.0, 41.4 |
 | coffee 48 to 60 | quiet (the visitor is at the counter) | door, laugh on the right, steps |
-| sit-again 60 to 68 | 60.3 "You're back! Was there a line?", 62.7 "It is loud in here today, isn't it?", 65.4 "Okay, I have to run. This was fun!" | grinder |
-| leave 68 to 74 | 68.4 "Bye!" (the bubble's time), then quiet | |
+| sit-again 60 to 66.5 | 60.3 "You're back! Was there a line?", 63.5 "Okay, I have to run. This was fun!" | grinder |
+| leave 66.5 to 74 | 66.9 "Bye!" (the bubble's time: leave start + `BYE.say` 0.4), then quiet | grinder until 70.2 |
+
+As built: the first draft of this table put the goodbye at 68.4 s, from the beat table of the v5 Python module
+(`sit-again` 60 to 68). The site's own table (`web/cafe/story.js`) starts `leave` at 66.5 s, so the clip was rendered
+again on that clock: "It is loud in here today, isn't it?" moved from `sit-again` (where three lines no longer fit) to
+the start of `sit-two`, where the grinder starts at 8 s. `tests/test_coffee_shop_v6.py` now reads `story.js` and
+`acts.js` and fails if the two clocks drift apart; `scripts/check_dialogue.mjs` checks the hello against the wave, the
+"Bye!" against its bubble and the quiet after it. The friend no longer sips after his last word (`acts.js sipStarts`).
 
 `check_speech_plan` holds the rules on the real line lengths: the friend is quiet around the left guest (0.5 s), at
 the counter and after "Bye!"; the hello falls inside the walk in; the left guest speaks once in sit-two and once in
@@ -58,4 +65,9 @@ sit-mine.
 `web/scenes/coffee_shop_v6_<style>.json` and the render in `data/samples_v6_<style>/`. `export_cafe_v6.py <style>` runs
 both models (GPU) and writes `web/clips/cafe_v6_<style>.json` and `.mp3`; `add_words_cafe_v6.py <style>` copies the
 exact word times; `clarity_cafe.py --clip ... --scene ...` adds the clarity table. The site names its clip in one
-place, so swapping the style is one line.
+place, `web/cafe/clip.js` (`STYLE`, `CLIP`, `SCENE`), so swapping the style is one line; the node checks and the
+Python tests read the name from there. On this clip the models find 65% of the sounds with two ears and 32% with one
+(v5: 68% and 11%); the end card reads the numbers from the clip.
+
+The hello needs no script line: the clip's own word bubbles show "hey over here" and "hello so good to see you" over
+the friend while the visitor walks in (`enter` has `marks: true`), in step with his wave (3.6 s).
