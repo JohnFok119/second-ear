@@ -133,6 +133,9 @@ async function run() {
   });
   await cdp.send('Runtime.enable'); await cdp.send('Log.enable'); await cdp.send('Page.enable');
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  // the walk under test is the moving one: Chrome takes "reduce motion" from Windows, and Windows turns its animations off in a
+  // Remote Desktop session, where the page then rightly opens paused with whole lines and every timing check below fails
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   await cdp.send('Page.navigate', { url: URL });
   const ready = !!(await waitFor(() => ev(`!!(window.__cafe && window.__cafe.story && document.querySelector('.story-ui') && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300));
   report(ready, 'page ready (story mode, webgl scene built)');
