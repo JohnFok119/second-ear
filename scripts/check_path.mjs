@@ -4,9 +4,10 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { CLIP } from '../web/cafe/clip.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v5.json'), 'utf8'));
+const clip = JSON.parse(readFileSync(path.join(root, `web/clips/${CLIP}.json`), 'utf8'));
 const imp = (f) => import(pathToFileURL(path.join(root, 'web/cafe', f)).href);
 const L = await imp('layout.js');
 const G = await imp('geo.js');

@@ -1,8 +1,8 @@
 // Story-mode screen layer (tasks/story-walk/ARCHITECTURE.md, "Page" and "Story-game text"): the script's lines (talk box with
 // its face, chapter card or cinema bars with the two ears, the message thread on the phone at the door, objective), the small
 // "tap" hint at the door, the chips (Pause, Stay, ear, Sound), and the inputs, all in the toy look of story-walk-C21 (style.css,
-// the .story-mode tokens). A press (click, tap, Space, Enter, Right, wheel down, swipe up outside the seat) moves the script one step through
-// dialoguePress. No three.js; cafe.js hands in the callbacks and, every frame, where the phone's screen is (placeThread) and where the chalk sign is (placeSign: the street title flies there; placeSignFace: on narrow screens its crisp canvas is laid over the sign's face).
+// the .story-mode tokens). A press (click, tap, Space, Enter, Right, wheel down, swipe up outside the seat) goes through dialoguePress: outside the
+// door it only finishes the typing of the line on screen or closes it, and never moves the walk; at the door one press = one step, then the walk goes in. No three.js; cafe.js hands in the callbacks and, every frame, where the phone's screen is (placeThread) and where the chalk sign is (placeSign: the street title flies there; placeSignFace: on narrow screens its crisp canvas is laid over the sign's face).
 // Reduced motion (prefers-reduced-motion: reduce): lines show whole.
 import { BEATS } from './story.js';
 import { earSvg, CROSS_SVG } from './earmeter.js';
@@ -97,7 +97,8 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   let dlg = initialDialogue();
   // a jump or a restart starts the target beat's lines from the top, also when it is the beat we are on
   function go(a) { dlg = initialDialogue(); act(a); }
-  // one press = one step of the script; with no line left on the beat, the story moves to the next beat
+  // a press finishes or closes the line on screen and never moves the walk; only at the door (`wait`) does dialoguePress
+  // ask for 'next' (one press = one message, and with none left the walk goes in)
   function press() {
     const r = dialoguePress(dlg, getState(), dOpts);
     dlg = r.d;
@@ -107,7 +108,10 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   // --talk-h: the talk box's height (plus a gap) while it is up, so the caption chip and the look-around hint ride just above it
   let lastTalkH = '';
   function syncTalkH() {
-    const h = talk.hidden ? '0px' : `${talk.offsetHeight + 12}px`;
+    // the name tab ("Me") sits on the box's top edge and sticks out above it: a caption of two lines spans the full width on a phone
+    // and would touch it, so the gap grows by what sticks out (story-sound, 2026-12-11)
+    const up = talk.hidden || !talkWho.offsetHeight ? 0 : Math.max(0, Math.round(talk.getBoundingClientRect().top - talkWho.getBoundingClientRect().top));
+    const h = talk.hidden ? '0px' : `${talk.offsetHeight + 12 + up}px`;
     if (h !== lastTalkH) { lastTalkH = h; root.style.setProperty('--talk-h', h); }
   }
   const talkObs = typeof ResizeObserver === 'function' ? new ResizeObserver(syncTalkH) : null;
@@ -253,7 +257,7 @@ export function createStoryUI(root, { act, getState, getEar, setEar, toggleSound
   const own = (e) => e.target && e.target.closest && e.target.closest('button, input, a, summary, select, textarea');
   let downAt = null, lastWheel = -1e9;
 
-  // press: click or tap on empty stage, Space, Enter, Right, wheel down, swipe up (not on a seated beat); prev: Left, wheel up
+  // press (finishes or closes the line on screen; at the door it also walks in; it never moves the walk elsewhere): click or tap on empty stage, Space, Enter, Right, wheel down, swipe up (not on a seated beat); prev: Left, wheel up
   const onDown = (e) => {
     if (own(e) || (e.pointerType === 'mouse' && e.button !== 0)) { downAt = null; return; }
     downAt = { x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType === 'touch' };

@@ -1,0 +1,8 @@
+{
+  "name": "tune",
+  "duration_s": 19.2,
+  "channels": 2,
+  "bpm": 100,
+  "bars": 8,
+  "made_by": "scripts/make_tune.py (notes and sound made by code, no samples)"
+}

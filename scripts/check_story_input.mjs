@@ -1,17 +1,23 @@
 // Drives the story walk (cafe.html?story=1) in real headless Chrome over the DevTools protocol and checks the inputs.
 // Run: node scripts/check_story_input.mjs   (Node >= 22 for the global WebSocket; no npm packages). Prints PASS / FAIL lines, exit 1 on FAIL.
+// The rule it checks (story-sound-C1): outside the door a press (click, tap, Space, Enter, Right, wheel down, swipe up) never moves the
+// walk to the next beat; it only finishes the typing of the line on screen, or closes that line, and the next line opens by itself at
+// its own time. At the door (`wait`) a press is one step: each press brings the next phone message, and with none left it walks in.
+// Left and wheel up still go back a beat. A held clock (parkAt) opens no line by itself, so a test that needs a line on screen runs the
+// clock (jump + resume) and holds it (pause) once the line is up.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launchChrome, sleep, startServer, waitFor } from './cdp_util.mjs';
+import { CLIP as CLIP_NAME, SCENE } from '../web/cafe/clip.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 let URL = null; // set once the private server is up (a free port per run, so no other test can hold or kill it)
-// the script the page must show: web/cafe/dialogue-data.js with the two numbers of web/clips/cafe_v5.json filled in
+// the script the page must show: web/cafe/dialogue-data.js with the two numbers of the café clip (web/cafe/clip.js) filled in
 const DLG = await import(pathToFileURL(path.join(ROOT, 'web/cafe/dialogue-data.js')).href);
 const HAND = await import(pathToFileURL(path.join(ROOT, 'web/cafe/hand.js')).href);
-const CLIP = JSON.parse(readFileSync(path.join(ROOT, 'web/clips/cafe_v5.json'), 'utf8'));
+const CLIP = JSON.parse(readFileSync(path.join(ROOT, `web/clips/${CLIP_NAME}.json`), 'utf8'));
 const SCRIPT = DLG.fillScript(CLIP);
 
 let fails = 0;
@@ -84,10 +90,10 @@ async function touch(points) {
 }
 // jump to a beat and freeze the story clock so timed beats cannot move under an input test (one evaluate: no frame may tick
 // between the jump and the pause, or a line due at 0 s would already be open)
-// leave has the friend's "Bye!": a press opens it first, so a beat with "no line left" is reached after this one
-const openLeaveLine = async (how) => { if (!(await ds()).shown) { await how(); await waitFor(async () => !!(await ds()).shown, 3000, 40); await sleep(500); } };
 async function parkAt(id) { await ev(`window.__cafe.storyAct(${JSON.stringify({ type: 'jump', id })}); window.__cafe.storyAct({ type: 'pause' }); true`); await sleep(120); }
 const unpark = async () => { await act({ type: 'resume' }); };
+// jump to a beat with the clock running and wait for the beat's first line to open by itself; the clock is left running
+const runToLine = async (id) => { await act({ type: 'jump', id }); await act({ type: 'resume' }); await waitFor(async () => !!(await ds()).shown, 6000, 30); };
 const blur = () => ev('document.activeElement && document.activeElement.blur(); true');
 // the script: what dialogueView says, the raw state, and what the screen really shows (the one visible box and its words)
 const dv = () => ev('window.__cafe.dialogue');
@@ -127,6 +133,9 @@ async function run() {
   });
   await cdp.send('Runtime.enable'); await cdp.send('Log.enable'); await cdp.send('Page.enable');
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  // the walk under test is the moving one: Chrome takes "reduce motion" from Windows, and Windows turns its animations off in a
+  // Remote Desktop session, where the page then rightly opens paused with whole lines and every timing check below fails
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   await cdp.send('Page.navigate', { url: URL });
   const ready = !!(await waitFor(() => ev(`!!(window.__cafe && window.__cafe.story && document.querySelector('.story-ui') && document.querySelector('[data-cafe-ready="1"]'))`), 45000, 300));
   report(ready, 'page ready (story mode, webgl scene built)');
@@ -141,28 +150,45 @@ async function run() {
   report(BEAT_IDS[s0.i] === 'street' && !s0.clicked && !s0.paused, `opens on street, unclicked, not paused (beat=${BEAT_IDS[s0.i]} clicked=${s0.clicked})`);
   report(s1.local > s0.local, `street clock advances (local ${s0.local.toFixed(2)} -> ${s1.local.toFixed(2)})`);
 
-  // 2. a click on empty stage is a press: one step of the script each (frozen clock, so only the presses move it)
+  // 2. a click on empty stage is a press: outside the door it only finishes the typing of the line on screen or closes it, and
+  // never moves the walk; the next line opens by itself at its own time (so from here the clock runs, or no line would open)
   await parkAt('street');
   report((await box()).kind === null && (await objText()) === null, 'street, frozen at its start: no box yet, no objective');
   const L = SCRIPT.street.lines;
-  await click(640, 200); await waitFor(async () => (await box()).kind === 'title', 3000, 40);
-  let c = await st(), b = await box();
-  report(c.clicked === true && BEAT_IDS[c.i] === 'street', `press 1: clicked is set and the beat stays street (beat=${BEAT_IDS[c.i]} clicked=${c.clicked})`);
-  report(sameLine(b, L[0]), `press 1 opens the chapter card (${JSON.stringify(b)})`);
-  await click(640, 200); await waitFor(async () => (await box()).kind === 'think', 3000, 40);
-  b = await box(); let v = await dv();
-  report(sameLine(b, L[1]) && b.typed.length < b.text.length && !b.more && v.done === false, `press 2 closes the card and opens the talk box, still typing (typed ${b.typed.length} of ${b.text.length}, who "${b.who}")`);
-  await click(640, 200); await waitFor(async () => (await dv()).done, 3000, 40);
+  const f0 = await st();
+  await click(640, 200); await sleep(200);
+  let c = await st(), b = await box(), v = await dv();
+  report(c.clicked === true && BEAT_IDS[c.i] === 'street' && c.local === f0.local && b.kind === null && (await ds()).shown === null,
+    `a click with no line on screen changes nothing: the beat stays street, no line opens (clicked is set; beat=${BEAT_IDS[c.i]} clicked=${c.clicked})`);
+  await act({ type: 'jump', id: 'street' }); await act({ type: 'resume' });
+  await waitFor(async () => (await box()).kind === 'title', 3000, 30);
   b = await box();
-  report(b.kind === 'think' && b.typed === L[1].text && b.more && (await beat()) === 'street', `press 3 finishes the typing and shows the move-on marker; the beat stays (typed "${b.typed}")`);
-  await click(640, 200); await waitFor(async () => (await ds()).shown && (await ds()).shown.k === 2, 3000, 40);
+  report(sameLine(b, L[0]), `street on a running clock: the chapter card opens by itself (${JSON.stringify(b)})`);
+  await click(640, 200); await waitFor(async () => (await box()).kind === null, 3000, 30);
+  c = await st(); let sd = await ds();
+  report(BEAT_IDS[c.i] === 'street' && sd.shown === null && sd.k === 1 && c.local < L[1].at, `click 1 closes the chapter card; the beat stays street and the clock goes on, the click does not open the next line (local ${c.local.toFixed(2)}, k ${sd.k})`);
+  await waitFor(async () => !!(await ds()).shown, 5000, 30);
+  c = await st(); b = await box();
+  report(sameLine(b, L[1]) && c.local >= L[1].at && (await beat()) === 'street', `the first thought opens by itself at its own time (${L[1].at} s; local ${c.local.toFixed(2)} s): "${b.text}"`);
+  await click(640, 200); await waitFor(async () => (await dv()).done, 3000, 30);
+  b = await box(); sd = await ds();
+  report(b.kind === 'think' && b.typed === L[1].text && b.more && sd.shown && sd.shown.k === 1 && (await beat()) === 'street', `click 2 finishes the typing and shows the move-on marker; the beat stays (typed "${b.typed}")`);
+  await click(640, 200); await waitFor(async () => (await ds()).shown === null, 3000, 30);
+  sd = await ds();
+  report(sd.k === 2 && (await beat()) === 'street' && (await box()).kind === null, `click 3 closes the line; the beat stays and the second thought is not opened by the click (k ${sd.k})`);
+  await waitFor(async () => !!(await ds()).shown, 5000, 30);
+  c = await st(); b = await box();
+  report(sameLine(b, L[2]) && c.local >= L[2].at && (await beat()) === 'street', `the second thought opens by itself at its own time (${L[2].at} s; local ${c.local.toFixed(2)} s): "${b.text}"`);
+  await click(640, 200); await waitFor(async () => (await dv()).done, 3000, 30);
   b = await box();
-  report(sameLine(b, L[2]) && (await beat()) === 'street', `press 4 opens the second thought; the beat stays ("${b.text}")`);
-  await click(640, 200); await waitFor(async () => (await dv()).done, 3000, 40);
-  b = await box();
-  report(b.kind === 'think' && b.typed === L[2].text && b.more && (await beat()) === 'street', `press 5 finishes its typing; the beat stays (typed "${b.typed}")`);
-  await click(640, 200); await waitBeat('wait');
-  report(L.length === 3 && (await beat()) === 'wait' && (await st()).clicked === true, `press 6, no line left on street: the story moves on and stops at the door, also for a visitor who has clicked (got ${await beat()})`);
+  report(b.kind === 'think' && b.typed === L[2].text && b.more && (await beat()) === 'street', `click 4 finishes its typing; the beat stays (typed "${b.typed}")`);
+  await click(640, 200); await waitFor(async () => (await ds()).shown === null, 3000, 30);
+  report(L.length === 3 && (await beat()) === 'street' && (await ds()).k === 3, `click 5 closes it; the beat stays (got ${await beat()})`);
+  await click(640, 200); await sleep(200);
+  report((await beat()) === 'street', `click 6, no line left on street: the walk is not cut forward (got ${await beat()})`);
+  await waitFor(async () => (await beat()) === 'wait', 9000, 60);
+  report((await beat()) === 'wait' && (await st()).clicked === true, `the walk reaches the door by itself and stops there, also for a visitor who has clicked (got ${await beat()})`);
+  await parkAt('wait');
   report((await objText()) === SCRIPT.wait.obj, `the objective follows the beat ("${await objText()}")`);
   // at the door (clock still frozen): one message per press on the phone, then the press with nothing left walks in
   const WL = SCRIPT.wait.lines, doorSeen = [];
@@ -233,35 +259,26 @@ async function run() {
   report((await waitBeat('enter')) === 'enter', `a press at the door leads to enter (got ${await beat()})`);
   await unpark();
 
-  // 4. wheel
-  await parkAt('leave'); await blur(); // leave has one line (the goodbye): the first press opens it, the next is the story's next
-  await openLeaveLine(() => wheel(120)); await sleep(700);
-  await wheel(120); await waitBeat('end');
-  report((await beat()) === 'end', `wheel down once on a beat with no line left -> next beat (got ${await beat()})`);
-  await sleep(700);
-  await parkAt('sit-again'); await sleep(700);
-  await wheel(120); await sleep(100); await wheel(120); await waitFor(async () => !!(await ds()).shown, 3000, 40); await sleep(300);
+  // 4. wheel: down is a press (finishes the typing, then closes the line, never moves the walk outside the door); up goes back a beat
+  await runToLine('sit-again'); await blur();
+  await wheel(120); await sleep(100); await wheel(120); await waitFor(async () => (await dv()).done, 3000, 40); await sleep(300);
+  await act({ type: 'pause' });
   const w2 = await ds(), wv = await dv();
-  report((await beat()) === 'sit-again' && !!w2.shown && w2.shown.k === 0 && wv.done === false, `two wheel events 100 ms apart -> one press: the line opened and is still typing (beat ${await beat()}, shown ${JSON.stringify(w2.shown)})`);
+  report((await beat()) === 'sit-again' && !!w2.shown && w2.shown.k === 0 && wv.done === true && wv.typed === wv.text, `two wheel events 100 ms apart -> one press: the typing is finished and the line is still up (beat ${await beat()}, shown ${JSON.stringify(w2.shown)})`);
+  await sleep(700);
+  await wheel(120); await waitFor(async () => (await ds()).shown === null, 3000, 40); await sleep(300);
+  const w3 = await ds();
+  report((await beat()) === 'sit-again' && w3.k === 1, `wheel down on the finished line closes it; the beat stays and the next line is not opened (beat ${await beat()}, k ${w3.k})`);
   await sleep(700);
   await wheel(-120); await waitBeat('coffee');
   report((await beat()) === 'coffee', `wheel up -> previous beat (got ${await beat()})`);
 
-  // 5. keys, canvas not focused
-  await parkAt('leave'); await blur();
-  await openLeaveLine(() => key('ArrowRight'));
-  await key('ArrowRight'); await waitBeat('end');
-  report((await beat()) === 'end', `ArrowRight on a beat with no line left -> next (got ${await beat()})`);
-  await key('ArrowLeft'); await waitBeat('leave');
-  report((await beat()) === 'leave', `ArrowLeft -> prev (got ${await beat()})`);
-  await sleep(300); await openLeaveLine(() => key(' '));
-  await key(' '); await waitBeat('end');
-  report((await beat()) === 'end', `Space on a beat with no line left -> next (got ${await beat()})`);
-  await parkAt('sit-again'); await blur();
-  await key(' '); await waitFor(async () => !!(await ds()).shown, 3000, 40);
-  await key('ArrowRight'); await waitFor(async () => (await dv()).done, 3000, 40);
+  // 5. keys, canvas not focused: Space, Enter and ArrowRight are presses: they finish the typing of the line on screen or close it, and never move the walk
+  await runToLine('sit-again'); await blur();
+  await key(' '); await waitFor(async () => (await dv()).done, 3000, 40);
+  await act({ type: 'pause' }); // the finished line stays exactly as it is while the held keys are tried
   const kb = await box();
-  report((await beat()) === 'sit-again' && sameLine(kb, SCRIPT['sit-again'].lines[0]) && kb.typed === kb.text, `Space opens the line, ArrowRight finishes its typing, the beat stays (got ${await beat()}, "${kb.typed}")`);
+  report((await beat()) === 'sit-again' && sameLine(kb, SCRIPT['sit-again'].lines[0]) && kb.typed === kb.text, `Space finishes the typing of the line on screen, the beat stays (got ${await beat()}, "${kb.typed}")`);
   // a held key is one press: auto-repeat keydowns change nothing (the finished line is still up)
   const rep0 = JSON.stringify(await ds());
   for (const rk of [' ', 'Enter', 'ArrowRight']) {
@@ -270,27 +287,22 @@ async function run() {
     report((await beat()) === 'sit-again' && !!nowS.shown && nowS.shown.k === JSON.parse(rep0).shown.k && nowS.k === JSON.parse(rep0).k,
       `a held ${rk === ' ' ? 'Space' : rk} (auto-repeat keydown) is not a press: the dialogue is unchanged (${JSON.stringify(nowS)})`);
   }
-  await key(' '); await waitFor(async () => { const o = await ds(); return !!o.shown && o.shown.k === 1; }, 3000, 40); // Space closes the first line and opens the second at once
+  await key('Enter'); await waitFor(async () => (await ds()).shown === null, 3000, 40);
+  const ke = await ds();
+  report((await beat()) === 'sit-again' && ke.k === 1, `Enter closes the finished line; the beat stays and the next line is not opened by the press (got ${await beat()}, k ${ke.k})`);
+  await key('ArrowRight'); await sleep(200);
+  report((await beat()) === 'sit-again' && JSON.stringify(await ds()) === JSON.stringify(ke), `ArrowRight with no line on screen changes nothing: same beat, same script (got ${await beat()})`);
+  await act({ type: 'resume' }); await ev(`window.__cafe.story.local = ${SCRIPT['sit-again'].lines[1].at - 0.05}; true`);
+  await waitFor(async () => { const o = await ds(); return !!o.shown && o.shown.k === 1; }, 3000, 30); // the second line opens by itself at its own time
   await key('ArrowRight'); await waitFor(async () => (await dv()).done, 3000, 40);
-  await key(' '); await waitBeat('leave');
-  report((await beat()) === 'leave', `the next Space, with no line left (after the second line), moves on (got ${await beat()})`);
-  // Enter is a press like Space
-  await parkAt('sit-again'); await blur();
-  await key('Enter'); await waitFor(async () => !!(await ds()).shown, 3000, 40);
-  await key('ArrowRight'); await waitFor(async () => (await dv()).done, 3000, 40);
-  const ke = await box();
-  report((await beat()) === 'sit-again' && sameLine(ke, SCRIPT['sit-again'].lines[0]) && ke.typed === ke.text, `Enter opens the line, ArrowRight finishes its typing, the beat stays (got ${await beat()}, "${ke.typed}")`);
-  await key('Enter'); await waitFor(async () => { const o = await ds(); return !!o.shown && o.shown.k === 1; }, 3000, 40); // Enter closes the first line and opens the second at once
-  await key('ArrowRight'); await waitFor(async () => (await dv()).done, 3000, 40);
-  await key('Enter'); await waitBeat('leave');
-  report((await beat()) === 'leave', `the next Enter, with no line left (after the second line), moves on (got ${await beat()})`);
-  await sleep(300); await openLeaveLine(() => key('Enter'));
-  await key('Enter'); await waitBeat('end');
-  report((await beat()) === 'end', `Enter on a beat with no line left -> next (got ${await beat()})`);
-  // ArrowLeft replays the lines of the beat it goes back to
+  const kr = await box();
+  report((await beat()) === 'sit-again' && sameLine(kr, SCRIPT['sit-again'].lines[1]) && kr.typed === kr.text, `ArrowRight finishes the typing of the second line, the beat stays (got ${await beat()}, "${kr.typed}")`);
+  await act({ type: 'pause' });
+  // ArrowLeft goes back a beat and replays the lines of the beat it goes back to
   await parkAt('leave'); await key('ArrowLeft'); await waitBeat('sit-again'); await sleep(150);
   const back = await ds();
   report(back.beat === 'sit-again' && back.k === 0 && back.shown === null, `ArrowLeft goes back and that beat's lines start from the top (${JSON.stringify(back)})`);
+  report((await beat()) === 'sit-again', `ArrowLeft -> prev (got ${await beat()})`);
   // with the canvas focused (a click on it focuses it when it is focusable) keys must still work
   await parkAt('leave');
   await ev(`(() => { const c = document.querySelector('canvas'); if (c) c.focus(); return document.activeElement && document.activeElement.tagName; })()`);
@@ -315,12 +327,21 @@ async function run() {
   await touch(UP); await sleep(300);
   t1s = await ds();
   report((await beat()) === 'sit-two' && same(t0s, t1s), `5b c1: on sit-two a vertical swipe up of 120 px changes neither the beat nor the script (beat ${await beat()}, script ${JSON.stringify(t1s)})`);
-  await touch([[640, 400]]); await sleep(300);
-  t2s = await ds();
-  report((await beat()) === 'sit-two' && !same(t1s, t2s) && t2s.shown && t2s.shown.k === 0, `5b c2: on sit-two a tap is still one press (script ${JSON.stringify(t1s)} -> ${JSON.stringify(t2s)})`);
+  await runToLine('sit-two'); await blur(); // a tap needs a line on screen: the first one opens by itself at 0.5 s
+  t0s = await dv();
+  await touch([[640, 400]]); await waitFor(async () => (await dv()).done, 3000, 40);
+  await act({ type: 'pause' });
+  t2s = await ds(); const t2v = await dv();
+  report((await beat()) === 'sit-two' && !!t2s.shown && t2s.shown.k === 0 && t0s.done === false && t2v.done && t2v.typed === t2v.text, `5b c2: on sit-two a tap is still a press: it finishes the typing of the line on screen and the beat stays (script ${JSON.stringify(t2s)})`);
   await touch([[500, 400], [560, 404], [620, 408], [650, 410]]); await sleep(300);
   const t3s = await ds();
   report((await beat()) === 'sit-two' && same(t2s, t3s), `5b d: on sit-two a sideways drag of 150 px changes neither the beat nor the script (beat ${await beat()}, script ${JSON.stringify(t3s)})`);
+  await runToLine('street'); await blur(); // the title card is the first line: a swipe up outside the seat is a press, it closes the card and does not cut the walk
+  const e0 = await st();
+  await touch(UP); await waitFor(async () => (await ds()).shown === null, 3000, 40); await sleep(200);
+  const e1 = await st(), e1s = await ds();
+  report((await beat()) === 'street' && e1s.k === 1 && e1.local < e0.local + 1.5, `5b e: on street a swipe up of 120 px closes the chapter card; the beat stays street and the walk is not cut forward (local ${e0.local.toFixed(2)} -> ${e1.local.toFixed(2)}, script ${JSON.stringify(e1s)})`);
+  await act({ type: 'pause' });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await sleep(300);
 
@@ -364,7 +385,7 @@ async function run() {
   await act({ type: 'pause' }); await sleep(900);
   const card1 = await rectOf('.story-end');
   report(!!card1 && card1.w > 0, `end: card appears after the delay (local ${(await st()).local.toFixed(2)})`);
-  const n = DLG.scriptNumbers(JSON.parse(readFileSync(path.join(ROOT, 'web/clips/cafe_v5.json'), 'utf8')));
+  const n = DLG.scriptNumbers(JSON.parse(readFileSync(path.join(ROOT, `web/clips/${CLIP_NAME}.json`), 'utf8')));
   const rows = await ev(`Array.from(document.querySelectorAll('.story-end .story-slip-row')).map((e) => e.textContent)`);
   report(rows.length === 2 && rows[0].endsWith(`${n.two}%`) && rows[1].endsWith(`${n.one}%`), `end: the receipt rows end with the clip numbers (${JSON.stringify(rows)})`);
   const bars = await ev(`Array.from(document.querySelectorAll('.story-end .story-slip-bar > span')).map((e) => e.style.width)`);
@@ -394,16 +415,20 @@ async function run() {
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await sleep(800);
-  await parkAt('sit-again');
-  await touch([[195, 500]]); await waitFor(async () => !!(await ds()).shown, 3000, 40);
-  report((await beat()) === 'sit-again' && (await box()).kind === 'think', `phone: a tap is a press, the line opens (beat ${await beat()})`);
+  await runToLine('sit-again');
+  await touch([[195, 500]]); await waitFor(async () => (await dv()).done, 3000, 40);
+  await act({ type: 'pause' });
+  report((await beat()) === 'sit-again' && (await box()).kind === 'think' && (await box()).typed === (await box()).text, `phone: a tap is a press, it finishes the typing of the line on screen and the beat stays (beat ${await beat()})`);
   await parkAt('sit-again');
   await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await sleep(300);
   report((await beat()) === 'sit-again' && (await ds()).shown === null, `phone: a vertical swipe up on a seat beat is the head turn, not a press (beat ${await beat()})`);
-  await parkAt('leave');
-  await openLeaveLine(() => touch([[195, 600], [195, 560], [195, 520], [195, 480]]));
-  await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await waitBeat('end');
-  report((await beat()) === 'end', `phone: swipe up on a beat with no line left -> next (got ${await beat()})`);
+  await runToLine('leave'); // the friend's "Bye!" is the one line of leave
+  await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await sleep(300);
+  const sl = await ds();
+  report((await beat()) === 'leave' && sl.shown === null && sl.k === 1, `phone: swipe up closes the "Bye!" and does not move the walk: same beat, no next beat (got ${await beat()}, script ${JSON.stringify(sl)})`);
+  await touch([[195, 600], [195, 560], [195, 520], [195, 480]]); await sleep(300);
+  report((await beat()) === 'leave', `phone: swipe up with no line left on leave does not cut the walk forward (got ${await beat()})`);
+  await act({ type: 'pause' });
   await parkAt('sit-mine');
   await touch([[80, 400], [130, 404], [200, 408], [280, 410]]); await sleep(300);
   report((await beat()) === 'sit-mine' && (await ds()).shown === null, `phone: horizontal drag on a seat beat is not a press: same beat, no line opened (got ${await beat()})`);
@@ -416,6 +441,18 @@ async function run() {
 
   // every beat, and on it every line of the script (opened by presses on the frozen clock): on screen, readable, clear of the chips
   // and of each other. Run on the phone (390 wide, touch) and on the desktop (1280 wide).
+  // Open line k of the beat we are parked on. At the door a press brings the next message. Elsewhere the line opens by itself at its
+  // own `at`: close the line before it with a press, let the clock run just long enough (set local to the `at`), hold it again, and
+  // finish the typing of a think line with one press.
+  const showLine = async (id, k) => {
+    if (id === 'wait') { await press(); return; }
+    const line = SCRIPT[id].lines[k];
+    for (let n = 0; n < 3 && (await ds()).shown; n++) await press();
+    await ev(`window.__cafe.storyAct({ type: 'resume' }); window.__cafe.story.local = ${line.at}; true`);
+    await waitFor(async () => { const o = await ds(); return !!o.shown && o.shown.k === k; }, 3000, 20);
+    await act({ type: 'pause' });
+    if (line.kind === 'think') await press();
+  };
   const sweep = async (label, maxRows) => {
     for (const id of BEAT_IDS) {
       await parkAt(id);
@@ -424,11 +461,14 @@ async function run() {
       const lines = SCRIPT[id].lines;
       for (let k = -1; k < lines.length; k++) { // k = -1: the beat before any line
         if (k < 0 && lines.length) continue;
-        if (k >= 0) { await press(); if (lines[k].kind === 'think') await press(); await sleep(350); } // open line k; a think line also needs its typing finished
+        if (k >= 0) { await showLine(id, k); await sleep(350); } // open line k (a think line is also finished by one press)
         const tag = k < 0 ? `${label} ${id}` : `${label} ${id} line ${k + 1}`;
         if (k >= 0) { const shown = await box(); report(sameLine(shown, lines[k]) && (await beat()) === id, `${tag}: the screen shows "${lines[k].text.slice(0, 40)}" (${shown.kind})`); }
         const info = await ev(`(() => {
           const W = innerWidth, H = innerHeight, bad = [], small = [], hit = [];
+          // the caption chip slides above the talk box over 0.2 s; on the frozen clock headless Chrome can stop drawing frames mid-slide,
+          // so the slide is finished here and the resting layout is what gets measured
+          { const cb = document.querySelector('.cafe-bottom'); if (cb && cb.getAnimations) for (const an of cb.getAnimations()) { try { an.finish(); } catch { /* endless */ } } }
           const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
           const all = (sel) => [...document.querySelectorAll(sel)].filter(vis);
           const rc = (e) => e.getBoundingClientRect();
@@ -445,7 +485,7 @@ async function run() {
           if (talk && who && vis(who)) { const w = rc(who); talk.top = Math.min(talk.top, w.top); } // the "Me" tab sits on the top edge
           const over = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
           const check = (name, A, sels) => { // every visible A against every visible element of the selectors
-            for (const sel of sels) for (const e of all(sel)) for (const a of A) if (over(a, rc(e))) hit.push(name + ' over ' + sel + (e.textContent ? ' "' + e.textContent.trim().slice(0, 16) + '"' : ''));
+            for (const sel of sels) for (const e of all(sel)) for (const a of A) if (over(a, rc(e))) hit.push(name + ' over ' + sel + (e.textContent ? ' "' + e.textContent.trim().slice(0, 16) + '"' : '') + ' (top/bottom ' + [a.top, a.bottom, rc(e).top, rc(e).bottom].map(Math.round).join(' ') + ')');
           };
           const one = (sel) => all(sel).map(rc);
           if (talk) check('talk box', [talk], ['.cafe-bub.edge', '.cafe-mark-chip', '.cafe-em', '.story-ctrls', '.story-obj', '.cafe-caption', '.cafe-hint', '.story-tap']);
@@ -575,7 +615,7 @@ async function run() {
     await sleep(500);
     const r = await ev(`(async () => {
       const md = await import('./cafe/marks-data.js'), hd = await import('./cafe/hearing-data.js');
-      const clip = await (await fetch('clips/cafe_v5.json')).json(), scene = await (await fetch('scenes/coffee_shop_v5.json')).json();
+      const clip = await (await fetch('clips/${CLIP_NAME}.json')).json(), scene = await (await fetch('scenes/${SCENE}.json')).json();
       const cam = window.__cafe.camera; cam.updateMatrixWorld();
       const stage = document.querySelector('.cafe-stage'), w = stage.clientWidth, h = stage.clientHeight;
       const t = window.__cafe.getT(), V = cam.position.constructor;
@@ -639,7 +679,9 @@ async function run() {
   report(advanced, 'index.html live: café audio time() advances');
   report(samples >= 8 && maxDrift <= 0.3, `index.html live: café audio time tracks the story clip time within 0.3 s (worst drift ${maxDrift.toFixed(3)} s over ${samples} samples)`);
   const res = await ev(`performance.getEntriesByType('resource').map((r) => r.name)`);
-  report(res.some((n) => /clips\/street\.mp3/.test(n)) && res.some((n) => /clips\/cafe_v5\.mp3/.test(n)), 'index.html live: street and café audio files both loaded');
+  report(res.some((n) => /clips\/street\.mp3/.test(n)) && res.some((n) => n.includes(`clips/${CLIP_NAME}.mp3`)) && res.some((n) => /clips\/tune\.mp3/.test(n)), 'index.html live: street, tune and café audio files all three loaded');
+  const tuneState = await ev(`(() => { const m = window.__cafe.music; return { has: !!m, playing: !!(m && m.playing()) }; })()`);
+  report(tuneState.has && tuneState.playing, `index.html live: the tune (window.__cafe.music) exists and is playing once the café sound runs (has ${tuneState.has}, playing ${tuneState.playing})`);
   // plain cafe.html (not story): Play makes time advance, slider max is 74
   await cdp.send('Page.navigate', { url: URL.replace('?story=1', '') });
   await sleep(500);
@@ -825,6 +867,38 @@ async function run() {
       title: document.querySelector('.story-chapter-title') ? document.querySelector('.story-chapter-title').textContent : null })`);
     report(!after.card && !after.cls, 'loading: the card is gone once the first frame is up');
     report(after.i === 0 && !after.paused && after.local > 0.3, `loading: the walk plays by itself right after (beat ${BEAT_IDS[after.i]}, ${after.local.toFixed(2)} s in, not paused)`);
+  }
+
+  // 14. a tap never cuts the walk forward: five real clicks on empty stage, 120 ms apart, on every beat outside the door, with the clock running
+  {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await sleep(500);
+    for (const id of ['street', 'enter', 'sit-two', 'sit-mine', 'coffee', 'sit-again', 'leave']) {
+      await act({ type: 'jump', id }); await act({ type: 'resume' });
+      const a0 = await st();
+      await sleep(300);
+      for (let n = 0; n < 5; n++) { await click(640, 200); await sleep(120); }
+      const a1 = await st();
+      report(BEAT_IDS[a1.i] === id && a1.local - a0.local < 1.5, `14. ${id}: five clicks on empty stage 120 ms apart leave the walk where it is (beat ${BEAT_IDS[a1.i]}, local ${a0.local.toFixed(2)} -> ${a1.local.toFixed(2)} s)`);
+    }
+    // sit-two: a click finishes the typing of the first line, the next click closes it, and the second line comes only at its own time
+    const S2 = SCRIPT['sit-two'].lines;
+    await act({ type: 'jump', id: 'sit-two' }); await act({ type: 'resume' });
+    await waitFor(async () => (await ds()).shown && (await ds()).shown.k === 0, 3000, 20);
+    await click(640, 200); await waitFor(async () => (await dv()).done, 3000, 20);
+    const g1 = await box(), g1s = await ds();
+    report(g1.kind === 'think' && g1.typed === S2[0].text && !!g1s.shown && g1s.shown.k === 0 && (await beat()) === 'sit-two', `14. sit-two: one click finishes the typing of the first line (typed "${g1.typed}")`);
+    await click(640, 200); await waitFor(async () => (await box()).kind === null, 3000, 20);
+    const gc = await st(), gcs = await ds();
+    report((await box()).kind === null && gcs.shown === null && gcs.k === 1 && (await beat()) === 'sit-two', `14. sit-two: the next click closes it (box ${(await box()).kind}, k ${gcs.k}, local ${gc.local.toFixed(2)} s)`);
+    await sleep(300);
+    const gl = await st(), gls = await ds();
+    report(S2[1].at - gl.local > 0.6 ? gls.shown === null && (await box()).kind === null : true, `14. sit-two: 0.3 s after the closing click the second line is not on screen (its \`at\` is ${S2[1].at} s; local ${gl.local.toFixed(2)} s)`);
+    await waitFor(async () => !!(await ds()).shown, 6000, 20);
+    const go = await st(), gos = await ds();
+    report(gos.shown.k === 1 && go.local >= S2[1].at && go.local < S2[1].at + 1 && sameLine(await box(), S2[1]), `14. sit-two: the second line appears only once local has reached its \`at\` (${S2[1].at} s; local ${go.local.toFixed(2)} s)`);
+    await act({ type: 'pause' });
   }
 
   await sleep(300);

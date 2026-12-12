@@ -39,23 +39,24 @@ the beat table in `story.js` (street, wait, enter, sit-two, switch, sit-mine, co
 the camera, the café and street sound, the marks and the screen layer. The words are a script in `dialogue-data.js`:
 per beat an objective line and a list of lines (the inner voice in a talk box, chapter cards, the friend's messages
 on the phone at the door, the friend's "Bye!" in a speech bubble over his head). A line opens at its time, an inner-voice line types out, it stays 4.5 s (or its own shorter hold where a beat is short) and moves on by
-itself; a press (click or tap on empty stage, Space, Enter, Right, wheel down, swipe up outside the seat) moves the script one step at once: finish the typing,
-then the next line, then the next beat. Left and wheel up go back a beat; a swipe down does nothing, and on a seated beat a touch drag turns the head and is never a press. Everyone stops at the door (`wait` has no
+itself; a press (click or tap on empty stage, Space, Enter, Right, wheel down, swipe up outside the seat) only finishes the typing of the line on screen or closes it; it never moves the walk, and the next line opens by itself at its own time.
+At the door a press is one step: it brings the next message, and with none left it walks in. With reduced motion, while the walk is paused (how that visitor starts), a press still steps through the lines and the beats. Left and wheel up go back a beat; a swipe down does nothing, and on a seated beat a touch drag turns the head and is never a press. Everyone stops at the door (`wait` has no
 length): three messages arrive on the raised phone, it goes back to its feed, and the walk stands there until a press;
 from that press the rest plays by itself, 74 s. The messages are DOM text laid over the 3D phone's screen
 (`hand.js` `threadRect`, `storyui.js` `placeThread`), because the pixel pass cannot carry a sentence on a phone screen.
 On the street the title card starts big in the centre, then flies to the chalk A-board on the sidewalk (`layout.js` `CHALK_SIGN`, built in `outdoor.js`; `signRect` gives its place on screen, `storyui.js` `placeSign` moves the card) and fades there.
 The screen layer also carries Pause, Stay, the ear chip and Sound (no sideways scroll at 390 px, 14 px
 minimum text; every control is at least 24 px, shows a focus ring and is reached by Tab). On the end beat the street
-dims and a big receipt shows the two numbers with bars (two ears 68%, one ear 11% on this clip, read from
-`clips/cafe_v5.json`, never typed), "walk in again" and one link, "the code".
+dims and a big receipt shows the two numbers with bars (two ears 52%, one ear 16% on this clip, read from
+the café clip's JSON, never typed), "walk in again" and one link, "the code".
 
 Story modules in `cafe/` (all plain ES modules):
 
 | file | job |
 |---|---|
 | `story.js` | the beat table and the pure state machine (clock, jump, Stay, click) |
-| `dialogue-data.js` | the script (`SCRIPT`) and its pure state machine: `dialogueTick`, `dialoguePress`, `dialogueView`; the two percentages are read from `clips/cafe_v5.json` |
+| `dialogue-data.js` | the script (`SCRIPT`) and its pure state machine: `dialogueTick`, `dialoguePress`, `dialogueView`; the two percentages are read from the café clip's JSON |
+| `clip.js` | the name of the café clip the site plays (`CLIP`, `SCENE`, `STYLE`): one line swaps the voice style; the node checks and the Python tests read it too |
 | `path.js` | the camera path: named waypoints and `poseAt(beatId, u)` in room metres |
 | `storycam.js` | puts the camera on the path for walking beats and hands seated beats to `firstperson.js` |
 | `storysound.js` | the per-beat sound table: café and street levels and which ear |
@@ -71,10 +72,22 @@ and the link to the code, and the café controls underneath (Play, time, Listen 
 the audio working.
 
 Honesty notes (computed from the model's output, which exists for the seat only):
+- The café clip is `clips/cafe_v6_words` (since 2026-12-11): the friend says hello as you walk in ("Hey! Over here!",
+  with his wave), the talk leaves gaps for your answers, he is quiet while you are at the counter, and after his "Bye!"
+  (on the bubble, 0.4 s into the leave beat) he says nothing. The voices are cartoon voices that say real words (style `words`,
+  Johnny's pick): a text-to-speech voice (Kokoro-82M) says each written line, then it is raised by 5 to 9 semitones and
+  played 1.12 times faster (`scripts/make_speech_v6.py`, needs the `tts` extra: `uv run --extra tts ...`). Each voice
+  fits the character's look (the friend and the man behind masculine, the guest on the left feminine).
+  The lines live in `src/secondear/scene/coffee_shop_v6.py` (`LINES`). A second style, `babble`, is built from the same
+  lines with the same pipeline and is the one-line swap: every letter is one short voiced grain of a LibriSpeech reader,
+  so the words cannot be understood by ear and only the bubbles show them (`clips/cafe_v6_babble`, 65% and 32%).
+  Rebuild: `render_cafe_v6.py <style>`, `export_cafe_v6.py <style>` (both models, GPU), `add_words_cafe_v6.py <style>`,
+  `clarity_cafe.py --clip ... --scene ...`, then `STYLE` in `cafe/clip.js`.
 - The café sound is computed for the seat only. On the walk in and during the coffee beat the same mix plays,
   turned down, and it is approximate.
 - Marks while walking stay at their room positions (door to seat, coffee), which is an approximation.
 - The street has sound but no marks; the model was not run on the street clip.
+- The marimba tune (`clips/tune.mp3`) plays on the street and at the door, fades out over the first 2.5 s of walking in, and returns at a quarter level on the end card. It is the walk's score, so the ear switch does not change it.
 
 ## Showcase: the pixel café
 
@@ -133,9 +146,9 @@ Scripts (need headless Chrome and the dev server on port 8777; they start one if
 - `scripts/check_overview_markers.mjs`: node check of the overview marker maths (`node scripts/check_overview_markers.mjs`).
 
 Checks (node; the browser ones need Chrome, the rest only node):
-- `scripts/check_story.mjs`: the beat table and state machine against `clips/cafe_v5.json`.
+- `scripts/check_story.mjs`: the beat table and state machine against the café clip (`cafe/clip.js`).
 - `scripts/check_dialogue.mjs`: the script and its state machine: every line fits when nobody presses, untouched the walk stands at the door, one press there shows every line once and ends 74 s later, a press never skips a line, at most 90 characters a line.
 - `scripts/check_path.mjs`: the camera path against the café layout, the street props and the walkers.
 - `scripts/check_story_sound.mjs`: the per-beat sound table against the beat table.
-- `scripts/check_marks.mjs`: the sound-marks data against `clips/cafe_v5.json`.
-- `scripts/check_story_input.mjs`: the walk in real headless Chrome (presses step the script; click, wheel, keys, Stay, Pause, swipe, end card; untouched the walk waits at the door with the messages on the phone, then one press there runs the 74 s to the end card with every line once; 390 px, 14 px floor, no console errors).
+- `scripts/check_marks.mjs`: the sound-marks data against the café clip (`cafe/clip.js`).
+- `scripts/check_story_input.mjs`: the walk in real headless Chrome (a press finishes or closes the line and never cuts the walk forward, except at the door; click, wheel, keys, Stay, Pause, swipe, end card; untouched the walk waits at the door with the messages on the phone, then one press there runs the 74 s to the end card with every line once; 390 px, 14 px floor, no console errors).

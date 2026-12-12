@@ -144,6 +144,21 @@ def test_the_old_viewer_scripts_are_gone():
     assert (WEB / "scenes" / "coffee_shop_v5.json").is_file()
 
 
+def test_the_cafe_clip_is_named_in_one_place():
+    # web/cafe/clip.js names the clip; cafe.js builds its three file names from it and nothing else names a café clip
+    src = (WEB / "cafe" / "clip.js").read_text(encoding="utf-8")
+    style = re.search(r"export const STYLE = '(\w+)';", src).group(1)
+    assert style in ("babble", "words")
+    for f in (f"clips/cafe_v6_{style}.json", f"clips/cafe_v6_{style}.mp3", f"scenes/coffee_shop_v6_{style}.json"):
+        assert (WEB / f).is_file(), f
+    assert (WEB / "clips" / f"cafe_v6_{style}.json").stat().st_size < 2 * 1024 * 1024
+    cafe = (WEB / "cafe" / "cafe.js").read_text(encoding="utf-8")
+    for needle in ("fetch(`scenes/${SCENE}.json`)", "fetch(`clips/${CLIP}.json`)", "createAudio(`clips/${CLIP}.mp3`"):
+        assert needle in cafe, needle
+    for js in (WEB / "cafe").glob("*.js"):
+        assert not re.search(r"['`](clips/cafe_v\d|scenes/coffee_shop_v\d)", js.read_text(encoding="utf-8")), js.name
+
+
 def test_no_link_to_the_write_up_page_is_left():
     root = WEB.parent
     gone = "details" + ".html"

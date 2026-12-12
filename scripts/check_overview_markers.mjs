@@ -3,10 +3,11 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { CLIP, SCENE } from '../web/cafe/clip.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v5.json'), 'utf8'));
-const scene = JSON.parse(readFileSync(path.join(root, 'web/scenes/coffee_shop_v5.json'), 'utf8'));
+const clip = JSON.parse(readFileSync(path.join(root, `web/clips/${CLIP}.json`), 'utf8'));
+const scene = JSON.parse(readFileSync(path.join(root, `web/scenes/${SCENE}.json`), 'utf8'));
 const { markerData } = await import(pathToFileURL(path.join(root, 'web/cafe/markers.js')).href);
 
 // independent great-circle angle (azimuth + elevation), same 20 degree threshold as the showcase

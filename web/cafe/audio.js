@@ -185,7 +185,8 @@ export function createAudio(url, opts = {}) {
   return api;
 }
 
-// Second looping clip for the street: same graph as createAudio, looping over the whole buffer.
+// Second looping clip for the street: same graph as createAudio, looping over the whole buffer,
+// or over the first opts.loopLen seconds (the tune: an mp3 can decode a few milliseconds longer than its loop).
 export function createStreetAudio(url, opts = {}) {
-  return createAudio(url, { ...opts, loop: true, loopLen: Infinity });
+  return createAudio(url, { ...opts, loop: true, loopLen: opts.loopLen || Infinity });
 }

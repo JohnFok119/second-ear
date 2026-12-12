@@ -1,0 +1,1401 @@
+{
+  "name": "coffee_shop_v6_babble",
+  "style": "babble",
+  "duration_s": 74.0,
+  "fs": 48000,
+  "room": {
+    "name": "auditorium3",
+    "rt60": 0.67,
+    "brir": "TU Berlin Auditorium 3",
+    "head": "KEMAR"
+  },
+  "bed": {
+    "files": [
+      "445094",
+      "252704"
+    ],
+    "snr_db": 15.0,
+    "second_rel_db": -3.0,
+    "dirs": 8,
+    "seed": 7
+  },
+  "beats": {
+    "enter": [
+      0,
+      7
+    ],
+    "sit-two": [
+      7,
+      30
+    ],
+    "switch": [
+      30,
+      33
+    ],
+    "sit-mine": [
+      33,
+      48
+    ],
+    "coffee": [
+      48,
+      60
+    ],
+    "sit-again": [
+      60,
+      66.5
+    ],
+    "leave": [
+      66.5,
+      74
+    ]
+  },
+  "sources": [
+    {
+      "id": "door_open_1",
+      "label": "Door opens",
+      "class": 7,
+      "kind": "door",
+      "track": "door_open_1",
+      "az_deg": 50.0,
+      "el_deg": -0.72,
+      "dist_m": 3.97,
+      "brir_idx": 240,
+      "intervals": [
+        [
+          1.0,
+          2.25
+        ]
+      ],
+      "clip_offset_s": 0.0,
+      "gain_db": -14.0,
+      "clip": {
+        "fname": "352439",
+        "url": "https://freesound.org/s/352439/"
+      },
+      "clip_offsets_s": [
+        0.0
+      ]
+    },
+    {
+      "id": "walk_1_0",
+      "label": "Footsteps, passing on my left",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_1",
+      "az_deg": 60.0,
+      "el_deg": -0.72,
+      "dist_m": 3.97,
+      "brir_idx": 180,
+      "intervals": [
+        [
+          2.0,
+          3.0
+        ]
+      ],
+      "clip_offset_s": 0.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "118985",
+        "url": "https://freesound.org/s/118985/"
+      }
+    },
+    {
+      "id": "walk_1_1",
+      "label": "Footsteps, passing on my left",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_1",
+      "az_deg": 80.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 63,
+      "intervals": [
+        [
+          3.0,
+          4.0
+        ]
+      ],
+      "clip_offset_s": 1.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "118985",
+        "url": "https://freesound.org/s/118985/"
+      }
+    },
+    {
+      "id": "talk_front",
+      "label": "Talking, in front",
+      "class": 0,
+      "kind": "voice",
+      "track": "talk_front",
+      "az_deg": -0.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 365,
+      "intervals": [
+        [
+          3.5,
+          4.61
+        ],
+        [
+          5.2,
+          7.064
+        ],
+        [
+          7.6,
+          9.892
+        ],
+        [
+          10.5,
+          11.674
+        ],
+        [
+          19.5,
+          23.758
+        ],
+        [
+          24.6,
+          28.538
+        ],
+        [
+          33.2,
+          35.626
+        ],
+        [
+          42.0,
+          47.42
+        ],
+        [
+          60.3,
+          62.368
+        ],
+        [
+          63.5,
+          65.934
+        ],
+        [
+          66.9,
+          67.116
+        ]
+      ],
+      "clip_offset_s": 3.5,
+      "gain_db": 0.0,
+      "clip": {
+        "fname": "talk_front (masculine, babble grains of LibriSpeech reader 251)",
+        "path": "speech_v6/babble/talk_front.wav",
+        "look": "masculine"
+      },
+      "clip_offsets_s": [
+        3.5,
+        5.2,
+        7.6,
+        10.5,
+        19.5,
+        24.6,
+        33.2,
+        42.0,
+        60.3,
+        63.5,
+        66.9
+      ]
+    },
+    {
+      "id": "door_close_1",
+      "label": "Door closes",
+      "class": 7,
+      "kind": "door",
+      "track": "door_close_1",
+      "az_deg": 50.0,
+      "el_deg": -0.72,
+      "dist_m": 3.97,
+      "brir_idx": 240,
+      "intervals": [
+        [
+          4.0,
+          5.0
+        ]
+      ],
+      "clip_offset_s": 2.6,
+      "gain_db": -14.0,
+      "clip": {
+        "fname": "352439",
+        "url": "https://freesound.org/s/352439/"
+      },
+      "clip_offsets_s": [
+        2.6
+      ]
+    },
+    {
+      "id": "walk_1_2",
+      "label": "Footsteps, passing on my left",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_1",
+      "az_deg": 100.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 124,
+      "intervals": [
+        [
+          4.0,
+          5.0
+        ]
+      ],
+      "clip_offset_s": 2.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "118985",
+        "url": "https://freesound.org/s/118985/"
+      }
+    },
+    {
+      "id": "walk_1_3",
+      "label": "Footsteps, passing on my left",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_1",
+      "az_deg": 120.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 4,
+      "intervals": [
+        [
+          5.0,
+          6.0
+        ]
+      ],
+      "clip_offset_s": 3.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "118985",
+        "url": "https://freesound.org/s/118985/"
+      }
+    },
+    {
+      "id": "walk_1_4",
+      "label": "Footsteps, passing on my left",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_1",
+      "az_deg": 159.59,
+      "el_deg": -1.95,
+      "dist_m": 2.93,
+      "brir_idx": 956,
+      "intervals": [
+        [
+          6.0,
+          7.0
+        ]
+      ],
+      "clip_offset_s": 4.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "118985",
+        "url": "https://freesound.org/s/118985/"
+      }
+    },
+    {
+      "id": "grinder",
+      "label": "Coffee grinder",
+      "class": 5,
+      "kind": "machine",
+      "track": "grinder",
+      "az_deg": -129.5,
+      "el_deg": -0.52,
+      "dist_m": 5.49,
+      "brir_idx": 1009,
+      "intervals": [
+        [
+          8.0,
+          16.2
+        ],
+        [
+          62.0,
+          70.2
+        ]
+      ],
+      "clip_offset_s": 0.0,
+      "gain_db": -5.0,
+      "clip": {
+        "fname": "56563",
+        "url": "https://freesound.org/s/56563/"
+      },
+      "clip_offsets_s": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "talk_left",
+      "label": "Talking, on my left",
+      "class": 0,
+      "kind": "voice",
+      "track": "talk_left",
+      "az_deg": 90.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 3,
+      "intervals": [
+        [
+          12.3,
+          17.128
+        ],
+        [
+          36.2,
+          41.206
+        ]
+      ],
+      "clip_offset_s": 12.3,
+      "gain_db": 0.0,
+      "clip": {
+        "fname": "talk_left (feminine, babble grains of LibriSpeech reader 3536)",
+        "path": "speech_v6/babble/talk_left.wav",
+        "look": "feminine"
+      },
+      "clip_offsets_s": [
+        12.3,
+        36.2
+      ]
+    },
+    {
+      "id": "laugh_behind",
+      "label": "Laugh, behind",
+      "class": 4,
+      "kind": "laugh",
+      "track": "laugh_behind",
+      "az_deg": 159.59,
+      "el_deg": -1.95,
+      "dist_m": 2.93,
+      "brir_idx": 956,
+      "intervals": [
+        [
+          12.5,
+          14.0
+        ],
+        [
+          39.5,
+          40.699
+        ]
+      ],
+      "clip_offset_s": 12.5,
+      "gain_db": 0.0,
+      "clip": {
+        "fname": "345023",
+        "url": "https://freesound.org/s/345023/",
+        "path": "speech_v6/babble/laugh_behind.wav",
+        "look": "feminine",
+        "raised": [
+          1.351,
+          1.499
+        ]
+      },
+      "clip_offsets_s": [
+        12.5,
+        39.5
+      ]
+    },
+    {
+      "id": "talk_behind",
+      "label": "Talking, behind",
+      "class": 0,
+      "kind": "voice",
+      "track": "talk_behind",
+      "az_deg": 179.59,
+      "el_deg": -1.95,
+      "dist_m": 2.93,
+      "brir_idx": 836,
+      "intervals": [
+        [
+          18.0,
+          21.688
+        ],
+        [
+          22.6,
+          25.574
+        ],
+        [
+          26.3,
+          27.478
+        ],
+        [
+          37.0,
+          40.596
+        ],
+        [
+          41.4,
+          43.466
+        ]
+      ],
+      "clip_offset_s": 18.0,
+      "gain_db": 0.0,
+      "clip": {
+        "fname": "talk_behind (masculine, babble grains of LibriSpeech reader 1272)",
+        "path": "speech_v6/babble/talk_behind.wav",
+        "look": "masculine"
+      },
+      "clip_offsets_s": [
+        18.0,
+        22.6,
+        26.3,
+        37.0,
+        41.4
+      ]
+    },
+    {
+      "id": "walk_2_0",
+      "label": "Footsteps, behind then across",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_2",
+      "az_deg": -150.41,
+      "el_deg": -1.95,
+      "dist_m": 2.93,
+      "brir_idx": 656,
+      "intervals": [
+        [
+          49.5,
+          50.5
+        ]
+      ],
+      "clip_offset_s": 0.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "172361",
+        "url": "https://freesound.org/s/172361/"
+      }
+    },
+    {
+      "id": "walk_2_1",
+      "label": "Footsteps, behind then across",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_2",
+      "az_deg": -110.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 1025,
+      "intervals": [
+        [
+          50.5,
+          51.5
+        ]
+      ],
+      "clip_offset_s": 1.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "172361",
+        "url": "https://freesound.org/s/172361/"
+      }
+    },
+    {
+      "id": "walk_2_2",
+      "label": "Footsteps, behind then across",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_2",
+      "az_deg": -70.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 785,
+      "intervals": [
+        [
+          51.5,
+          52.5
+        ]
+      ],
+      "clip_offset_s": 2.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "172361",
+        "url": "https://freesound.org/s/172361/"
+      }
+    },
+    {
+      "id": "walk_2_3",
+      "label": "Footsteps, behind then across",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_2",
+      "az_deg": -30.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 545,
+      "intervals": [
+        [
+          52.5,
+          53.5
+        ]
+      ],
+      "clip_offset_s": 3.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "172361",
+        "url": "https://freesound.org/s/172361/"
+      }
+    },
+    {
+      "id": "walk_2_4",
+      "label": "Footsteps, behind then across",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_2",
+      "az_deg": 10.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 305,
+      "intervals": [
+        [
+          53.5,
+          54.5
+        ]
+      ],
+      "clip_offset_s": 4.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "172361",
+        "url": "https://freesound.org/s/172361/"
+      }
+    },
+    {
+      "id": "walk_2_5",
+      "label": "Footsteps, behind then across",
+      "class": 6,
+      "kind": "steps",
+      "track": "walk_2",
+      "az_deg": 40.0,
+      "el_deg": -0.72,
+      "dist_m": 3.97,
+      "brir_idx": 300,
+      "intervals": [
+        [
+          54.5,
+          55.5
+        ]
+      ],
+      "clip_offset_s": 5.0,
+      "gain_db": -6.0,
+      "clip": {
+        "fname": "172361",
+        "url": "https://freesound.org/s/172361/"
+      }
+    },
+    {
+      "id": "door_open_2",
+      "label": "Door opens",
+      "class": 7,
+      "kind": "door",
+      "track": "door_open_2",
+      "az_deg": 50.0,
+      "el_deg": -0.72,
+      "dist_m": 3.97,
+      "brir_idx": 240,
+      "intervals": [
+        [
+          55.0,
+          56.25
+        ]
+      ],
+      "clip_offset_s": 0.0,
+      "gain_db": -14.0,
+      "clip": {
+        "fname": "352439",
+        "url": "https://freesound.org/s/352439/"
+      },
+      "clip_offsets_s": [
+        0.0
+      ]
+    },
+    {
+      "id": "laugh_right",
+      "label": "Laugh, on my right",
+      "class": 4,
+      "kind": "laugh",
+      "track": "laugh_right",
+      "az_deg": -90.0,
+      "el_deg": -3.81,
+      "dist_m": 1.5,
+      "brir_idx": 905,
+      "intervals": [
+        [
+          56.0,
+          59.247
+        ]
+      ],
+      "clip_offset_s": 56.0,
+      "gain_db": 0.0,
+      "clip": {
+        "fname": "89286",
+        "url": "https://freesound.org/s/89286/",
+        "path": "speech_v6/babble/laugh_right.wav",
+        "look": "masculine",
+        "raised": [
+          1.25
+        ]
+      },
+      "clip_offsets_s": [
+        56.0
+      ]
+    },
+    {
+      "id": "door_close_2",
+      "label": "Door closes",
+      "class": 7,
+      "kind": "door",
+      "track": "door_close_2",
+      "az_deg": 50.0,
+      "el_deg": -0.72,
+      "dist_m": 3.97,
+      "brir_idx": 240,
+      "intervals": [
+        [
+          58.0,
+          59.0
+        ]
+      ],
+      "clip_offset_s": 2.6,
+      "gain_db": -14.0,
+      "clip": {
+        "fname": "352439",
+        "url": "https://freesound.org/s/352439/"
+      },
+      "clip_offsets_s": [
+        2.6
+      ]
+    }
+  ],
+  "credits": [
+    {
+      "title": "Laugh1 (played faster)",
+      "uploader": "leszekstan",
+      "license": "CC0",
+      "url": "https://freesound.org/s/345023/"
+    },
+    {
+      "title": "ccc_laughter.wav (played faster)",
+      "uploader": "uair01",
+      "license": "CC-BY-3.0",
+      "url": "https://freesound.org/s/89286/"
+    },
+    {
+      "title": "coffeegrinder.wav",
+      "uploader": "guitarguy1985",
+      "license": "CC0",
+      "url": "https://freesound.org/s/56563/"
+    },
+    {
+      "title": "Wooden Door, Open, Soft Close, Hard Close",
+      "uploader": "Kinoton",
+      "license": "CC0",
+      "url": "https://freesound.org/s/352439/"
+    },
+    {
+      "title": "male-foot-walk-marble-stereo.aif",
+      "uploader": "ragamuffin",
+      "license": "CC0",
+      "url": "https://freesound.org/s/118985/"
+    },
+    {
+      "title": "High heels on wooden floor, approaching",
+      "uploader": "avakas",
+      "license": "CC-BY-3.0",
+      "url": "https://freesound.org/s/172361/"
+    },
+    {
+      "title": "LibriSpeech dev-clean, reader 251 Mark Nelson (short voiced grains, played faster, as a masculine babble voice)",
+      "uploader": "Panayotov et al.",
+      "license": "CC-BY-4.0",
+      "url": "https://www.openslr.org/12"
+    },
+    {
+      "title": "LibriSpeech dev-clean, reader 3536 Arielle Lipshaw (short voiced grains, played faster, as a feminine babble voice)",
+      "uploader": "Panayotov et al.",
+      "license": "CC-BY-4.0",
+      "url": "https://www.openslr.org/12"
+    },
+    {
+      "title": "LibriSpeech dev-clean, reader 1272 John Rose (short voiced grains, played faster, as a masculine babble voice)",
+      "uploader": "Panayotov et al.",
+      "license": "CC-BY-4.0",
+      "url": "https://www.openslr.org/12"
+    },
+    {
+      "title": "Coffeehouse Ambience (café bed)",
+      "uploader": "mars_98",
+      "license": "CC-BY-4.0",
+      "url": "https://freesound.org/s/445094"
+    },
+    {
+      "title": "140812_Vienna_CafeZentral_R.wav (second café bed)",
+      "uploader": "blaukreuz",
+      "license": "CC0",
+      "url": "https://freesound.org/s/252704"
+    },
+    {
+      "title": "Binaural room impulse responses, Auditorium 3 (KEMAR), Wierstorf and Geier",
+      "uploader": "TU Berlin",
+      "license": "CC-BY-4.0",
+      "url": "https://doi.org/10.5281/zenodo.160749"
+    }
+  ],
+  "utterances": {
+    "talk_front": [
+      {
+        "id": "talk_front_00",
+        "t0": 3.5,
+        "t1": 4.61,
+        "text": "Hey! Over here!"
+      },
+      {
+        "id": "talk_front_01",
+        "t0": 5.2,
+        "t1": 7.064,
+        "text": "Hello! So good to see you."
+      },
+      {
+        "id": "talk_front_02",
+        "t0": 7.6,
+        "t1": 9.892,
+        "text": "It is loud in here today, isn't it?"
+      },
+      {
+        "id": "talk_front_03",
+        "t0": 10.5,
+        "t1": 11.674,
+        "text": "How was your week?"
+      },
+      {
+        "id": "talk_front_04",
+        "t0": 19.5,
+        "t1": 23.758,
+        "text": "Mine was busy. We moved offices and I still can't find my mug."
+      },
+      {
+        "id": "talk_front_05",
+        "t0": 24.6,
+        "t1": 28.538,
+        "text": "Oh, and I tried the new noodle place. You would love it."
+      },
+      {
+        "id": "talk_front_06",
+        "t0": 33.2,
+        "t1": 35.626,
+        "text": "So, what are you doing this weekend?"
+      },
+      {
+        "id": "talk_front_07",
+        "t0": 42.0,
+        "t1": 47.42,
+        "text": "We should go hiking if the weather holds. The trail by the lake is open again."
+      },
+      {
+        "id": "talk_front_08",
+        "t0": 60.3,
+        "t1": 62.368,
+        "text": "You're back! Was there a line?"
+      },
+      {
+        "id": "talk_front_09",
+        "t0": 63.5,
+        "t1": 65.934,
+        "text": "Okay, I have to run. This was fun!"
+      },
+      {
+        "id": "talk_front_10",
+        "t0": 66.9,
+        "t1": 67.116,
+        "text": "Bye!"
+      }
+    ],
+    "talk_left": [
+      {
+        "id": "talk_left_00",
+        "t0": 12.3,
+        "t1": 17.128,
+        "text": "No way, you got the tickets? I have wanted to see that show for ages."
+      },
+      {
+        "id": "talk_left_01",
+        "t0": 36.2,
+        "t1": 41.206,
+        "text": "And then the cat knocked the whole plant off the shelf. Dirt everywhere."
+      }
+    ]
+  },
+  "transcripts": {
+    "talk_front": "Hey! Over here! Hello! So good to see you. It is loud in here today, isn't it? How was your week? Mine was busy. We moved offices and I still can't find my mug. Oh, and I tried the new noodle place. You would love it. So, what are you doing this weekend? We should go hiking if the weather holds. The trail by the lake is open again. You're back! Was there a line? Okay, I have to run. This was fun! Bye!",
+    "talk_left": "No way, you got the tickets? I have wanted to see that show for ages. And then the cat knocked the whole plant off the shelf. Dirt everywhere."
+  },
+  "words": {
+    "talk_front": [
+      {
+        "w": "hey",
+        "t0": 3.5,
+        "t1": 3.704
+      },
+      {
+        "w": "over",
+        "t0": 3.984,
+        "t1": 4.256
+      },
+      {
+        "w": "here",
+        "t0": 4.326,
+        "t1": 4.598
+      },
+      {
+        "w": "hello",
+        "t0": 5.2,
+        "t1": 5.54
+      },
+      {
+        "w": "so",
+        "t0": 5.82,
+        "t1": 5.956
+      },
+      {
+        "w": "good",
+        "t0": 6.026,
+        "t1": 6.298
+      },
+      {
+        "w": "to",
+        "t0": 6.368,
+        "t1": 6.504
+      },
+      {
+        "w": "see",
+        "t0": 6.574,
+        "t1": 6.778
+      },
+      {
+        "w": "you",
+        "t0": 6.848,
+        "t1": 7.052
+      },
+      {
+        "w": "it",
+        "t0": 7.6,
+        "t1": 7.736
+      },
+      {
+        "w": "is",
+        "t0": 7.806,
+        "t1": 7.942
+      },
+      {
+        "w": "loud",
+        "t0": 8.012,
+        "t1": 8.284
+      },
+      {
+        "w": "in",
+        "t0": 8.354,
+        "t1": 8.49
+      },
+      {
+        "w": "here",
+        "t0": 8.56,
+        "t1": 8.832
+      },
+      {
+        "w": "today",
+        "t0": 8.902,
+        "t1": 9.242
+      },
+      {
+        "w": "isn't",
+        "t0": 9.402,
+        "t1": 9.674
+      },
+      {
+        "w": "it",
+        "t0": 9.744,
+        "t1": 9.88
+      },
+      {
+        "w": "how",
+        "t0": 10.5,
+        "t1": 10.704
+      },
+      {
+        "w": "was",
+        "t0": 10.774,
+        "t1": 10.978
+      },
+      {
+        "w": "your",
+        "t0": 11.048,
+        "t1": 11.32
+      },
+      {
+        "w": "week",
+        "t0": 11.39,
+        "t1": 11.662
+      },
+      {
+        "w": "mine",
+        "t0": 19.5,
+        "t1": 19.772
+      },
+      {
+        "w": "was",
+        "t0": 19.842,
+        "t1": 20.046
+      },
+      {
+        "w": "busy",
+        "t0": 20.116,
+        "t1": 20.388
+      },
+      {
+        "w": "we",
+        "t0": 20.668,
+        "t1": 20.804
+      },
+      {
+        "w": "moved",
+        "t0": 20.874,
+        "t1": 21.214
+      },
+      {
+        "w": "offices",
+        "t0": 21.284,
+        "t1": 21.76
+      },
+      {
+        "w": "and",
+        "t0": 21.83,
+        "t1": 22.034
+      },
+      {
+        "w": "i",
+        "t0": 22.104,
+        "t1": 22.172
+      },
+      {
+        "w": "still",
+        "t0": 22.242,
+        "t1": 22.582
+      },
+      {
+        "w": "can't",
+        "t0": 22.652,
+        "t1": 22.924
+      },
+      {
+        "w": "find",
+        "t0": 22.994,
+        "t1": 23.266
+      },
+      {
+        "w": "my",
+        "t0": 23.336,
+        "t1": 23.472
+      },
+      {
+        "w": "mug",
+        "t0": 23.542,
+        "t1": 23.746
+      },
+      {
+        "w": "oh",
+        "t0": 24.6,
+        "t1": 24.736
+      },
+      {
+        "w": "and",
+        "t0": 24.896,
+        "t1": 25.1
+      },
+      {
+        "w": "i",
+        "t0": 25.17,
+        "t1": 25.238
+      },
+      {
+        "w": "tried",
+        "t0": 25.308,
+        "t1": 25.648
+      },
+      {
+        "w": "the",
+        "t0": 25.718,
+        "t1": 25.922
+      },
+      {
+        "w": "new",
+        "t0": 25.992,
+        "t1": 26.196
+      },
+      {
+        "w": "noodle",
+        "t0": 26.266,
+        "t1": 26.674
+      },
+      {
+        "w": "place",
+        "t0": 26.744,
+        "t1": 27.084
+      },
+      {
+        "w": "you",
+        "t0": 27.364,
+        "t1": 27.568
+      },
+      {
+        "w": "would",
+        "t0": 27.638,
+        "t1": 27.978
+      },
+      {
+        "w": "love",
+        "t0": 28.048,
+        "t1": 28.32
+      },
+      {
+        "w": "it",
+        "t0": 28.39,
+        "t1": 28.526
+      },
+      {
+        "w": "so",
+        "t0": 33.2,
+        "t1": 33.336
+      },
+      {
+        "w": "what",
+        "t0": 33.496,
+        "t1": 33.768
+      },
+      {
+        "w": "are",
+        "t0": 33.838,
+        "t1": 34.042
+      },
+      {
+        "w": "you",
+        "t0": 34.112,
+        "t1": 34.316
+      },
+      {
+        "w": "doing",
+        "t0": 34.386,
+        "t1": 34.726
+      },
+      {
+        "w": "this",
+        "t0": 34.796,
+        "t1": 35.068
+      },
+      {
+        "w": "weekend",
+        "t0": 35.138,
+        "t1": 35.614
+      },
+      {
+        "w": "we",
+        "t0": 42.0,
+        "t1": 42.136
+      },
+      {
+        "w": "should",
+        "t0": 42.206,
+        "t1": 42.614
+      },
+      {
+        "w": "go",
+        "t0": 42.684,
+        "t1": 42.82
+      },
+      {
+        "w": "hiking",
+        "t0": 42.89,
+        "t1": 43.298
+      },
+      {
+        "w": "if",
+        "t0": 43.368,
+        "t1": 43.504
+      },
+      {
+        "w": "the",
+        "t0": 43.574,
+        "t1": 43.778
+      },
+      {
+        "w": "weather",
+        "t0": 43.848,
+        "t1": 44.324
+      },
+      {
+        "w": "holds",
+        "t0": 44.394,
+        "t1": 44.734
+      },
+      {
+        "w": "the",
+        "t0": 45.014,
+        "t1": 45.218
+      },
+      {
+        "w": "trail",
+        "t0": 45.288,
+        "t1": 45.628
+      },
+      {
+        "w": "by",
+        "t0": 45.698,
+        "t1": 45.834
+      },
+      {
+        "w": "the",
+        "t0": 45.904,
+        "t1": 46.108
+      },
+      {
+        "w": "lake",
+        "t0": 46.178,
+        "t1": 46.45
+      },
+      {
+        "w": "is",
+        "t0": 46.52,
+        "t1": 46.656
+      },
+      {
+        "w": "open",
+        "t0": 46.726,
+        "t1": 46.998
+      },
+      {
+        "w": "again",
+        "t0": 47.068,
+        "t1": 47.408
+      },
+      {
+        "w": "you're",
+        "t0": 60.3,
+        "t1": 60.64
+      },
+      {
+        "w": "back",
+        "t0": 60.71,
+        "t1": 60.982
+      },
+      {
+        "w": "was",
+        "t0": 61.262,
+        "t1": 61.466
+      },
+      {
+        "w": "there",
+        "t0": 61.536,
+        "t1": 61.876
+      },
+      {
+        "w": "a",
+        "t0": 61.946,
+        "t1": 62.014
+      },
+      {
+        "w": "line",
+        "t0": 62.084,
+        "t1": 62.356
+      },
+      {
+        "w": "okay",
+        "t0": 63.5,
+        "t1": 63.772
+      },
+      {
+        "w": "i",
+        "t0": 63.932,
+        "t1": 64.0
+      },
+      {
+        "w": "have",
+        "t0": 64.07,
+        "t1": 64.342
+      },
+      {
+        "w": "to",
+        "t0": 64.412,
+        "t1": 64.548
+      },
+      {
+        "w": "run",
+        "t0": 64.618,
+        "t1": 64.822
+      },
+      {
+        "w": "this",
+        "t0": 65.102,
+        "t1": 65.374
+      },
+      {
+        "w": "was",
+        "t0": 65.444,
+        "t1": 65.648
+      },
+      {
+        "w": "fun",
+        "t0": 65.718,
+        "t1": 65.922
+      },
+      {
+        "w": "bye",
+        "t0": 66.9,
+        "t1": 67.104
+      }
+    ],
+    "talk_left": [
+      {
+        "w": "no",
+        "t0": 12.3,
+        "t1": 12.436
+      },
+      {
+        "w": "way",
+        "t0": 12.506,
+        "t1": 12.71
+      },
+      {
+        "w": "you",
+        "t0": 12.87,
+        "t1": 13.074
+      },
+      {
+        "w": "got",
+        "t0": 13.144,
+        "t1": 13.348
+      },
+      {
+        "w": "the",
+        "t0": 13.418,
+        "t1": 13.622
+      },
+      {
+        "w": "tickets",
+        "t0": 13.692,
+        "t1": 14.168
+      },
+      {
+        "w": "i",
+        "t0": 14.448,
+        "t1": 14.516
+      },
+      {
+        "w": "have",
+        "t0": 14.586,
+        "t1": 14.858
+      },
+      {
+        "w": "wanted",
+        "t0": 14.928,
+        "t1": 15.336
+      },
+      {
+        "w": "to",
+        "t0": 15.406,
+        "t1": 15.542
+      },
+      {
+        "w": "see",
+        "t0": 15.612,
+        "t1": 15.816
+      },
+      {
+        "w": "that",
+        "t0": 15.886,
+        "t1": 16.158
+      },
+      {
+        "w": "show",
+        "t0": 16.228,
+        "t1": 16.5
+      },
+      {
+        "w": "for",
+        "t0": 16.57,
+        "t1": 16.774
+      },
+      {
+        "w": "ages",
+        "t0": 16.844,
+        "t1": 17.116
+      },
+      {
+        "w": "and",
+        "t0": 36.2,
+        "t1": 36.404
+      },
+      {
+        "w": "then",
+        "t0": 36.474,
+        "t1": 36.746
+      },
+      {
+        "w": "the",
+        "t0": 36.816,
+        "t1": 37.02
+      },
+      {
+        "w": "cat",
+        "t0": 37.09,
+        "t1": 37.294
+      },
+      {
+        "w": "knocked",
+        "t0": 37.364,
+        "t1": 37.84
+      },
+      {
+        "w": "the",
+        "t0": 37.91,
+        "t1": 38.114
+      },
+      {
+        "w": "whole",
+        "t0": 38.184,
+        "t1": 38.524
+      },
+      {
+        "w": "plant",
+        "t0": 38.594,
+        "t1": 38.934
+      },
+      {
+        "w": "off",
+        "t0": 39.004,
+        "t1": 39.208
+      },
+      {
+        "w": "the",
+        "t0": 39.278,
+        "t1": 39.482
+      },
+      {
+        "w": "shelf",
+        "t0": 39.552,
+        "t1": 39.892
+      },
+      {
+        "w": "dirt",
+        "t0": 40.172,
+        "t1": 40.444
+      },
+      {
+        "w": "everywhere",
+        "t0": 40.514,
+        "t1": 41.194
+      }
+    ]
+  },
+  "looks": {
+    "talk_front": "masculine",
+    "talk_left": "feminine",
+    "talk_behind": "masculine",
+    "laugh_behind": "feminine",
+    "laugh_right": "masculine"
+  }
+}
