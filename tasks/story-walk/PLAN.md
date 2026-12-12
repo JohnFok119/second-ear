@@ -15,7 +15,8 @@ built unattended by a fresh session.** Review page (history of the questions): `
   conversation doesnt seem to flow like na actual conversation"; "can we add a little cutesey higher pitch so it
   doesnt sound like normal audio?". Cause of the three voice points: Sam's voice is an audiobook reader (LibriSpeech)
   mixed into the one clip `cafe_v5.mp3`, talking from 0.3 s to 71.2 s. They need a new clip (C38 below): his
-  decisions first, then a plan page. Nothing of C38 is built.
+  decisions first, then a plan page. **Built as its own task, `tasks/story-sound/` (chunks story-sound-C1 to C8),
+  merged into `main` (e64d37d, no fast forward) and pushed on Johnny's "go", 2026-12-11.**
 
 ## Earlier start note (written 2026-12-11, after Johnny's review of the final page)
 - **Johnny's review, 2026-12-10** (final page, Lavish session 0fdfc9cac4abe3bd, ended by him). Step 3 "keep", step 10
@@ -381,10 +382,11 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   the beat's clip time on Pause; so Pause, Play and the first tap threw everyone outside back to their start. Now `tv`
   runs on the wall clock while the walk runs and holds on Pause. *Done when:* the check reads the clock through
   `getStreetT`: it stops where it was, holds, and carries on from there on Play.
-- [ ] **story-walk-C38 (waits for Johnny) A new café clip: hello, a real conversation, quiet at the goodbye, cute
+- [x] **story-walk-C38 A new café clip: hello, a real conversation, quiet at the goodbye, cute
   voices; music on the street.** His four sound points of 2026-12-11. Needs his decisions (who voices Sam, what is
   said, how high, which tune), then a plan page, then: new speech, new render, both models run again (the two
   numbers of the end card and every sound mark come from them), words, marks, the timing checks.
+  *Done* 2026-12-11 as the task `tasks/story-sound/` (its `PLAN.md` holds the chunks); merged as e64d37d.
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [x] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).

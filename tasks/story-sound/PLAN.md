@@ -4,9 +4,12 @@ Johnny's four sound points on the live site (2026-12-11), his picks on the sound
 notes (taps, voices that match the characters). Design: `ARCHITECTURE.md`. Blockers: `BLOCKED.md`.
 
 ## Start here after /clear
-- Overnight run of 2026-12-11 to 12, in the session Johnny was in ("Run here, unwatched"). Branch `story-sound` off
-  `main`, local only. **No push, no merge: he listens first, then says go.**
-- State and next step: the chunk list below (ticks), then `BLOCKED.md`.
+- Overnight run of 2026-12-11, in the session Johnny was in ("Run here, unwatched"). Branch `story-sound` off
+  `main`.
+- **Merged, 2026-12-11:** Johnny in chat: "go"; `story-sound` merged into `main` (e64d37d, no fast forward) and
+  pushed. All eight chunks are ticked; nothing is open here.
+- The browser check now asks for the moving walk itself (4eaa7e7): in a Remote Desktop session Chrome reports
+  "reduce motion" and the page opens paused, which failed 62 of its points.
 
 ## Captain, 2026-12-11 (sound page, Lavish session 1fd43ca7ba19a91d, and chat)
 - Sam's voice: "A: computer voice reads lines we write".
@@ -65,4 +68,4 @@ notes (taps, voices that match the characters). Design: `ARCHITECTURE.md`. Block
 - [x] **story-sound-C8 Final.** All checks, pytest, stills, a recording, the review page with sound, docs, brain.
   As built: the review page became a recording of the whole walk with the page's real sound
   (`.lavish/story-sound/review/walk-with-sound.mp4`) and a local link, because Johnny was back before the page was made.
-  Waits for: his ear, then his go to merge into `main` and push.
+  His go came on 2026-12-11 ("go"): merged into `main` as e64d37d and pushed.
