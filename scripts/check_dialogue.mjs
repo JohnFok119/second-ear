@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { CLIP, STYLE } from '../web/cafe/clip.js';
-const WANT = { babble: [65, 32], words: [52, 16] }[STYLE]; // the two numbers of each clip, pinned so a changed clip is noticed
+const WANT = { babble: [65, 32], words: [54, 26] }[STYLE]; // the two numbers of each clip, pinned so a changed clip is noticed
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const clip = JSON.parse(readFileSync(path.join(root, `web/clips/${CLIP}.json`), 'utf8'));

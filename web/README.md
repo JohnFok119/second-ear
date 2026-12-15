@@ -47,7 +47,7 @@ from that press the rest plays by itself, 74 s. The messages are DOM text laid o
 On the street the title card starts big in the centre, then flies to the chalk A-board on the sidewalk (`layout.js` `CHALK_SIGN`, built in `outdoor.js`; `signRect` gives its place on screen, `storyui.js` `placeSign` moves the card) and fades there.
 The screen layer also carries Pause, Stay, the ear chip and Sound (no sideways scroll at 390 px, 14 px
 minimum text; every control is at least 24 px, shows a focus ring and is reached by Tab). On the end beat the street
-dims and a big receipt shows the two numbers with bars (two ears 52%, one ear 16% on this clip, read from
+dims and a big receipt shows the two numbers with bars (two ears 54%, one ear 26% on this clip, read from
 the café clip's JSON, never typed), "walk in again" and one link, "the code".
 
 Story modules in `cafe/` (all plain ES modules):
@@ -75,8 +75,8 @@ Honesty notes (computed from the model's output, which exists for the seat only)
 - The café clip is `clips/cafe_v6_words` (since 2026-12-11): the friend says hello as you walk in ("Hey! Over here!",
   with his wave), the talk leaves gaps for your answers, he is quiet while you are at the counter, and after his "Bye!"
   (on the bubble, 0.4 s into the leave beat) he says nothing. The voices are cartoon voices that say real words (style `words`,
-  Johnny's pick): a text-to-speech voice (Kokoro-82M) says each written line, then it is raised by 5 to 9 semitones and
-  played 1.12 times faster (`scripts/make_speech_v6.py`, needs the `tts` extra: `uv run --extra tts ...`). Each voice
+  Johnny's pick): a text-to-speech voice (Kokoro-82M) says each written line slowly, the melody of the line is made 1.8 times larger, and the recording is
+  played 1.5 times faster, the old cartoon trick (Johnny's pick of six samples, 2026-12-15; `scripts/make_speech_v6.py`, needs the `tts` extra: `uv run --extra tts ...`). Each voice
   fits the character's look (the friend and the man behind masculine, the guest on the left feminine).
   The lines live in `src/secondear/scene/coffee_shop_v6.py` (`LINES`). A second style, `babble`, is built from the same
   lines with the same pipeline and is the one-line swap: every letter is one short voiced grain of a LibriSpeech reader,

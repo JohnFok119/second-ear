@@ -84,9 +84,9 @@ grinder, doors, steps, café beds, room) is the same as in the babble clip below
 
 | Title | Uploader | Licence | Link | Used for |
 |---|---|---|---|---|
-| Kokoro-82M text to speech, voice am_michael (raised 9 semitones and played 1.12 times faster, as a masculine cartoon voice) | hexgrad | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M | talk_front (the friend) |
-| Kokoro-82M text to speech, voice af_heart (raised 7 semitones and played 1.12 times faster, as a feminine cartoon voice) | hexgrad | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M | talk_left (the guest on the left) |
-| Kokoro-82M text to speech, voice am_fenrir (raised 5 semitones and played 1.12 times faster, as a masculine cartoon voice) | hexgrad | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M | talk_behind (the man on the phone) |
+| Kokoro-82M text to speech, voice am_michael + af_heart (spoken slowly, the melody made 1.8 times larger, then played 1.5 times faster, as a masculine cartoon voice) | hexgrad | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M | talk_front (the friend) |
+| Kokoro-82M text to speech, voice af_heart (spoken slowly, the melody made 1.8 times larger, then played 1.5 times faster, as a feminine cartoon voice) | hexgrad | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M | talk_left (the guest on the left) |
+| Kokoro-82M text to speech, voice 2 am_fenrir + 1 af_heart (spoken slowly, the melody made 1.8 times larger, then played 1.5 times faster, as a masculine cartoon voice) | hexgrad | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M | talk_behind (the man on the phone) |
 
 ## Café v6 clip, babble (the one-line swap, `STYLE` in `web/cafe/clip.js`)
 
