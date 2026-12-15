@@ -545,7 +545,7 @@ export async function mountCafe(root, opts = {}) {
       if (earMine) earMine.setAttribute('aria-pressed', String(mine));
       if (earStatus) {
         earStatus.textContent = mine
-          ? 'My ear: only the right side reaches you, on both sides, like Johnny hears.'
+          ? 'My ear: only the right side plays. The left side is silent, like Johnny hears.'
           : 'Two ears: both sides play normally. Headphones work best.';
       }
       if (audio) audio.setEar(mine ? 'mine' : 'two');

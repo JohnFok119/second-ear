@@ -116,7 +116,7 @@ Modules in `cafe/` (plain ES modules, three.js from the importmap, no build step
 | `world.js` | room and Kenney furniture from `assets/cafe/`, lights, door |
 | `pixel.js` | low-res render target, nearest-neighbour upscale, Bayer dither + warm palette |
 | `people.js` | round-head people at every source, pure function of the audio time |
-| `audio.js` | one AudioBuffer and one clock; the ear switch ("My ear" sends the right channel to both ears) |
+| `audio.js` | one AudioBuffer and one clock; the ear switch ("My ear" plays the right channel on the right side only; the left side is silent) |
 | `firstperson.js` | seat camera with drag, touch and arrow-key look |
 | `overview.js`, `markers.js`, `geo.js` | orbit overview with truth rings and the two models' guess pucks; the 20 degree great-circle hit rule; shared geometry |
 

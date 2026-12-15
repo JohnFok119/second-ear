@@ -1,5 +1,7 @@
 // One AudioBuffer, one clock. time() is derived from ctx.currentTime, so scrubbing and
-// the visuals can follow it. Ear switch: 'two' = L->L, R->R; 'mine' = right channel to both ears.
+// the visuals can follow it. Ear switch: 'two' = L->L, R->R; 'mine' = R->R only, the left side is silent
+// (Johnny, 2026-12-15: "The left ear does not work at all. It should not be receiving any audio."; until then the right channel
+// went to both sides).
 //
 // Story-walk additions (everything above and below that existed before behaves as it did):
 //   createAudio(url, { loop, loopLen, ctx, gain })
@@ -21,12 +23,18 @@ function clamp01(v) {
   return Math.min(Math.max(Number.isFinite(v) ? v : 0, 0), 1);
 }
 
+/** The ear switch as two gains: how much of the clip's left channel reaches the left side, and of its right channel the right side.
+ *  Nothing else is routed: no channel ever crosses to the other side. 'mine' is the right ear alone. */
+export function earGains(mode) {
+  return { left: mode === 'mine' ? 0 : 1, right: 1 };
+}
+
 export function createAudio(url, opts = {}) {
   const loopLen = opts.loop ? (opts.loopLen || 0) : 0; // seconds; 0 = play once and stop at the end
   let ctx = null;
   let buffer = null;
   let split = null, merge = null;
-  let gLL = null, gRR = null, gRL = null; // R->R is gRR, R->L is gRL, L->L is gLL
+  let gLL = null, gRR = null; // L->L is gLL, R->R is gRR
   let src = null;
   let startCtxTime = 0; // ctx.currentTime when playback (at startOffset) began
   let startOffset = 0;  // seconds into the clip at startCtxTime
@@ -47,10 +55,8 @@ export function createAudio(url, opts = {}) {
     merge = ctx.createChannelMerger(2);
     gLL = ctx.createGain();
     gRR = ctx.createGain();
-    gRL = ctx.createGain();
     split.connect(gLL, 0); gLL.connect(merge, 0, 0);
     split.connect(gRR, 1); gRR.connect(merge, 0, 1);
-    split.connect(gRL, 1); gRL.connect(merge, 0, 0);
     master = ctx.createGain();
     master.gain.value = masterTarget;
     merge.connect(master);
@@ -71,8 +77,8 @@ export function createAudio(url, opts = {}) {
 
   function applyEar(immediate) {
     if (!ctx) return;
-    const mine = earMode === 'mine';
-    const targets = [[gLL, mine ? 0 : 1], [gRR, 1], [gRL, mine ? 1 : 0]];
+    const g = earGains(earMode);
+    const targets = [[gLL, g.left], [gRR, g.right]];
     const now = ctx.currentTime;
     for (const [g, v] of targets) {
       g.gain.cancelScheduledValues(now);

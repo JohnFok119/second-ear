@@ -2,12 +2,15 @@
 // Run: node scripts/check_story_sound.mjs
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const S = await import(pathToFileURL(path.join(root, 'web/cafe/story.js')).href);
 const Z = await import(pathToFileURL(path.join(root, 'web/cafe/storysound.js')).href);
 const { BEATS, initialState, beatIndex, earAt } = S;
 const { soundAt, FADE_MS, MUSIC_LEVEL, MUSIC_END } = Z;
+const A = await import(pathToFileURL(path.join(root, 'web/cafe/audio.js')).href);
+const audioSrc = readFileSync(path.join(root, 'web/cafe/audio.js'), 'utf8');
 
 let fails = 0;
 const report = (ok, msg) => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', msg); };
@@ -23,6 +26,17 @@ const musicIs = (id, local, want) => near(snd(id, local).music, want);
 const label =(id, local) => { const s = snd(id, local); return `${id}@${local}: cafe ${s.cafe.toFixed(3)} street ${s.street.toFixed(3)} ear ${s.ear}`; };
 
 report(FADE_MS === 150, `FADE_MS ${FADE_MS} (150)`);
+
+// the ear switch (audio.js): "My ear" is the right ear alone. The left side gets nothing, and no channel crosses over
+{
+  const two = A.earGains('two'), mine = A.earGains('mine');
+  report(two.left === 1 && two.right === 1, `two ears: left ${two.left}, right ${two.right} (1, 1)`);
+  report(mine.left === 0 && mine.right === 1, `my ear: left side ${mine.left}, right side ${mine.right} (0, 1: the left side is silent)`);
+  const toLeft = [...audioSrc.matchAll(/(\w+)\.connect\(merge, 0, 0\)/g)].map((m) => m[1]);
+  const fromRight = [...audioSrc.matchAll(/split\.connect\((\w+), 1\)/g)].map((m) => m[1]);
+  const crossed = toLeft.filter((n) => fromRight.includes(n));
+  report(toLeft.length >= 1 && crossed.length === 0, `no gain carries the clip's right channel to the left side (left side fed by: ${toLeft.join(', ')}; crossing: ${crossed.join(', ') || 'none'})`);
+}
 
 // gains at the start, middle and end of every beat; open-ended beats (len null) use 0, 5 and 20 s
 const rules = {
