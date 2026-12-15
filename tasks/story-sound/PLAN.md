@@ -8,6 +8,8 @@ notes (taps, voices that match the characters). Design: `ARCHITECTURE.md`. Block
   `main`.
 - **Merged, 2026-12-11:** Johnny in chat: "go"; `story-sound` merged into `main` (e64d37d, no fast forward) and
   pushed. All eight chunks are ticked; nothing is open here.
+- **Open, 2026-12-15:** story-sound-C9 (the last chunk below): the cartoon voice Johnny picked, built on branch
+  `story-voice`, local only. **No push, no merge: he listens first, then says go.**
 - The browser check now asks for the moving walk itself (4eaa7e7): in a Remote Desktop session Chrome reports
   "reduce motion" and the page opens paused, which failed 62 of its points.
 
@@ -69,3 +71,10 @@ notes (taps, voices that match the characters). Design: `ARCHITECTURE.md`. Block
   As built: the review page became a recording of the whole walk with the page's real sound
   (`.lavish/story-sound/review/walk-with-sound.mp4`) and a local link, because Johnny was back before the page was made.
   His go came on 2026-12-11 ("go"): merged into `main` as e64d37d and pushed.
+- [x] **story-sound-C9 A cartoon voice that is not a person made higher (Johnny, 2026-12-15).** His words on the live
+  site: "the voice itself still sounds too human and not as cutesy"; his answers: "Cartoon character, real words",
+  "Still a real person", words blanked in the text should also be hard to hear; of six samples he picked
+  "E. Bouncy boy" (Lavish session bd6aece503f5a7a0). The three voices are made again in that style
+  (`scripts/make_speech_v6.py`: mixed starting voice, spoken slowly, melody 1.8 times larger, played 1.5 times
+  faster), the clip is rendered and both models run again (two ears 54%, one ear 26%). Branch `story-voice`, local
+  only. Waits for: his ear, then his go to merge into `main` and push.

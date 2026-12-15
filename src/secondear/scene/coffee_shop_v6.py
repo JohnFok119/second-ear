@@ -310,8 +310,9 @@ def build_scene(data_root: Path, style: str) -> dict:
             )
             credits.append(
                 {
-                    "title": f"Kokoro-82M text to speech, voice {rec['voice']} (raised {rec['semitones']:g} "
-                    f"semitones and played {rec['tempo']:g} times faster, as a {look} cartoon voice)",
+                    "title": f"Kokoro-82M text to speech, voice {rec['voice']} (spoken slowly, the melody made "
+                    f"{rec['melody']:g} times larger, then played {rec['tape']:g} times faster, as a {look} "
+                    "cartoon voice)",
                     "uploader": "hexgrad",
                     "license": "Apache-2.0",
                     "url": "https://huggingface.co/hexgrad/Kokoro-82M",
