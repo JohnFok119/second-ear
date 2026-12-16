@@ -467,7 +467,7 @@ def run_training(
         batch_size=cfg["batch_size"],
         shuffle=True,
         generator=gen,
-        **({"num_workers": nw, "pin_memory": True, "persistent_workers": True} if nw > 0 else {}),
+        **({"num_workers": nw, "pin_memory": dev.type == "cuda", "persistent_workers": True} if nw > 0 else {}),
     )
 
     optimizer = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
@@ -487,7 +487,8 @@ def run_training(
         gen.manual_seed(cfg["seed"] + start)
         print(f"resumed from {last} at epoch {start}", flush=True)
     elif cfg.get("init_ckpt"):
-        model.load_state_dict(torch.load(cfg["init_ckpt"], map_location=dev, weights_only=True))
+        st = torch.load(cfg["init_ckpt"], map_location=dev, weights_only=True)
+        model.load_state_dict(st["model"] if isinstance(st, dict) and "model" in st else st)  # best.pt or last.pt
         print(f"initialised model weights from {cfg['init_ckpt']} (fresh optimizer)", flush=True)
 
     writer = SummaryWriter(str(runs_dir))
