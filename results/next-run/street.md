@@ -59,3 +59,9 @@ Proposals (none built):
 2. A street decoding picked on practice streets (as row 3 did for the café), before any marks are shown.
 3. If neither lifts two ears above 25% found with at least 20% of guesses right, say on the site that the model
    was only taught indoors.
+
+## A fix found on the way
+The first render put cars on the wrong side after they passed. Rendered alone, every car was right; the traffic
+bed (eight directions fixed to the head) leaned 2 to 4 dB to one side over a few seconds, and far cars are quiet,
+so the bed's lean decided which ear was louder. The bed is now balanced left and right in every second
+(`_balance_lr` in street.py, test `test_bed_is_left_right_balanced_in_every_second`).

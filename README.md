@@ -34,6 +34,32 @@ are the model's guesses, not the truth.
 Run the checks with `uv run pytest -q`. The node check scripts (the walk's beats, path, sound, marks, inputs in a real
 headless Chrome) are listed in [web/README.md](web/README.md).
 
+## next-run (2026-12-16): rows 3 to 6
+
+What a visitor sees and the headline numbers (sources: `results/next-run/`).
+
+- **The model guesses less (row 3).** The café decoding (how the heat map is turned into guesses) was
+  picked on 20 practice cafés, not on the site's clip. On the site's clip two ears went from finding 54% of
+  the sounds with 19% of guesses right (F20 0.279) to finding 42% with 28% right (F20 0.333). One ear got
+  worse there (F20 0.095 to 0.072), so its gain on the practice cafés (0.105 to 0.108) is tiny.
+- **The walking parts are heard from the walk (row 4).** In the enter, coffee and leave parts the sound is
+  now placed for the walking listener. This is approximate: 20.0% of sound-moments are more than 10 degrees
+  off (median 2.2 degrees). With that truth the site clip scores: two ears found 36%, right 23%, F20 0.283;
+  one ear found 10%, right 4%, F20 0.061.
+- **The street (row 5).** The street is heard while walking, with three moving cars. With the café decoding
+  two ears find only 9.9% of its sounds, so no marks are drawn there; they are parked, with proposals in
+  `results/next-run/street.md`.
+- **The sound ring (row 6).** The older café page has a ring around the seat view that shows where the
+  active model thinks sounds are; "Show the answer" adds the true directions as ticks outside it.
+- **Row 7:** pending (training on Colab).
+
+| Site clip | Found | Guesses right | F20 |
+|---|---|---|---|
+| Two ears, before row 3 | 54% | 19% | 0.279 |
+| Two ears, after row 3 | 42% | 28% | 0.333 |
+| Two ears, after row 4 | 36% | 23% | 0.283 |
+| One ear, after row 4 | 10% | 4% | 0.061 |
+
 ## Results
 
 All numbers are on the 78 test recordings (the "dev-test" split) of STARSS23 (Sony-TAu Realistic

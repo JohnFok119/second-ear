@@ -330,3 +330,25 @@ ears still win clearly (0.676 vs about 0.36 on left/right), but the gap is small
 - Keep the test set out of every decision, or the score is a guess dressed up as a result.
 - Report the seed range, the chance score and the guess count next to every number.
 - A model that adapts to one ear behaves more like an adapted person than like sudden hearing loss.
+
+## next-run (2026-12-16): rows 3 to 6
+
+What was learned (numbers in `results/next-run/`):
+
+- **Tune on practice, not on the exam.** The café guessing rules were picked on 20 practice cafés and the
+  site's clip was scored once afterwards. Two ears improved on both (practice F20 0.310 to 0.376; site clip
+  0.279 to 0.333). One ear gained almost nothing on practice (0.105 to 0.108) and lost on the site clip
+  (0.095 to 0.072), and the numbers were kept as they came out.
+- **A moving listener in a measured room is only approximate.** The room was measured at fixed spots, so the
+  walking parts use the nearest measured direction. Honesty number: 20.0% of sound-moments are more than 10
+  degrees off, median 2.2 degrees, 90% within 15.7 degrees. Judged against where the walking listener really
+  is, the site clip's two-ear score dropped (found 42% to 36%, F20 0.333 to 0.283), because the old truth
+  ignored the walk.
+- **A model taught indoors does poorly outdoors.** On the street with three moving cars, two ears find 9.9%
+  (café decoding) against 41.7% in the café. With today's decoding it finds 27.2%, but only 8.8% of its
+  guesses are right. Outdoors two ears are barely better than one (27.2% vs 26.1% found). The model learned
+  in rooms, and the street is open air with a loud traffic bed from every side. So no marks are shown there.
+- **Row 7 is pending** (training on Colab).
+- A background sound can outvote a quiet real one. On the street, the traffic bed leaned a few dB to one side, and
+  far cars are quiet, so the bed decided which ear was louder and cars seemed to switch sides. Balancing the bed
+  left and right every second fixed it (`results/next-run/street.md`).
