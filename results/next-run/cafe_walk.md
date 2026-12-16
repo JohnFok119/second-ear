@@ -27,3 +27,16 @@ Worst steps (error between the step's mid pose and the grid):
 | walk_2_5@1 | coffee | 55.0 | -140.0 | -139.5 | 0.5 | 8.12 | 5.49 |
 | walk_2_0@1 | coffee | 50.0 | -11.4 | -11.0 | 0.4 | 2.07 | 1.50 |
 | walk_1_4@0 | enter | 6.0 | 161.0 | 160.6 | 0.4 | 2.94 | 2.93 |
+
+## Both models on the site clip, before and after (scripts/export_cafe_walk.py)
+
+Found = recall within 20 deg, right = precision within 20 deg, same decoding as before (café decode_cafe.json). Truth in walking beats is relative to the walking listener (labels csv). Guesses per real sound = guesses / true sound-frames (768).
+
+| Model | | Found | Right | F20 | Guesses per real sound |
+|---|---|---|---|---|---|
+| Two ears | before | 42% | 28% | 0.333 | 1.50 |
+| Two ears | after | 36% | 23% | 0.283 | 1.54 |
+| One ear | before | 13% | 5% | 0.072 | 2.67 |
+| One ear | after | 10% | 4% | 0.061 | 2.42 |
+
+The clip json now carries `listener` (740 poses); sources, tracks and truth_frames stay in the seat frame (the site turns them listener-relative with the pose). Old json kept at data/samples_v6_words_walk/cafe_v6_words.before.json.

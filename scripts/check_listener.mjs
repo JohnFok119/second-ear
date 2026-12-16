@@ -6,6 +6,7 @@ import path from 'node:path';
 import { CLIP } from '../web/cafe/clip.js';
 import { BEATS } from '../web/cafe/story.js';
 import { poseAt, BEAT_TIME } from '../web/cafe/path.js';
+import { markerData } from '../web/cafe/markers.js';
 import { marksAt, markPosition, listenerAt } from '../web/cafe/marks-data.js';
 import { buildWalkPath } from './export_path.mjs';
 
@@ -50,7 +51,7 @@ report(JSON.stringify(wp) === JSON.stringify(buildWalkPath()), 'walk_path.json i
     }
   }
   report(worst < 1e-6 && n > 0, `(b) ${n} marks at 20 seat-beat times: same place with and without the listener, worst ${worst}`);
-  report(listenerAt(clip, 5) === null, '(b) listenerAt is null for a clip with no listener');
+  report(listenerAt({ ...clip, listener: undefined }, 5) === null, '(b) listenerAt is null for a clip with no listener');
 }
 
 // (c) turned +90 (facing -X): a guess at az 0 lands at -X of the listener
@@ -90,6 +91,28 @@ report(JSON.stringify(wp) === JSON.stringify(buildWalkPath()), 'walk_path.json i
   report(wp.fps === clip.fps && wp.frames.length === nClip && nClip === nCeil, `(f) ${wp.frames.length} frames = clip frames ${nClip} = ceil(${clip.duration_s} s * ${wp.fps}) ${nCeil}`);
   const covered = Object.values(wp.beats).sort((p, q) => p[0] - q[0]);
   report(covered.every((r, i) => r[0] === (i ? covered[i - 1][1] + 1 : 0)) && covered[covered.length - 1][1] === nClip - 1, '(f) the beat ranges tile the frames with no gap');
+}
+
+// (g) walking beats of the shipped clip: a truth ring (relative truth, pose) lands on the seat-frame world point of that truth
+{
+  if (!clip.listener) { report(false, '(g) the shipped clip carries no listener'); }
+  else {
+    const frames = [];
+    for (const id of WALK) { const [a, b] = wp.beats[id]; for (let f = a; f <= b; f++) frames.push(f); }
+    let worst = 0, n = 0, moved = 0;
+    for (let k = 0; k < 10; k++) {
+      const f = frames[Math.floor(((k + 0.5) / 10) * frames.length)];
+      const t = (f + 0.5) / clip.fps, pose = listenerAt(clip, t);
+      const seatTruth = markerData(clip, scene, t).truth, rel = marksAt(clip, scene, t, 'two').truth;
+      if (seatTruth.length !== rel.length) { worst = Infinity; continue; }
+      seatTruth.forEach((s, i) => {
+        const p0 = markPosition(s.az, s.el, s.dist, null), p1 = markPosition(rel[i].az, rel[i].el, rel[i].dist, pose);
+        worst = Math.max(worst, Math.hypot(p0.x - p1.x, p0.y - p1.y, p0.z - p1.z)); n++;
+        if (Math.abs(rel[i].az - s.az) > 1) moved++;
+      });
+    }
+    report(worst < 1e-6 && n > 0, `(g) ${n} truth rings at 10 walking frames land on the seat-frame world point, worst ${worst.toExponential(2)} (${moved} of them turned by more than 1 deg)`);
+  }
 }
 
 console.log(fails ? 'FAIL' : 'PASS');

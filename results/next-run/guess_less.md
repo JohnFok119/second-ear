@@ -24,3 +24,5 @@ score). For one ear the gain on the practice cafés is tiny (0.105 to 0.108) and
 it goes the other way (0.095 to 0.072): it mostly just guesses less. The rule was fixed before the
 site clip was scored, so the numbers stay as they are; keeping today's one-ear decoding is a one-file
 change (delete `results/where_right/decode_cafe.json` and export again) if Johnny prefers that.
+
+After next-run-C6 (walking parts heard from the walk): two ears found 36%, right 23%, F20 0.283; one ear found 10%, right 4%, F20 0.061 (guesses per real sound 1.54 and 2.42). Truth in the walking parts is now from the walking listener's point of view.

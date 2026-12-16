@@ -2,7 +2,7 @@
 // No DOM, no three.js. The render half (screen edges, drawing) lives elsewhere; scripts/check_marks.mjs checks this file.
 // ear 'two' = models.binaural (both ears), 'mine' = models.right (my ear only).
 import { HIT_DEG, angleDeg, frameAt, markerData } from './markers.js';
-import { EAR_Y, azToXZ } from './geo.js';
+import { EAR_Y, azToXZ, xzToAz } from './geo.js';
 
 export const MARK_DEFAULT_DIST = 2.0; // metres, for a guess with no matched truth distance
 const D2R = Math.PI / 180;
@@ -48,9 +48,23 @@ export function steadyGuesses(frames, f, fps, windowS = 0.3) {
   return out.slice(0, rawMax);
 }
 
+/** A truth item from markerData (seat-frame az, dist) as seen from the listener pose: the offset from the listener, turned by -heading. el follows from the same height over the new horizontal distance (the 3D point must stay put). */
+function toListener(s, pose) {
+  const d = s.dist * Math.cos(s.el * D2R);
+  const w = azToXZ(s.az, d);
+  const dx = w.x - pose.x, dz = w.z - pose.z;
+  const h = pose.heading_deg * D2R, c = Math.cos(h), sn = Math.sin(h);
+  const rx = dx * c - dz * sn, rz = dx * sn + dz * c; // inverse of markPosition's turn
+  const horiz = Math.hypot(rx, rz);
+  const y = s.dist * Math.sin(s.el * D2R);
+  return { ...s, az: horiz < 1e-9 ? s.az : xzToAz(rx, rz), el: Math.atan2(y, horiz) / D2R, dist: Math.hypot(horiz, y) };
+}
+
 /** { guesses:[{az, el, weight, hit, id|null}], truth:[{id, az, el, dist}] } at time t. ear: 'two' | 'mine'. */
 export function marksAt(clip, scene, t, ear) {
   const md = markerData(clip, scene, t);
+  const pose = listenerAt(clip, t);
+  if (pose) md.truth = md.truth.map((s) => toListener(s, pose));
   const model = clip.models[ear === 'two' ? 'binaural' : 'right'];
   const hitDeg = clip.hit_deg ?? HIT_DEG;
   const steady = steadyGuesses((model && model.frames) || [], frameAt(clip, t), clip.fps);
@@ -76,6 +90,9 @@ export function ringAngle(az, cameraYawDeg = 0) {
 
 /** Dots for the seat-view ring: { guesses:[{angleDeg, weight, hit}], truth:[{angleDeg, id}] } (azimuth only, elevation is ignored). */
 export function ringDots(clip, scene, t, ear, cameraYawDeg = 0) {
+  // The seat camera cannot show the walking listener's sound: while the pose is off the seat, the ring shows nothing.
+  const pose = listenerAt(clip, t);
+  if (pose && [pose.x, pose.z, pose.heading_deg].some((v) => Math.abs(v) > 1e-6)) return { guesses: [], truth: [] };
   const md = marksAt(clip, scene, t, ear);
   return {
     guesses: md.guesses.map((g) => ({ angleDeg: ringAngle(g.az, cameraYawDeg), weight: g.weight, hit: g.hit })),

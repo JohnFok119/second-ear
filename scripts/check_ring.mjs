@@ -5,7 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const clip = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v6_words.json'), 'utf8'));
+const shipped = JSON.parse(readFileSync(path.join(root, 'web/clips/cafe_v6_words.json'), 'utf8'));
+const clip = { ...shipped, listener: undefined }; // seat frame: the ring is compared with marksAt on a clip with no walk
 const scene = JSON.parse(readFileSync(path.join(root, 'web/scenes/coffee_shop_v6_words.json'), 'utf8'));
 const M = await import(pathToFileURL(path.join(root, 'web/cafe/marks-data.js')).href);
 
@@ -48,6 +49,17 @@ for (const ear of ['two', 'mine']) {
 }
 const rd = M.ringDots(clip, scene, 15, 'two', 0);
 report(rd.guesses.every((g) => g.angleDeg > -180 && g.angleDeg <= 180) && rd.truth.every((s) => s.angleDeg > -180 && s.angleDeg <= 180), 'all angles in (-180, 180]');
+
+// the shipped clip: a walking-beat time gives no dots, a seat time gives what marksAt gives
+{
+  const L = shipped.listener, off = (f) => L[f].some((v) => Math.abs(v) > 1e-6);
+  const fw = L.findIndex((_, f) => off(f)), fs = L.findIndex((_, f) => !off(f) && f > 300);
+  const tw = (fw + 0.5) / shipped.fps, ts = (fs + 0.5) / shipped.fps;
+  const w = M.ringDots(shipped, scene, tw, 'two', 0), s = M.ringDots(shipped, scene, ts, 'two', 0);
+  report(fw >= 0 && w.guesses.length === 0 && w.truth.length === 0, `walking time ${tw.toFixed(1)} s: ring shows no dots`);
+  const m = M.marksAt(shipped, scene, ts, 'two');
+  report(fs >= 0 && s.guesses.length === m.guesses.length && s.truth.length === m.truth.length, `seat time ${ts.toFixed(1)} s: ring dots as marksAt (${s.guesses.length} guesses, ${s.truth.length} truth)`);
+}
 
 console.log(fails ? `FAIL: ${fails} check(s) failed` : 'ALL PASS');
 process.exit(fails ? 1 : 0);

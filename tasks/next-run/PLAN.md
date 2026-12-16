@@ -71,7 +71,7 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
   are written down first (they were never scored outdoors); marks show on the street and at the door.
   *Done when:* `results/next-run/street.md` has both models' numbers; the browser check covers the street marks.
   If the two-ear model finds less than 25% outdoors: park the marks, keep the numbers, write a proposal.
-- [ ] **next-run-C6 True sound at the door and the counter (row 4).** The café clip's walking parts (walking in,
+- [x] **next-run-C6 True sound at the door and the counter (row 4).** The café clip's walking parts (walking in,
   fetching the coffee, leaving) are rendered again for the listener's place and heading along the path, with the
   measured room responses that lie closest. Both models run again; marks and words follow.
   *Done when:* the share of sound-moments placed more than 10 degrees from the truth is reported and under 25%
