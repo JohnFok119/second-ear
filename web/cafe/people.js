@@ -10,6 +10,10 @@ const HEAD_R = 0.17;
 const HIP_STAND = 0.62; // hip height when standing
 const HIP_SEAT = 0.45; // hip height on a chair
 const TORSO_R = 0.16;
+const HAND_R = 0.058, HAND_Y = -0.24; // the ball hand: its radius, and its centre below the shoulder pivot (the arm hangs along -Y)
+// a held cup's centre from the ball's centre, in the torso's frame (x: toward the body from the right hand, z: forward). The gap,
+// 0.093, is a few millimetres under the ball's radius plus the cup's at mid height (0.041): the ball presses on the cup's side.
+const CUP_OFF = [-0.088, 0, 0.03];
 const SOUND_COL = 0xffd36b;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -88,8 +92,8 @@ export function createCharacterFactory(THREE) {
       const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.14, 4, 8), lambert(shirt));
       a.position.y = -0.12;
       pivot.add(a);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 8), lambert(skin));
-      hand.position.y = -0.24;
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(HAND_R, 10, 8), lambert(skin));
+      hand.position.y = HAND_Y;
       pivot.add(hand);
       torso.add(pivot);
       arms.push(pivot);
@@ -172,32 +176,29 @@ export function createCharacterFactory(THREE) {
     };
     setFace('o', 'c');
 
-    // optional cup in the right hand (walker 2)
-    if (spec.cup) {
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 0.1, 10), lambert(0xf3ead6));
-      cup.position.set(0, -0.27, 0.0);
-      arms[1].add(cup);
-      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.02, 10), lambert(0x7a4426));
-      lid.position.set(0, -0.215, 0);
-      arms[1].add(lid);
-    }
-
-    // optional cup the barista holds out on the coffee beat (hidden until a hand-over; see acts.js)
-    let handCup = null;
-    if (spec.handCup) {
-      handCup = new THREE.Group();
-      const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.039, 0.11, 10), lambert(0xf3ead6));
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.043, 0.04, 10), lambert(0x2f6b62));
+    // optional takeaway cup in the right hand (spec.cup: always there; spec.handCup: the barista's, hidden until a hand-over, see
+    // acts.js). The ball hand has no fingers, so the cup stands beside the ball: on the body's side, a little in front, touching it,
+    // and upright whatever the arm does (update() un-turns the arm's swing on cupHold every frame). It used to sit on the arm's own
+    // axis, through the ball, and showed as a stub under the hand (Johnny, 2026-12-15).
+    let cupHold = null;
+    if (spec.cup || spec.handCup) {
+      cupHold = new THREE.Group();
+      cupHold.position.set(0, HAND_Y, 0); // the ball's centre
+      const cup = new THREE.Group();
+      const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.036, 0.11, 12), lambert(0xf3ead6));
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0435, 0.0395, 0.04, 12), lambert(0x2f6b62));
       band.position.y = -0.005;
-      const cl = new THREE.Mesh(new THREE.CylinderGeometry(0.053, 0.053, 0.02, 10), lambert(0x7a4426));
+      const cl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12), lambert(0x7a4426));
       cl.position.y = 0.065;
-      handCup.add(cb, band, cl);
-      handCup.position.set(0, -0.27, 0);
-      handCup.visible = false;
-      arms[1].add(handCup);
+      cup.add(cb, band, cl);
+      cup.position.set(CUP_OFF[0], CUP_OFF[1], CUP_OFF[2]);
+      cupHold.add(cup);
+      cupHold.visible = !spec.handCup;
+      arms[1].add(cupHold);
     }
+    const handCup = spec.handCup ? cupHold : null;
 
-    return { root, rig, torso, head, arms, legs, legsStand, legsSeat, setFace, seed, spec, handCup };
+    return { root, rig, torso, head, arms, legs, legsStand, legsSeat, setFace, seed, spec, handCup, cupHold };
   }
   return { makeCharacter, lambert };
 }
@@ -525,10 +526,8 @@ export function buildPeople(THREE, scene, clip) {
       c.setFace(eyes, mouth);
       c.arms[0].rotation.set(armL, 0, armLz);
       c.arms[1].rotation.set(armR, 0, -0.12);
-      if (c.handCup) {
-        c.handCup.visible = !!(bh && bh.cup);
-        c.handCup.rotation.x = -armR; // upright whatever the arm does
-      }
+      if (c.cupHold) c.cupHold.quaternion.copy(c.arms[1].quaternion).invert(); // the cup stays upright whatever the arm does
+      if (c.handCup) c.handCup.visible = !!(bh && bh.cup);
 
       // sound indicator
       const ind = c.ind;

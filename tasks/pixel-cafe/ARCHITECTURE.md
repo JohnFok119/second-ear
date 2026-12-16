@@ -24,7 +24,7 @@ web/cafe/ (new modules) <----------+
   world.js     café room, furniture (CC0 glTF), warm lights
   people.js    procedural round-head characters, animation from truth tracks
   pixel.js     low-res render target + ordered dither / palette post pass
-  audio.js     one AudioBuffer; ear switch = channel router (right channel to both ears)
+  audio.js     one AudioBuffer; ear switch = channel router ("My ear": the right channel on the right side only)
   firstperson.js  seat camera, drag / touch to look (limited yaw and pitch)
   overview.js  orbit camera, guess markers for both models, hit/miss vs truth
   cafe.js      entry: loads data, clock = audio.currentTime, mode switch
@@ -33,8 +33,9 @@ web/cafe/ (new modules) <----------+
 ## Key decisions
 1. **One clock.** Everything (people, door, grinder, guess markers) is driven by the audio's current time,
    so pausing or scrubbing keeps picture and sound together.
-2. **"My ear" is live, not a second file.** Web Audio splits the stereo buffer and sends the right channel
-   to both outputs; switching mid-play is instant and in sync. Two ears = untouched stereo.
+2. **"My ear" is live, not a second file.** Web Audio splits the stereo buffer and plays the right channel
+   on the right output only, the left output is silent (Johnny, 2026-12-15; until then it went to both outputs);
+   switching mid-play is instant and in sync. Two ears = untouched stereo.
 3. **Placement from the scene file.** Each source's 3D position = listener seat + (az, dist) from
    `coffee_shop_v3.json`, so what you see is where the sound was rendered. Walkers follow their segment
    path, eased between steps. The door, counter/grinder and tables sit at those positions.

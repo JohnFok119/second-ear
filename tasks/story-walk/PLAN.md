@@ -387,6 +387,16 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   said, how high, which tune), then a plan page, then: new speech, new render, both models run again (the two
   numbers of the end card and every sound mark come from them), words, marks, the timing checks.
   *Done* 2026-12-11 as the task `tasks/story-sound/` (its `PLAN.md` holds the chunks); merged as e64d37d.
+- [x] **story-walk-C39 A held cup stands beside the ball hand.** (Johnny, 2026-12-15: "all the character's hands
+  have a little stub on them".) The stub was the cup: it sat on the arm's own axis, through the ball, and only its
+  foot showed. Now one takeaway cup (band and lid, as in the first-person hand) stands beside the ball, upright
+  whatever the arm does: the friend, the two companions, the second walker, the barista's hand-over
+  (`web/cafe/people.js`: `CUP_OFF`, `cupHold`). Branch `hand-cup`, local only. Waits for: his go to merge and push.
+- [x] **story-walk-C40 "My ear" plays in the right earpiece only.** (Johnny, 2026-12-15: "The left ear does not work
+  at all. It should not be receiving any audio"; his pick: "Right earpiece only".) The right channel used to go to
+  both sides; now the left side is silent (`web/cafe/audio.js`: `earGains`, the crossing gain is gone). Checked in
+  `scripts/check_story_sound.mjs` and measured in Chrome (left output 0, right 0.064). Branch `hand-cup`, local
+  only. Waits for: his go to merge and push.
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [x] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).
