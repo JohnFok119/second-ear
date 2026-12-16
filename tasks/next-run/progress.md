@@ -1,1 +1,2 @@
 - 2026-12-16 03:30 PT: rows 3-6 committed (tags C1-C8 except C9-C12); C9 data job reaped by Claude Code for low memory at 11/13 batches, waiting on Johnny's yes to restart; C10 waits on the Colab click; C11 scorer being built.
+- 2026-12-16: colab-mcp open_colab_browser_connection timed out after 30 min with no Colab tab answering; retry when Johnny says the tab is open.
