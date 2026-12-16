@@ -3,7 +3,8 @@
 // Frame of the poses: the marks frame (marks-data.js markPosition): seat at the origin, facing -Z, metres. path.js already uses
 // this frame (path.js:2-4 "Same world frame as layout.js ... the seat and the listener at the origin facing -Z"), so x, z are copied as they are.
 // heading_deg: the facing (look - pos, y ignored) turned from -Z, + = turned left (counter-clockwise from above); same rule as geo.js xzToAz.
-// Run: node scripts/export_path.mjs   ->  web/scenes/walk_path.json
+// Also writes web/scenes/street_path.json: the street clip's 30 s listener track (10 s street walk, then standing at the door, no sway).
+// Run: node scripts/export_path.mjs   ->  web/scenes/walk_path.json, web/scenes/street_path.json
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -30,9 +31,26 @@ export function buildWalkPath() {
   return { fps: FPS, frame_units: 'marks frame: seat at origin, -Z forward, metres', frames, beats };
 }
 
+const headingOf = ({ pos, look }) => (Math.atan2(-(look.x - pos.x), -(look.z - pos.z)) * 180) / Math.PI;
+
+export function buildStreetPath() {
+  const frames = [];
+  for (let f = 0; f < 100; f++) {
+    const p = poseAt('street', f / 100); // 10 s walk, u = clip time / 10
+    frames.push([r3(p.pos.x), r3(p.pos.z), r3(headingOf(p))]);
+  }
+  const w = poseAt('wait', 0); // sin(0) = 0: the wait pose without sway
+  for (let f = 100; f < 300; f++) frames.push([r3(w.pos.x), r3(w.pos.z), r3(headingOf(w))]);
+  return { fps: FPS, frames };
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const out = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'web/scenes/walk_path.json');
   const wp = buildWalkPath();
   writeFileSync(out, JSON.stringify(wp) + '\n');
   console.log(`wrote ${out}: ${wp.frames.length} frames at ${wp.fps} fps, beats ${Object.keys(wp.beats).join(', ')}`);
+  const sp = buildStreetPath();
+  const sout = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'web/scenes/street_path.json');
+  writeFileSync(sout, JSON.stringify(sp) + '\n');
+  console.log(`wrote ${sout}: ${sp.frames.length} frames at ${sp.fps} fps`);
 }
