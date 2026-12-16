@@ -11,3 +11,11 @@ and a full run on a larger card only after his yes to the measured numbers.
 - The Colab connection (`colab-mcp`, set for this project in `~/.claude.json`) timed out in the planning session of
   2026-12-15. The ship checks it first; without it next-run-C10 starts parked here.
 - `main` is not protected on GitHub. The ship does not push, so the check does not apply.
+
+## Parked by rule: next-run-C5 marks on the street (2026-12-16)
+Two ears find 9.9% outdoors with the café decoding (27.2% with today's, at 8.8% right), under the 25% bar.
+Numbers and proposals: `results/next-run/street.md`. Not a question; nothing waits on Johnny.
+
+## Parked by Johnny's call, defaulted: one-ear café decoding (2026-12-16)
+Row 3's pick made one ear worse on the site clip (F20 0.095 to 0.072). Kept as the rule picked it; asked in the
+row 3 message whether to keep today's one-ear decoding instead (a one-file change).

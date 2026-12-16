@@ -67,7 +67,7 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
   listener who walks the street as the camera does (free air, so every place is exact). Moving cars are added to
   the picture and follow the same table as the sound (Johnny, plan page, answer B: yes); with sound on, the street picture follows the sound's clock.
   *Done when:* a check proves each car's picture and sound are within 10 degrees and 0.3 s of each other; stills.
-- [ ] **next-run-C5 Marks on the street (row 5, part 2).** Both models run on the new street clip; their scores
+- [x] **next-run-C5 Marks on the street (parked by rule: two ears find 9.9% outdoors, see BLOCKED.md) (row 5, part 2).** Both models run on the new street clip; their scores
   are written down first (they were never scored outdoors); marks show on the street and at the door.
   *Done when:* `results/next-run/street.md` has both models' numbers; the browser check covers the street marks.
   If the two-ear model finds less than 25% outdoors: park the marks, keep the numbers, write a proposal.
