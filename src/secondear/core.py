@@ -124,10 +124,13 @@ def heatmap_to_events(
     min_sep_deg: float = 10.0,
     max_events_per_frame: int = 5,
     single_cls: int | None = None,
+    persist: int = 0,
 ) -> list[Event]:
     """Pick spherical peaks per frame and channel, with greedy non-maximum suppression.
 
     A one-channel map gives events with cls None, or `single_cls` when that is set (agnostic mode).
+    `persist` > 0 turns on the guess-must-last filter (persist_filter, window 3, need 2, 20 deg);
+    0 leaves the output unchanged.
     """
     n_frames, n_ch, n_el, n_az = heatmap.shape
     events: list[Event] = []
@@ -177,7 +180,38 @@ def heatmap_to_events(
                 )
                 if len(kept) >= max_events_per_frame:
                     break
+    if persist > 0:
+        events = persist_filter(events)
     return events
+
+
+def persist_filter(
+    events: list[Event], window: int = 3, need: int = 2, deg: float = 20.0
+) -> list[Event]:
+    """Keep an event only if, in frames t-window+1..t, at least `need` frames hold a raw event
+    of the same cls within `deg` degrees (great circle) of it; its own frame counts as one.
+    """
+    by: dict[tuple[int, int | None], list[Event]] = {}
+    for e in events:
+        by.setdefault((e.frame, e.cls), []).append(e)
+    kept: list[Event] = []
+    for e in events:
+        n = 0
+        for f in range(e.frame - window + 1, e.frame + 1):
+            near = by.get((f, e.cls), [])
+            if (
+                near
+                and (
+                    angular_distance_deg(
+                        e.az_deg, e.el_deg, [o.az_deg for o in near], [o.el_deg for o in near]
+                    )
+                    <= deg
+                ).any()
+            ):
+                n += 1
+        if n >= need:
+            kept.append(e)
+    return kept
 
 
 def accdoa_to_events(accdoa: np.ndarray, threshold: float = 0.5) -> list[Event]:

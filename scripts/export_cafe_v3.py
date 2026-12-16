@@ -16,7 +16,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 
-from secondear.core import Event
+from secondear.core import Event, heatmap_to_events
 from secondear.eval.agnostic import count_clip, summarize
 from secondear.io.starss23 import read_metadata
 from secondear.models.baseline import FS as MODEL_FS
@@ -72,6 +72,18 @@ def load_localizer(key: str, ckpt_root: Path, results_root: Path, device: str):
         conformer=cfg["conformer"],
     )
     return loc, threshold, exp
+
+
+DECODE_KEYS = ("threshold", "min_sep_deg", "max_events_per_frame", "persist")
+
+
+def load_decode_cafe(results_root: Path, exp: str) -> dict | None:
+    """The café decoding settings in results/<exp>/decode_cafe.json, or None without the file."""
+    f = Path(results_root) / exp / "decode_cafe.json"
+    if not f.is_file():
+        return None
+    d = json.loads(f.read_text(encoding="utf-8"))
+    return {k: d[k] for k in DECODE_KEYS}
 
 
 def group_tracks(sources: list[dict]) -> list[dict]:
@@ -158,6 +170,15 @@ def export_cafe_v3(
         n_frames = max(n_frames, pred.n_frames)
         events[key] = pred.events
         models[key] = {"model": exp, "threshold": threshold}
+        decode = load_decode_cafe(results_root, exp)
+        if decode is not None and pred.heatmap is not None:
+            events[key] = heatmap_to_events(
+                pred.heatmap,
+                pred.grid,
+                single_cls=0 if loc.agnostic else None,
+                **decode,
+            )
+            models[key] = {"model": exp, "threshold": decode["threshold"], "decode": decode}
     for key, m in models.items():
         metrics = summarize(count_clip(events[key], metric_truth, n_frames))
         m["metrics"] = {k: (None if v is None else float(v)) for k, v in metrics.items()}

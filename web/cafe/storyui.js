@@ -20,7 +20,8 @@ const REPO_URL = 'https://github.com/JohnFok119/second-ear';
 // scriptNumbers(clip), a bar under each number.
 function slipHtml(n) {
   const row = (label, pct) => `<div class="story-slip-row"><span>${label}</span><span>${pct}%</span></div><div class="story-slip-bar"><span style="width:${pct}%"></span></div>`;
-  return `<b class="story-slip-head">${RECEIPT.head}</b><em>${RECEIPT.visit}</em><hr>${row(RECEIPT.two, n.two)}${row(RECEIPT.one, n.one)}<hr><em>${RECEIPT.foot}</em>`;
+  const rowRight = (label, pct) => `<div class="story-slip-row story-slip-right"><span>${label}</span><span>${pct}%</span></div><div class="story-slip-bar thin"><span style="width:${pct}%"></span></div>`;
+  return `<b class="story-slip-head">${RECEIPT.head}</b><em>${RECEIPT.visit}</em><hr><em class="story-slip-label">${RECEIPT.found}</em>${row(RECEIPT.two, n.two)}${row(RECEIPT.one, n.one)}<em class="story-slip-label">${RECEIPT.right}</em>${rowRight(RECEIPT.two, n.twoRight)}${rowRight(RECEIPT.one, n.oneRight)}<hr><em>${RECEIPT.foot}</em>`;
 }
 
 const FIRST_SEATED = BEATS.findIndex((b) => b.cam === 'seat');

@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { CLIP, STYLE } from '../web/cafe/clip.js';
-const WANT = { babble: [65, 32], words: [54, 26] }[STYLE]; // the two numbers of each clip, pinned so a changed clip is noticed
+const WANT = { babble: [65, 32], words: [42, 13] }[STYLE]; // the two "found" numbers of each clip, pinned so a changed clip is noticed
+const WANT_RIGHT = { babble: [25, 8], words: [28, 5] }[STYLE]; // the two "guesses that were right" numbers
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const clip = JSON.parse(readFileSync(path.join(root, `web/clips/${CLIP}.json`), 'utf8'));
@@ -71,7 +72,9 @@ report(!/computer model|Each ripple|It found|get half of it|already inside/i.tes
   const n = D.scriptNumbers(clip);
   const two = Math.round(clip.models.binaural.metrics.recall20 * 100), one = Math.round(clip.models.right.metrics.recall20 * 100);
   const raw = ids.flatMap((id) => SCRIPT[id].lines.map((l) => l.text)).join(' ');
+  const twoRight = Math.round(clip.models.binaural.metrics.precision20 * 100), oneRight = Math.round(clip.models.right.metrics.precision20 * 100);
   report(n.two === two && n.one === one && n.two === WANT[0] && n.one === WANT[1], `scriptNumbers reads the clip: two ears ${n.two}%, one ear ${n.one}% (${WANT.join(', ')})`);
+  report(n.twoRight === twoRight && n.oneRight === oneRight && n.twoRight === WANT_RIGHT[0] && n.oneRight === WANT_RIGHT[1], `scriptNumbers reads the clip: guesses that were right, two ears ${n.twoRight}%, one ear ${n.oneRight}% (${WANT_RIGHT.join(', ')})`);
   report(!/\d\s*%/.test(raw) && !/\d\d/.test(raw), 'SCRIPT holds no typed percentage and no number (they are on the end card, from the clip)');
   const sample = D.fillScript(clip, { x: { obj: '{two}', lines: [{ at: 0, kind: 'think', who: 'Me', text: 'two ears {two}%, one ear {one}%', sub: '{one}' }] } });
   report(sample.x.lines[0].text === `two ears ${two}%, one ear ${one}%` && sample.x.lines[0].sub === String(one) && sample.x.obj === '{two}', 'fillScript still fills {two} and {one} in a line from the clip');
@@ -113,7 +116,7 @@ report(!/computer model|Each ripple|It found|get half of it|already inside/i.tes
   report(every.every((l) => l.kind !== 'receipt' && !('anchored' in l)) && D.RECEIPT_HOLD_S === undefined, 'no line of any beat has kind receipt or an anchored field, and RECEIPT_HOLD_S is gone');
   report(Object.values(D.RECEIPT).every((w) => typeof w === 'string' && !/\d\d|%/.test(w)), 'RECEIPT (the words of the end card) has no % and no two-digit number in any value (the numbers come from the clip; "1 coffee" keeps its single 1)');
   const rt = D.resultText(D.scriptNumbers(clip));
-  report(rt === `Two ears ${WANT[0]}%. One ear ${WANT[1]}%.`, `resultText(scriptNumbers(clip)) is "${rt}"`);
+  report(rt === `Two ears found ${WANT[0]}%, one ear ${WANT[1]}%. Guesses that were right: two ears ${WANT_RIGHT[0]}%, one ear ${WANT_RIGHT[1]}%.`, `resultText(scriptNumbers(clip)) is "${rt}"`);
 }
 
 { // holds: a think line carries its own hold, and nobody has to read faster than 23 letters per second

@@ -338,6 +338,9 @@ html.js .cafe-hero > .story-load { display:flex; }
 .story-slip hr { border:0; border-top:2px dashed #23201c; margin:10px 0; }
 .story-slip-row { display:flex; justify-content:space-between; gap:12px; font-weight:700; font-size:1.25em; text-align:left; }
 .story-slip-bar { height:12px; margin:4px 0 10px; background:#d9d2c4; }
+.story-slip .story-slip-label { font-size:.85em; letter-spacing:.1em; text-align:left; margin:10px 0 4px; }
+.story-slip-row.story-slip-right { font-size:1.05em; }
+.story-slip-bar.thin { height:6px; margin:3px 0 8px; }
 .story-slip-bar span { display:block; height:100%; background:#23201c; }
 .story-again { display:block; box-sizing:border-box; width:100%; min-height:48px; margin-top:12px; padding:8px 12px; border:3px solid #23201c; border-radius:0; background:transparent; color:#23201c; font:700 1em "Courier Prime","Courier New",monospace; cursor:pointer; }
 .cafe-stage .story-end-links { margin:10px 0 0; text-align:center; font-size:16px; font-weight:400; }

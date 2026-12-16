@@ -386,10 +386,12 @@ async function run() {
   const card1 = await rectOf('.story-end');
   report(!!card1 && card1.w > 0, `end: card appears after the delay (local ${(await st()).local.toFixed(2)})`);
   const n = DLG.scriptNumbers(JSON.parse(readFileSync(path.join(ROOT, `web/clips/${CLIP_NAME}.json`), 'utf8')));
-  const rows = await ev(`Array.from(document.querySelectorAll('.story-end .story-slip-row')).map((e) => e.textContent)`);
-  report(rows.length === 2 && rows[0].endsWith(`${n.two}%`) && rows[1].endsWith(`${n.one}%`), `end: the receipt rows end with the clip numbers (${JSON.stringify(rows)})`);
+  const rows = await ev(`Array.from(document.querySelectorAll('.story-end .story-slip-row:not(.story-slip-right)')).map((e) => e.textContent)`);
+  report(rows.length === 2 && rows[0].endsWith(`${n.two}%`) && rows[1].endsWith(`${n.one}%`), `end: the "found" rows end with the clip numbers (${JSON.stringify(rows)})`);
+  const rrows = await ev(`Array.from(document.querySelectorAll('.story-end .story-slip-right')).map((e) => e.textContent)`);
+  report(rrows.length === 2 && rrows[0].endsWith(`${n.twoRight}%`) && rrows[1].endsWith(`${n.oneRight}%`), `end: the "guesses that were right" rows end with the clip numbers (${JSON.stringify(rrows)})`);
   const bars = await ev(`Array.from(document.querySelectorAll('.story-end .story-slip-bar > span')).map((e) => e.style.width)`);
-  report(bars.length === 2 && bars[0] === `${n.two}%` && bars[1] === `${n.one}%`, `end: the two bars are as wide as the numbers (${JSON.stringify(bars)})`);
+  report(bars.length === 4 && bars[0] === `${n.two}%` && bars[1] === `${n.one}%` && bars[2] === `${n.twoRight}%` && bars[3] === `${n.oneRight}%`, `end: the four bars are as wide as the numbers (${JSON.stringify(bars)})`);
   const links = await ev(`Array.from(document.querySelectorAll('.story-end-links a')).map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel])`);
   report(links.length === 1 && links[0][1] === 'https://github.com/JohnFok119/second-ear' && links[0][2] === '_blank' && /noopener/.test(links[0][3]), `end: one link, to the code (${JSON.stringify(links)})`);
   report((await box()).kind === null && (await objText()) === null, 'end: no script box and no objective');

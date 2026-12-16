@@ -47,8 +47,9 @@ from that press the rest plays by itself, 74 s. The messages are DOM text laid o
 On the street the title card starts big in the centre, then flies to the chalk A-board on the sidewalk (`layout.js` `CHALK_SIGN`, built in `outdoor.js`; `signRect` gives its place on screen, `storyui.js` `placeSign` moves the card) and fades there.
 The screen layer also carries Pause, Stay, the ear chip and Sound (no sideways scroll at 390 px, 14 px
 minimum text; every control is at least 24 px, shows a focus ring and is reached by Tab). On the end beat the street
-dims and a big receipt shows the two numbers with bars (two ears 54%, one ear 26% on this clip, read from
-the café clip's JSON, never typed), "walk in again" and one link, "the code".
+dims and a big receipt shows the numbers with bars: found (two ears 42%, one ear 13% on this clip) and guesses that were right
+(two ears 28%, one ear 5%), read from the café clip's JSON, never typed. Café decoding was retuned on 20 practice
+cafés (next-run-C2), so found fell and right rose. The card also has "walk in again" and one link, "the code".
 
 Story modules in `cafe/` (all plain ES modules):
 

@@ -53,7 +53,7 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
   (other voices, other times, other seats' directions), never shown on the site. Both models scored on them.
   *Done when:* `results/next-run/practice_baseline.md` holds found, guesses right, fair score and guesses per real
   sound for both models, and the site's clip is not among the 20.
-- [ ] **next-run-C2 The model guesses less (row 3).** Decoding only, no retraining: the bar a guess must pass, how
+- [x] **next-run-C2 The model guesses less (row 3).** Decoding only, no retraining: the bar a guess must pass, how
   far apart two guesses must be, the most guesses per moment, and a new rule that a guess must last (seen in 2 of
   the last 3 moments). Settings chosen by fair score on the practice cafés, then used once on the site's clip.
   *Done when:* on the practice cafés the fair score is higher than in C1 for both models and guesses per real sound

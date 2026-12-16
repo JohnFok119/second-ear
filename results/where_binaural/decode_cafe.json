@@ -1,0 +1,37 @@
+{
+  "threshold": 0.35,
+  "min_sep_deg": 20,
+  "max_events_per_frame": 2,
+  "persist": 1,
+  "picked_on": "results/next-run practice cafes 1-20, pooled F20",
+  "practice": {
+    "LE_deg": 32.457121224279305,
+    "LR": 0.7607632958360327,
+    "precision20": 0.34182590233545646,
+    "recall20": 0.4172212733376524,
+    "F20": 0.3757791157202345,
+    "front_back_rate": 0.03615390570565921,
+    "n_pred": 20724.0,
+    "n_truth": 16979.0,
+    "n_matched": 12917.0,
+    "sum_err": 419248.6348540158,
+    "n_tp20": 7084.0,
+    "n_fb": 467.0,
+    "guesses_per_real_sound": 1.2205665822486602
+  },
+  "today": {
+    "LE_deg": 28.26089388390315,
+    "LR": 0.9385122798751399,
+    "precision20": 0.2164404047012641,
+    "recall20": 0.5455562753990223,
+    "F20": 0.3099237152034261,
+    "front_back_rate": 0.020960150611860684,
+    "n_pred": 42797.0,
+    "n_truth": 16979.0,
+    "n_matched": 15935.0,
+    "sum_err": 450337.34403999674,
+    "n_tp20": 9263.0,
+    "n_fb": 334.0,
+    "guesses_per_real_sound": 2.5205842511337533
+  }
+}

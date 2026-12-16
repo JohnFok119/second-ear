@@ -23,9 +23,9 @@ const phone = (at, from, text) => ({ at, kind: 'phone', who: from === 'me' ? 'Me
 // a line someone in the scene says out loud, shown whole in a speech bubble over that person; `by` is the person's id in people.js ('friend')
 const say = (at, by, text) => ({ at, kind: 'say', who: FRIEND, by, text, sub: null });
 // The words printed on the big receipt of the end card. The two numbers are never here: scriptNumbers(clip).
-export const RECEIPT = { head: 'THE CAFÉ', visit: '1 coffee · 1 visit', two: 'two ears', one: 'one ear', foot: 'same café, same model', again: 'walk in again', code: 'the code' };
+export const RECEIPT = { head: 'THE CAFÉ', visit: '1 coffee · 1 visit', found: 'found', right: 'guesses that were right', two: 'two ears', one: 'one ear', foot: 'same café, same model', again: 'walk in again', code: 'the code' };
 // the two numbers as one sentence (the no-WebGL page); n = scriptNumbers(clip)
-export const resultText = (n) => `Two ears ${n.two}%. One ear ${n.one}%.`;
+export const resultText = (n) => `Two ears found ${n.two}%, one ear ${n.one}%. Guesses that were right: two ears ${n.twoRight}%, one ear ${n.oneRight}%.`;
 // `art` (or null): a picture the card draws instead of its subtitle; 'ears' = the two ear icons of the switch card (left one muted)
 // `land` (or null) names a thing in the scene the card travels to and fades on; 'sign' = the chalk sign outside (layout.js CHALK_SIGN)
 const title = (at, text, sub, art = null, land = null) => ({ at, kind: 'title', who: null, text, sub, art, land });
@@ -68,10 +68,11 @@ export const SCRIPT = {
   'end': { obj: null, lines: [] },
 };
 
-// The two percentages (for the end card): share of sound-moments each model found within 20 degrees on this clip.
+// The four percentages (for the end card), within 20 degrees on this clip: two/one = share of sound-moments each model found
+// (recall20); twoRight/oneRight = share of its guesses that were right (precision20).
 export function scriptNumbers(clip) {
-  const pct = (m) => Math.round(clip.models[m].metrics.recall20 * 100);
-  return { two: pct('binaural'), one: pct('right') };
+  const pct = (m, k) => Math.round(clip.models[m].metrics[k] * 100);
+  return { two: pct('binaural', 'recall20'), one: pct('right', 'recall20'), twoRight: pct('binaural', 'precision20'), oneRight: pct('right', 'precision20') };
 }
 
 // SCRIPT with {two} and {one} filled from the clip. Pass the result as opts.script to the functions below.
