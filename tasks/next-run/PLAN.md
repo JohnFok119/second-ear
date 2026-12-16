@@ -4,8 +4,12 @@ Johnny, 2026-12-15: "after we finish this, go 3-7, can we make this an automated
 Rows 3 to 7 of the list he was given that day. Design: `ARCHITECTURE.md`. Blockers: `BLOCKED.md`.
 
 ## Start here after /clear
-- **Not started.** The plan page (`.lavish/next-run/index.html`) waits for Johnny's answers and his approval. No
-  chunk is built before that.
+- **Approved, not started.** Johnny approved the plan page on 2026-12-15 (Lavish session d1ce11595d8538f6) and
+  answered its four questions: A the end card shows "found" plus a second line "guesses that were right"; B yes,
+  moving cars on the street, timed to the car sounds; C training on Colab, the ship pings him for the click; D the
+  rules are right as written. He wrote no number for Colab compute units (see the caps).
+- First thing the ship does: check that the Colab tools (`colab-mcp`) are connected in its own session. If not,
+  next-run-C10 starts parked in `BLOCKED.md` and Johnny is pinged once; every other chunk goes on.
 - The ship is launched by Johnny through `fleet\sail.ps1` as `second-ear-next`. After the launch, check that the
   `ship-board` tab lists it ("No ships" means the lookout is not watching: tell Johnny, do not sail).
 - His answers of 2026-12-15, already in the contract below: a watched ship; nothing goes live by itself; the ship
@@ -24,8 +28,9 @@ Rows 3 to 7 of the list he was given that day. Design: `ARCHITECTURE.md`. Blocke
   `uv run pytest -q` passes on `next-run`, AND `git status --short` shows no tracked change
 - caps: three attempts per failing check, then park the chunk and go on; at most 8 follow-up chunks in all (see
   "Follow-ups"); new data on disk at most 30 GB at any moment, and stop with a `BLOCKED.md` entry if C: has less
-  than 60 GB free (never clean up outside this folder); Colab: at most the compute units Johnny writes on the plan
-  page; lookout burn limit applies
+  than 60 GB free (never clean up outside this folder); Colab: the T4 card only, for one timed round and the runs R1 and R2 with early stopping; a larger card for one
+  timed round only, and a full run on a larger card only after Johnny says yes to the measured numbers (he gave no
+  compute unit number); lookout burn limit applies
 - ping me for: a row finished (one message per row, with its numbers); a click needed on Colab; a block with no
   other work left; done
 - milestones: one results page at the end (`.lavish/next-run/results/index.html`) with before and after numbers for
@@ -52,14 +57,15 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
   far apart two guesses must be, the most guesses per moment, and a new rule that a guess must last (seen in 2 of
   the last 3 moments). Settings chosen by fair score on the practice cafés, then used once on the site's clip.
   *Done when:* on the practice cafés the fair score is higher than in C1 for both models and guesses per real sound
-  are lower; the site's clip is exported again; the end card and its checks carry the new numbers.
+  are lower; the site's clip is exported again; the end card shows "found" and under it a second line "guesses that were
+  right" for two ears and one ear (Johnny, plan page, answer A), and its checks carry the new numbers.
 - [ ] **next-run-C3 The listener can move (shared ground for rows 4 and 5).** The walk's camera path is exported
   as a list of places and headings; a clip can carry where the listener is at every moment; marks are drawn from
   the listener's place at that moment, not from the seat. No change a visitor can see or hear yet.
   *Done when:* a node check proves marks land on the same screen spots as before for the seat beats.
 - [ ] **next-run-C4 The street heard while walking (row 5, part 1).** The street clip is rendered again for a
   listener who walks the street as the camera does (free air, so every place is exact). Moving cars are added to
-  the picture and follow the same table as the sound; with sound on, the street picture follows the sound's clock.
+  the picture and follow the same table as the sound (Johnny, plan page, answer B: yes); with sound on, the street picture follows the sound's clock.
   *Done when:* a check proves each car's picture and sound are within 10 degrees and 0.3 s of each other; stills.
 - [ ] **next-run-C5 Marks on the street (row 5, part 2).** Both models run on the new street clip; their scores
   are written down first (they were never scored outdoors); marks show on the street and at the door.
@@ -84,6 +90,8 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
   the T4 card: how much of the time is the card and how much is loading data. Only if the card is the slow part,
   the same epoch on a larger card, and the cheaper one per epoch is used. Then two runs: R1 fine-tunes today's
   two-ear model on the mixed data, R2 trains from scratch on the mixed data.
+  Johnny presses Connect and allows Drive when the ship pings him (plan page, answer C); the ship builds other chunks
+  meanwhile and never waits on the click.
   *Done when:* `results/next-run/colab_speed.md` and both runs' checkpoints exist, or the run is parked on a click.
 - [ ] **next-run-C11 Verdict (row 7, part 2).** R1 and R2 against today's model on three tests: the simulated
   test, the practice cafés, and the 46 real recordings (whole direction, left or right, front or back).
