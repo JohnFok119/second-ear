@@ -4,6 +4,14 @@ Johnny, 2026-12-15: "after we finish this, go 3-7, can we make this an automated
 Rows 3 to 7 of the list he was given that day. Design: `ARCHITECTURE.md`. Blockers: `BLOCKED.md`.
 
 ## Start here after /clear
+- **State 2026-12-16 ~04:00 PT (ship second-ear-next):** C1 to C8 done and tagged (C5 parked by its 25% rule);
+  C11 scorer and C12 docs part 1 committed; results page draft at `.lavish/next-run/results/index.html`.
+  Waiting on Johnny: (1) yes to restart C9 (`uv run python scripts/make_bte_data.py --batch 200 --workers 6`,
+  resumes at batch 12 of 13; it was reaped by Claude Code for low memory), then `--pack` to copy shards to
+  `G:\My Drive\second-ear\features_bte`; (2) a Colab tab (T4, Connect) so `colab-mcp` can connect: fill
+  `colab/train_next_run.ipynb` cells, paste `git diff main..next-run -- src/secondear/train scripts/train_heatmap.py
+  configs/where_binaural_r1.yaml configs/where_binaural_r2.yaml` into the PATCH cell, RUN='timing' first.
+  Then `scripts/next_run_verdict.py --exp where_binaural_r1 --from-drive` (and r2), C11 verdict, C12 wrap.
 - **Approved, not started.** Johnny approved the plan page on 2026-12-15 (Lavish session d1ce11595d8538f6) and
   answered its four questions: A the end card shows "found" plus a second line "guesses that were right"; B yes,
   moving cars on the street, timed to the car sounds; C training on Colab, the ship pings him for the click; D the
