@@ -391,12 +391,12 @@ Chunks C20 to C27 were rewritten on 2026-11-28 from Johnny's answers on the look
   have a little stub on them".) The stub was the cup: it sat on the arm's own axis, through the ball, and only its
   foot showed. Now one takeaway cup (band and lid, as in the first-person hand) stands beside the ball, upright
   whatever the arm does: the friend, the two companions, the second walker, the barista's hand-over
-  (`web/cafe/people.js`: `CUP_OFF`, `cupHold`). Branch `hand-cup`, local only. Waits for: his go to merge and push.
+  (`web/cafe/people.js`: `CUP_OFF`, `cupHold`). *Merged and live* 2026-12-15 on his "go" (4a5dc3c).
 - [x] **story-walk-C40 "My ear" plays in the right earpiece only.** (Johnny, 2026-12-15: "The left ear does not work
   at all. It should not be receiving any audio"; his pick: "Right earpiece only".) The right channel used to go to
   both sides; now the left side is silent (`web/cafe/audio.js`: `earGains`, the crossing gain is gone). Checked in
-  `scripts/check_story_sound.mjs` and measured in Chrome (left output 0, right 0.064). Branch `hand-cup`, local
-  only. Waits for: his go to merge and push.
+  `scripts/check_story_sound.mjs` and measured in Chrome (left output 0, right 0.064). *Merged and live*
+  2026-12-15 on his "go" (4a5dc3c).
 - [ ] **story-walk-C10 (not in this run) Model on a street walk.** Needed only if marks are wanted on the street.
 - [ ] **story-walk-C11 (not in this run) True sound at the door and the counter.**
 - [x] **story-walk-C12 Ship.** Recording, media-review page, README, pull request (no merge).
