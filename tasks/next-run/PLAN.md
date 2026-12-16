@@ -63,7 +63,7 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
   as a list of places and headings; a clip can carry where the listener is at every moment; marks are drawn from
   the listener's place at that moment, not from the seat. No change a visitor can see or hear yet.
   *Done when:* a node check proves marks land on the same screen spots as before for the seat beats.
-- [ ] **next-run-C4 The street heard while walking (row 5, part 1).** The street clip is rendered again for a
+- [x] **next-run-C4 The street heard while walking (row 5, part 1).** The street clip is rendered again for a
   listener who walks the street as the camera does (free air, so every place is exact). Moving cars are added to
   the picture and follow the same table as the sound (Johnny, plan page, answer B: yes); with sound on, the street picture follows the sound's clock.
   *Done when:* a check proves each car's picture and sound are within 10 degrees and 0.3 s of each other; stills.

@@ -28,6 +28,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from scipy.ndimage import uniform_filter1d
 from scipy.signal import fftconvolve
 
 from secondear.binaural.hrir import load_hrirs, nearest_index
@@ -45,6 +46,7 @@ LEVEL_BELOW_CAFE_DB = 6.0
 BED_BELOW_EVENTS_DB = 4.0
 BED_DIRS = 8
 BED_SEED = 11
+BED_BALANCE_S = 1.0  # the bed's left and right energies are matched over this window
 PIECE_S = 0.1  # a moving source changes HRIR at most this often
 CAR_SPEED = 10.0  # m/s
 CAR_RANGE_M = 30.0  # a car is rendered while it is within this distance of the listener
@@ -286,6 +288,18 @@ def _bed(path: Path, hr, fs: int, dirs: int, rng: np.random.Generator, n: int) -
     return out
 
 
+def _balance_lr(bed: np.ndarray, fs: int, win_s: float = BED_BALANCE_S) -> np.ndarray:
+    """Match the bed's left and right energy over a sliding ``win_s`` window (diffuse traffic has no side).
+
+    Without this the bed leans a few dB to one side for seconds at a time (a few loud directions through
+    the head filters), and that lean masked the cars' own left / right cue where a car is far.
+    """
+    size = max(1, round(win_s * fs))
+    env = np.stack([uniform_filter1d(c * c, size, mode="nearest") for c in bed]) + 1e-12
+    gain = np.sqrt(env.mean(axis=0, keepdims=True) / env)
+    return bed * gain
+
+
 def render(scene: dict, data_root: Path) -> tuple[np.ndarray, dict]:
     """(audio [2, n] float32 at the street loudness, stats). Needs ``web/clips/cafe_v4.mp3``."""
     data_root = Path(data_root)
@@ -319,6 +333,7 @@ def render(scene: dict, data_root: Path) -> tuple[np.ndarray, dict]:
         rng,
         total,
     )
+    bed = _balance_lr(bed, fs)
     bed *= _rms(mix) / (_rms(bed) * 10 ** (BED_BELOW_EVENTS_DB / 20))
     full = mix + bed
     t = np.linspace(0.0, np.pi / 2, xf)

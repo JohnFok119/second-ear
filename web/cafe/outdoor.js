@@ -12,6 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCharacterFactory } from './people.js';
 import { CHALK_SIGN } from './layout.js';
+import { carPoseAt } from './street-data.js';
 
 const STREET = 'assets/street/';
 const CAFE = 'assets/cafe/';
@@ -708,6 +709,41 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
       meshes[key].push(mesh);
     }
   }
+  // ---------- the moving cars of the street clip (story walk): one non-merged car per car source in street.json ----------
+  // Placed every frame by carPoseAt(source, ts) with ts = the street sound's clock, so the picture and the sound agree.
+  const CAR_SIZE = { cars_sedan: [1.8, 1.5, 4.3], cars_taxi: [1.85, 1.6, 4.5], cars_van: [1.95, 1.9, 4.9] };
+  const movingCars = [];
+  const carMats = {};
+  for (const src of (opts.street ? opts.street.sources : []).filter((s) => s.kind === 'car')) {
+    const key = 'cars/' + src.model;
+    const size = CAR_SIZE[src.model];
+    if (!pieces.has(key) || !size) continue;
+    const { parts, box } = pieces.get(key);
+    const { sx, sy, sz } = sizeOf(key, { w: size[0], h: size[1], d: size[2] });
+    const c = box.getCenter(new THREE.Vector3());
+    const M = new THREE.Matrix4().makeScale(sx, sy, sz).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
+    const root = new THREE.Group();
+    root.name = 'street-' + src.id;
+    for (const p of parts) {
+      const k = p.textured ? 'tex:' + p.folder : 'vc';
+      const mat = carMats[k] || (carMats[k] = makeMaterial(k));
+      const mesh = new THREE.Mesh(clean(p.geo, M.clone().multiply(p.matrix), { textured: p.textured, color: p.color }), mat);
+      mesh.frustumCulled = false;
+      root.add(mesh);
+    }
+    root.visible = false;
+    group.add(root);
+    movingCars.push({ src, root });
+  }
+  function poseCars(ts) {
+    for (const { src, root } of movingCars) {
+      const p = carPoseAt(src, ts);
+      root.visible = p.visible;
+      root.position.set(p.x, roadY, p.z);
+      root.rotation.y = p.yaw;
+    }
+  }
+
   // the dome and haze: warm late-afternoon, matching the café palette
   const HAZE = 0xe9cfa6;
   const dome = new THREE.Mesh(
@@ -851,8 +887,9 @@ export async function buildOutdoor(THREE, scene, opts = {}) {
   }
 
   // ---------- per-frame update: a pure function of t ----------
-  function update(t) {
+  function update(t, ts = 0) { // t: the visual clock; ts: the street clip's clock (street sound time), for the moving cars
     uT.value = t;
+    poseCars(ts);
     for (const c of passers) poseOne(c, t);
     poseBird(t);
   }

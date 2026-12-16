@@ -31,6 +31,9 @@ export function earGains(mode) {
 
 export function createAudio(url, opts = {}) {
   const loopLen = opts.loop ? (opts.loopLen || 0) : 0; // seconds; 0 = play once and stop at the end
+  // loop window (the street: play the intro once, then repeat only [loopStart, loopEnd]); null = loop from 0 as before
+  const win = opts.loop && Number.isFinite(opts.loopStart) && Number.isFinite(opts.loopEnd) && opts.loopEnd > opts.loopStart
+    ? { start: opts.loopStart, end: opts.loopEnd } : null;
   let ctx = null;
   let buffer = null;
   let split = null, merge = null;
@@ -117,8 +120,8 @@ export function createAudio(url, opts = {}) {
     node.buffer = buffer;
     if (loopLen) { // seamless loop: the node wraps to 0 by itself, so no gap and no onEnd
       node.loop = true;
-      node.loopStart = 0;
-      node.loopEnd = Math.min(buffer.duration, loopLen);
+      node.loopStart = win ? win.start : 0;
+      node.loopEnd = win ? Math.min(buffer.duration, win.end) : Math.min(buffer.duration, loopLen);
     }
     node.connect(split);
     node.onended = () => {
@@ -138,6 +141,10 @@ export function createAudio(url, opts = {}) {
     if (!buffer) return 0;
     if (!isPlaying) return pausedAt;
     const raw = startOffset + (ctx.currentTime - startCtxTime);
+    if (win) { // the buffer position: the first pass runs to loopEnd, then it repeats [loopStart, loopEnd)
+      const end = Math.min(buffer.duration, win.end);
+      return raw < end ? raw : win.start + ((raw - win.start) % (end - win.start));
+    }
     if (loopLen) return raw % Math.min(buffer.duration, loopLen);
     return clampT(raw);
   }
@@ -164,7 +171,7 @@ export function createAudio(url, opts = {}) {
   api.seek = function seek(t) {
     if (!buffer) return;
     let tt = clampT(t);
-    if (loopLen && tt >= Math.min(buffer.duration, loopLen)) tt = 0; // looping: the end is the start
+    if (loopLen && tt >= Math.min(buffer.duration, win ? win.end : loopLen)) tt = win ? win.start : 0; // looping: the end is the start of the loop
     if (isPlaying) {
       if (tt >= buffer.duration) { // seeking to the very end: stop cleanly and fire onEnd
         stopSource();
@@ -193,6 +200,7 @@ export function createAudio(url, opts = {}) {
 
 // Second looping clip for the street: same graph as createAudio, looping over the whole buffer,
 // or over the first opts.loopLen seconds (the tune: an mp3 can decode a few milliseconds longer than its loop).
+// opts.loopStart / opts.loopEnd (seconds): play from the start once, then loop only that window; time() is the buffer position.
 export function createStreetAudio(url, opts = {}) {
   return createAudio(url, { ...opts, loop: true, loopLen: opts.loopLen || Infinity });
 }

@@ -75,3 +75,55 @@ def test_car_closest_approaches_are_at_5_17_25_s():
         row = min(s["track"], key=lambda r: r[3])
         assert abs(row[0] / d["fps"] - want) <= 0.2, (s["id"], row)
         assert s["model"].startswith("cars_") and s["lane_z"] < -5.7
+
+
+def _hr():
+    import pytest
+
+    from secondear.scene import street as S
+
+    if not S.HRTF_PATH.exists():
+        pytest.skip("HUTUBS pp8 not downloaded")
+    return S, S.load_hrirs(S.HRTF_PATH, S.FS)
+
+
+def test_each_car_alone_is_louder_on_its_own_side_before_and_after_closest_approach():
+    """Noise through the car's own track: L-R sign equals sign(sin az) wherever |sin az| > 0.5 and d < 15 m."""
+    import numpy as np
+
+    S, hr = _hr()
+    d = _data()
+    fs, checked = S.FS, 0
+    for s in _cars(d):
+        tr = s["track"]
+        n = round((tr[-1][0] - tr[0][0]) / d["fps"] * fs)
+        x = np.random.default_rng(0).standard_normal(n)
+        wet = S._moving(x, S._piece_irs(hr, tr))
+        for w in range(int(n / fs / 0.5)):
+            row = tr[min(int((w + 0.5) * 0.5 * d["fps"]), len(tr) - 1)]
+            sin = math.sin(math.radians(row[1]))
+            if abs(sin) <= 0.5 or row[3] > 15:
+                continue
+            a, b = int(w * 0.5 * fs), int((w + 1) * 0.5 * fs)
+            lr = 10 * np.log10(np.sum(wet[0, a:b] ** 2) / np.sum(wet[1, a:b] ** 2))
+            assert lr * sin > 0, (s["id"], s["t0"] + w * 0.5, row[1], lr)
+            checked += 1
+    assert checked >= 10
+
+
+def test_bed_is_left_right_balanced_in_every_second():
+    """A bed leaning to one side masked the far cars' side cue (it read +4 dB left where a car was right)."""
+    import numpy as np
+    import pytest
+
+    S, hr = _hr()
+    wav = S.ROOT / "data" / "fsd50k" / "FSD50K.eval_audio" / f"{S.BED_CLIP}.wav"
+    if not wav.exists():
+        pytest.skip("FSD50K bed clip not downloaded")
+    fs = S.FS
+    bed = S._balance_lr(
+        S._bed(wav, hr, fs, S.BED_DIRS, np.random.default_rng(S.BED_SEED), 30 * fs), fs
+    )
+    for i in range(1, 29):
+        s = bed[:, i * fs : (i + 1) * fs]
+        assert abs(10 * np.log10(np.sum(s[0] ** 2) / np.sum(s[1] ** 2))) < 1.0, i

@@ -23,6 +23,7 @@ import { friendWaveAt, friendByeAt, baristaAt, handAt, signFaceAt } from './acts
 import { createStoryUI, createStorySteps } from './storyui.js';
 import { BEAT_TIME } from './path.js';
 import { SCRIPT } from './dialogue-data.js';
+import { streetClockFromWall } from './street-data.js';
 
 const FALLBACK_SRC = 'assets/cafe/fallback.jpg';
 const FALLBACK_ALT = "A pixel-art café seen from Johnny's seat: a friend sits across a small round table, with the door on the left and the counter behind.";
@@ -193,6 +194,9 @@ export async function mountCafe(root, opts = {}) {
   let fellBack = false;
   let storyUi = null;     // story screen layer (storyui.js), null outside the walk and after a fallback
   let streetAudio = null; // the street loop, story walk only
+  let streetJson = null;  // clips/street.json (story walk): the moving cars and the loop window [loopStart, loopEnd] of the street sound
+  let lastBeatI = 0;      // the story beat of the last frame (to see a jump back to the street)
+  let sw = 0;             // story: seconds the street clip has run on the wall clock (0 at the street beat, held on Pause); used while no street sound plays
   let musicAudio = null; // the street tune, story walk only
 
   function enterFallback(reason) {
@@ -258,7 +262,8 @@ export async function mountCafe(root, opts = {}) {
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x14100d);
       const world = await buildWorld(THREE, scene, sceneData);
-      const outdoor = await buildOutdoor(THREE, scene, { light: stage.clientWidth < 600, walk: storyOn, sign: storyOn ? signWords() : null }); // the street, seen through the openings
+      if (storyOn) { try { streetJson = await fetch('clips/street.json').then((r) => r.json()); } catch (e) { console.warn('cafe: street.json not available', e); } }
+      const outdoor = await buildOutdoor(THREE, scene, { light: stage.clientWidth < 600, walk: storyOn, sign: storyOn ? signWords() : null, street: streetJson }); // the street, seen through the openings
       const people = buildPeople(THREE, scene, clip);
       scene.add(people.group);
       const pass = createPixelPass(THREE, renderer, { height: 320 });
@@ -311,7 +316,7 @@ export async function mountCafe(root, opts = {}) {
     // never touch audio in still (capture) mode
     const audio = still ? null : createAudio(`clips/${CLIP}.mp3`, { loop: true, loopLen: DUR });
     // story sound: the street loop shares the café AudioContext and starts silent (storysound.js sets its level)
-    streetAudio = storyOn && audio ? createStreetAudio('clips/street.mp3', { ctx: audio.context(), gain: 0 }) : null;
+    streetAudio = storyOn && audio ? createStreetAudio('clips/street.mp3', { ctx: audio.context(), gain: 0, ...streetLoop() }) : null;
     musicAudio = storyOn && audio ? createStreetAudio('clips/tune.mp3', { ctx: audio.context(), gain: 0, loopLen: TUNE_LOOP_S }) : null;
 
     function resize() {
@@ -330,7 +335,7 @@ export async function mountCafe(root, opts = {}) {
       try {
         const { world, outdoor, people, hearing, overview, firstPerson, pass, scene, camera, storycam, marks } = gl3;
         world.update(t);
-        if (storyOn) outdoor.update(tv); // the street keeps the visual clock
+        if (storyOn) outdoor.update(tv, streetClock()); // the street keeps the visual clock; its cars follow the street sound's clock
         else outdoor.update(t);
         // story hand acts (acts.js): pure functions of the beat's local time; reduced motion holds the raised hand and the cup
         const sb = storyOn ? BEATS[story.i] : null;
@@ -482,6 +487,15 @@ export async function mountCafe(root, opts = {}) {
     // story: the beat decides the café time (t), and the street has its own clock (tv). tv runs on the wall clock while the walk
     // runs and holds on Pause; it never follows the audio, whose clip is restarted and seeked by the beats (that moved everyone
     // outside back to their start on Pause, on Play and at the first tap)
+    // The street clip's clock (the cars): with the street sound playing, the sound's own buffer position (street.mp3: the
+    // intro once, then only its loop window); otherwise the wall clock since the street beat started (sw), through the same mapping.
+    function streetLoopOf() { return streetJson && Array.isArray(streetJson.loop) ? streetJson.loop : [10, 30]; } // street.json "loop" (seconds)
+    function streetLoop() { const [loopStart, loopEnd] = streetLoopOf(); return { loopStart, loopEnd }; }
+    function streetClock() {
+      if (streetAudio && streetAudio.playing()) return streetAudio.time();
+      return streetClockFromWall(sw, streetLoopOf());
+    }
+    function holdStreetClock() { if (storyOn && streetAudio && streetAudio.playing()) sw = streetAudio.time(); } // sound off or Pause: the picture stays where the sound was
     const restartVisual = () => { vBase = storyOn ? tv : t; vStart = performance.now(); };
     function tick() {
       if (storyOn) {
@@ -518,6 +532,7 @@ export async function mountCafe(root, opts = {}) {
     }
     function silence() { // sound off, the scene keeps going on the silent clock
       tick();
+      holdStreetClock();
       if (audio && audio.playing()) audio.pause();
       if (streetAudio && streetAudio.playing()) streetAudio.pause();
       if (musicAudio && musicAudio.playing()) musicAudio.pause();
@@ -527,6 +542,7 @@ export async function mountCafe(root, opts = {}) {
     }
     function pauseAll() {
       tick();
+      holdStreetClock();
       if (audio && audio.playing()) audio.pause();
       if (streetAudio && streetAudio.playing()) streetAudio.pause();
       if (musicAudio && musicAudio.playing()) musicAudio.pause();
@@ -670,7 +686,9 @@ export async function mountCafe(root, opts = {}) {
       if (!shouldRun()) return;
       if (storyOn) {
         const dt = lastFrameAt === null ? 0 : Math.min(0.1, (now - lastFrameAt) / 1000);
-        if (running) { story = storyTick(story, dt); storyDt += dt; }
+        if (running) { story = storyTick(story, dt); storyDt += dt; sw += dt; }
+        if (story.i === 0 && lastBeatI !== 0) { sw = 0; if (streetAudio && streetAudio.playing()) streetAudio.seek(0); } // back to the street beat: the street clip starts over
+        lastBeatI = story.i;
         storySync();
         if (storyUi) storyUi.update(story, running ? dt : 0); // the script's lines age on the same clock (dialogue-data.js)
       }
@@ -723,7 +741,8 @@ export async function mountCafe(root, opts = {}) {
       firstPerson: gl3 && gl3.firstPerson,
       camera: gl3 && gl3.camera,
       get story() { return story; },
-      getStreetT: () => tv, // the street's clock (the passers-by and cars outside follow it)
+      getStreetT: () => tv, // the passers-by's clock
+      getStreetClock: () => streetClock(), // the street clip's clock (street.mp3 position): the cars follow it
       storyAct: (a) => { if (!story) return; if (storyUi && (a.type === 'jump' || a.type === 'restart')) storyUi.resetDialogue(); story = storyAct(story, a); },
       get dialogue() { return storyUi ? storyUi.view() : null; },           // what the script shows now (dialogueView)
       get dialogueState() { return storyUi ? storyUi.dialogue() : null; },  // { beat, k, shown }
