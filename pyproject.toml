@@ -17,6 +17,7 @@ dependencies = [
     "tqdm",
     "requests",
     "tensorboard>=2.21.0",
+    "h5py>=3.16",
 ]
 
 [project.optional-dependencies]

@@ -79,7 +79,7 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
 - [ ] **next-run-C7 Sound ring on the older café page (row 6).** A ring round the middle of the seat view on
   `cafe.html` shows where the active model (two ears or my ear) thinks sounds are, with a "show the answer" switch.
   *Done when:* a node check on the ring's angles passes; stills in both ear modes.
-- [ ] **next-run-C8 Behind-the-ear head measurements (row 7, part 1).** Download the one file, read which
+- [x] **next-run-C8 Behind-the-ear head measurements (row 7, part 1).** Download the one file, read which
   channels are the behind-the-ear microphones, add it to the scene maker as a new head.
   *Done when:* a test proves a sound on the left arrives earlier and louder in the left channel for this head.
 - [ ] **next-run-C9 Training data with the new head.** 2,000 new practice scenes with the behind-the-ear head (plus

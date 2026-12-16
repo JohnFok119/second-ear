@@ -1656,6 +1656,7 @@ name = "secondear"
 version = "0.0.1"
 source = { editable = "." }
 dependencies = [
+    { name = "h5py" },
     { name = "librosa" },
     { name = "matplotlib" },
     { name = "numpy" },
@@ -1685,6 +1686,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "h5py", specifier = ">=3.16" },
     { name = "kokoro", marker = "extra == 'tts'", specifier = ">=0.9.4" },
     { name = "librosa" },
     { name = "matplotlib" },

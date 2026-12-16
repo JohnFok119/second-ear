@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import h5py
 import numpy as np
 import spaudiopy as spa
 from scipy.signal import fftconvolve
@@ -23,13 +24,42 @@ def _patch_scipy_sph_harm() -> None:
 _patch_scipy_sph_harm()
 
 
-def load_hrirs(sofa_path: str | Path, fs: int = 24000) -> spa.sig.HRIRs:
+# Behind-the-ear (hearing-aid microphone) heads: file name -> (left, right) receiver index.
+# MMHR-HRTF BKwHA_s.sofa: receivers 2/3 are the front BTE microphones (0/1 are in-ear).
+BTE_RECEIVERS = {"BKwHA_s.sofa": (2, 3)}
+
+
+def _load_receiver_hrirs(sofa_path: Path, receivers: tuple[int, int]) -> spa.sig.HRIRs:
+    """Read two receivers of a multi-receiver SimpleFreeFieldHRIR file (spaudiopy conventions).
+
+    Data.Delay is a per-direction offset common to all receivers (spread 17 samples), so it
+    carries no interaural timing and is dropped.
+    """
+    with h5py.File(sofa_path, "r") as f:
+        irs = np.asarray(f["Data.IR"])
+        grid = np.asarray(f["SourcePosition"])
+        fs = int(np.squeeze(np.asarray(f["Data.SamplingRate"])))
+    azi = np.deg2rad(grid[:, 0])
+    zen = np.pi / 2 - np.deg2rad(grid[:, 1])
+    return spa.sig.HRIRs(irs[:, receivers[0], :], irs[:, receivers[1], :], azi, zen, fs)
+
+
+def load_hrirs(
+    sofa_path: str | Path, fs: int = 24000, receivers: tuple[int, int] | None = None
+) -> spa.sig.HRIRs:
     """Load a SOFA HRIR set via spaudiopy and resample to ``fs`` if needed.
 
     spaudiopy reads SourcePosition as (azimuth deg CCW from front, elevation deg, radius),
     the SOFA 'spherical' convention, and stores azi (rad) and zenith (rad).
+    ``receivers`` picks two receivers (left, right); None uses BTE_RECEIVERS for known
+    behind-the-ear files and the ordinary two-ear read otherwise.
     """
-    hrirs = spa.io.load_sofa_hrirs(str(sofa_path))
+    if receivers is None:
+        receivers = BTE_RECEIVERS.get(Path(sofa_path).name)
+    if receivers is None:
+        hrirs = spa.io.load_sofa_hrirs(str(sofa_path))
+    else:
+        hrirs = _load_receiver_hrirs(Path(sofa_path), receivers)
     if hrirs.fs != fs:
         left, right, _ = spa.process.resample_hrirs(hrirs.left, hrirs.right, hrirs.fs, fs)
         hrirs = spa.sig.HRIRs(left, right, hrirs.azi, hrirs.zen, fs)

@@ -134,6 +134,12 @@ def list_hrtf_subjects(hrtf_root: str | Path = HRTF_ROOT) -> list[Path]:
     )
 
 
+def list_bte_subjects(hrtf_root: str | Path = HRTF_ROOT) -> list[Path]:
+    """The MMHR-HRTF behind-the-ear head (opt-in; not part of list_hrtf_subjects)."""
+    f = Path(hrtf_root) / "mmhr" / "BKwHA_s.sofa"
+    return [f] if f.exists() else []
+
+
 def split_hrtf_subjects(hrtf_root: str | Path = HRTF_ROOT) -> tuple[list[Path], list[Path]]:
     """(train, test) SOFA lists; test heads are the fixed held-out subjects."""
     files = list_hrtf_subjects(hrtf_root)

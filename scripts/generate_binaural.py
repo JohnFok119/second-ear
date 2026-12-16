@@ -20,7 +20,7 @@ from multiprocessing import Pool
 from pathlib import Path
 
 from secondear.scene.generate import SceneConfig, generate_scene, load_clip, write_scene
-from secondear.scene.sources import ROOT, split_hrtf_subjects
+from secondear.scene.sources import ROOT, list_bte_subjects, split_hrtf_subjects
 
 _STATE: dict = {}
 
@@ -111,6 +111,8 @@ def _init(a: argparse.Namespace) -> None:
     train, test = split_hrtf_subjects(a.data / "hrtf")
     _STATE["clips"] = load_clips(a.split, a.data)
     _STATE["heads"] = train if a.split == "train" else test
+    if a.heads == "bte":
+        _STATE["heads"] = list_bte_subjects(a.data / "hrtf")
     _STATE["cfg"] = build_config(a)
     _STATE["loader"] = partial(load_clip, root=a.data / "fsd50k")
 
@@ -140,6 +142,12 @@ def main() -> None:
     ap.add_argument("--start-seed", type=int, default=0)
     ap.add_argument(
         "--data", type=Path, default=ROOT / "data", help="folder with fsd50k, hrtf, ..."
+    )
+    ap.add_argument(
+        "--heads",
+        choices=["default", "bte"],
+        default="default",
+        help="bte: every split uses the MMHR behind-the-ear head",
     )
     ap.add_argument("--preset", choices=["v3"], default=None)
     ap.add_argument("--fs", type=int, default=None)
