@@ -49,7 +49,7 @@ Rows 3 to 7 of the list he was given that day. Design: `ARCHITECTURE.md`. Blocke
 ## Chunks
 Order matters: each chunk builds on the one before, and Johnny can take the rows in this order up to any tag.
 
-- [ ] **next-run-C1 Practice cafés (the yardstick).** 20 new café clips from the same renderer as the site's clip
+- [x] **next-run-C1 Practice cafés (the yardstick).** 20 new café clips from the same renderer as the site's clip
   (other voices, other times, other seats' directions), never shown on the site. Both models scored on them.
   *Done when:* `results/next-run/practice_baseline.md` holds found, guesses right, fair score and guesses per real
   sound for both models, and the site's clip is not among the 20.
