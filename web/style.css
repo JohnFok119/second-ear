@@ -189,6 +189,15 @@ section.cafe-hero { position:relative; height:100vh; height:100dvh; min-height:4
 .cafe-mark-chip.edge-r .cafe-mark-ar { border-left-color:var(--mk); border-right-width:0; order:2; }
 .cafe-mark-chip.edge-r .cafe-mark-l { order:1; }
 @media (prefers-reduced-motion: reduce) { .cafe-mark-r { animation:none; opacity:.55; transform:scale(1.1); } .cafe-mark-r.r2 { display:none; } }
+/* seat-view ring (ring.js): guess dots on a circle in the middle of the view, true-direction ticks outside it (answer switch) */
+.cafe-ring-layer { position:absolute; inset:0; overflow:hidden; pointer-events:none; --mk:#ffb347; --mk-d:#c9801c; }
+.cafe-ring-layer.mine { --mk:#a9b8c0; --mk-d:#6f7f88; }
+.cafe-ring-layer[hidden], .cafe-ring-dot[hidden], .cafe-ring-tick[hidden] { display:none; }
+.cafe-ring { position:absolute; box-sizing:border-box; border-radius:50%; border:2px solid rgba(244,233,212,.55); box-shadow:0 0 0 1px rgba(20,16,13,.5); }
+.cafe-ring-dot { position:absolute; --s:16px; width:var(--s); height:var(--s); margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2); box-sizing:border-box;
+  border-radius:50%; background:var(--mk); border:2px solid #2a1d14; }
+.cafe-ring-tick { position:absolute; width:3px; height:16px; background:rgba(255,224,120,.9); box-shadow:0 0 0 1px rgba(20,16,13,.6); }
+/* the "show the answer" button is a .cafe-sound button; no ring animation exists, so reduced motion needs no override */
 .cafe-legend p { margin:4px 0; }
 .cafe-live { font-weight:600; }
 .cafe-key { list-style:none; margin:6px 0 4px; padding:0; display:flex; flex-wrap:wrap; gap:6px 18px; }

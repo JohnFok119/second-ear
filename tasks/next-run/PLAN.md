@@ -76,7 +76,7 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
   measured room responses that lie closest. Both models run again; marks and words follow.
   *Done when:* the share of sound-moments placed more than 10 degrees from the truth is reported and under 25%
   (over that: park, write up, propose a simulated room); seat parts are byte-identical in sound; all checks pass.
-- [ ] **next-run-C7 Sound ring on the older café page (row 6).** A ring round the middle of the seat view on
+- [x] **next-run-C7 Sound ring on the older café page (row 6).** A ring round the middle of the seat view on
   `cafe.html` shows where the active model (two ears or my ear) thinks sounds are, with a "show the answer" switch.
   *Done when:* a node check on the ring's angles passes; stills in both ear modes.
 - [x] **next-run-C8 Behind-the-ear head measurements (row 7, part 1).** Download the one file, read which

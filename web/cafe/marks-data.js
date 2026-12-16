@@ -65,6 +65,24 @@ export function marksAt(clip, scene, t, ear) {
   return { guesses, truth: md.truth.map(({ id, az, el, dist }) => ({ id, az, el, dist })) };
 }
 
+/** Screen angle on the ring for a direction az (+ left, 0 ahead) seen by a camera turned cameraYawDeg (same sign: + = turned left).
+ *  0 = top of the ring (straight ahead of the camera), clockwise positive (right of the view), wrapped to (-180, 180]. */
+export function ringAngle(az, cameraYawDeg = 0) {
+  let a = -(az - cameraYawDeg);
+  a = ((a % 360) + 360) % 360;      // [0, 360)
+  if (a > 180) a -= 360;            // (-180, 180]
+  return a === -0 ? 0 : a;
+}
+
+/** Dots for the seat-view ring: { guesses:[{angleDeg, weight, hit}], truth:[{angleDeg, id}] } (azimuth only, elevation is ignored). */
+export function ringDots(clip, scene, t, ear, cameraYawDeg = 0) {
+  const md = marksAt(clip, scene, t, ear);
+  return {
+    guesses: md.guesses.map((g) => ({ angleDeg: ringAngle(g.az, cameraYawDeg), weight: g.weight, hit: g.hit })),
+    truth: md.truth.map((s) => ({ angleDeg: ringAngle(s.az, cameraYawDeg), id: s.id })),
+  };
+}
+
 /** The listener's pose at clip time t: { x, z, heading_deg } (marks frame, + heading = turned left), or null when the clip carries no `listener`. */
 export function listenerAt(clip, t) {
   const fr = clip && clip.listener;

@@ -16,6 +16,7 @@ import { BEATS, initialState, tick as storyTick, act as storyAct, clipTimeAt, be
 import { soundAt, FADE_MS, TUNE_LOOP_S } from './storysound.js';
 import { CLIP, SCENE } from './clip.js';
 import { createMarks } from './marks.js';
+import { createRing } from './ring.js';
 import { createEarMeter } from './earmeter.js';
 import { createStoryCam } from './storycam.js';
 import { createPhoneHand } from './hand.js';
@@ -272,6 +273,7 @@ export async function mountCafe(root, opts = {}) {
       const marks = storyOn ? createMarks(THREE, root, camera, clip, sceneData) : null; // story sound marks (marks.js)
       const meter = storyOn ? createEarMeter(root, clip, { reducedMotion: reduced }) : null; // story ear meters (earmeter.js)
       const firstPerson = createFirstPerson(camera, renderer.domElement);
+      const ring = storyOn ? null : createRing(root, clip, sceneData, () => firstPerson.getYaw()); // older page only: the seat-view ring (ring.js)
       const storycam = storyOn ? createStoryCam(camera, firstPerson, world) : null;
       // parts that block the view from above: ceiling, beams, outside, back-wall upper cabinets
       const upperCabinets = world.group.children.filter((o) => o.position.y === 1.5 && o.position.z > 4);
@@ -283,7 +285,7 @@ export async function mountCafe(root, opts = {}) {
       };
       const overview = createOverview(THREE, camera, renderer.domElement, clip, sceneData);
       scene.add(overview.group);
-      gl3 = { THREE, renderer, scene, camera, world, outdoor, people, hearing, pass, firstPerson, overview, setRoofHidden, storycam, marks, meter };
+      gl3 = { THREE, renderer, scene, camera, world, outdoor, people, hearing, pass, firstPerson, overview, setRoofHidden, storycam, marks, meter, ring };
       if (storyOn) { scene.add(camera); gl3.hand = createPhoneHand(THREE, camera); if (still && q.get('handclock')) gl3.hand.setClock(parseFloat(q.get('handclock')) || 0); } // first-person hand and phone, shown on the wait beat (hand.js)
       renderer.domElement.setAttribute('aria-hidden', 'true');
       if (camMode === 'free' && startMode !== 'overview') {
@@ -381,6 +383,7 @@ export async function mountCafe(root, opts = {}) {
           hearing.setHint(BEATS[story.i].id === 'switch' && story.local >= 0.3 && story.local < 2.7, earNow, t);
         }
         if (marks) marks.update(t, earNow, mode !== 'overview' && BEATS[story.i].marks && earAt(story) !== 'none'); // story sound marks
+        if (gl3.ring) { gl3.ring.setVisible(mode === 'seat' && !fixedCam); gl3.ring.update(t, earNow); } // older page: ring in the seat view only
         updateLook();
         syncCaption(); // the direction words follow the head, so the caption is re-checked every frame (cheap: it only writes when the text changes)
         pass.render(scene, camera);
@@ -425,6 +428,18 @@ export async function mountCafe(root, opts = {}) {
       stage.setAttribute('aria-label', over ? 'The café seen from above, with sound markers' : "A warm pixel-art café seen from Johnny's seat");
       if (!still) draw();
     };
+    if (gl3 && gl3.ring && soundBtn) { // "show the answer": adds the true directions to the ring (same pill style as the Sound button)
+      const ansBtn = document.createElement('button');
+      ansBtn.type = 'button'; ansBtn.id = 'cafe-ring-answer'; ansBtn.className = 'cafe-sound';
+      ansBtn.setAttribute('aria-pressed', 'false');
+      ansBtn.textContent = 'Show the answer';
+      soundBtn.after(ansBtn);
+      ansBtn.addEventListener('click', () => {
+        const on = ansBtn.getAttribute('aria-pressed') !== 'true';
+        ansBtn.setAttribute('aria-pressed', String(on));
+        gl3.ring.setAnswer(on);
+        if (!still) draw();
+      });    }
     if (modeSeat) modeSeat.addEventListener('click', () => setMode('seat'));
     if (modeOver) modeOver.addEventListener('click', () => setMode('overview'));
     if (gl3 && mode === 'overview') {
