@@ -63,6 +63,8 @@ DEFAULT_CONFIG = {
     "encoder": "crnn",  # crnn | resconformer (models/heatmap.py)
     "conformer": None,  # resconformer only: overrides of CONFORMER_DEFAULTS (d_model, ...)
     "experiment": "heatmap_foa",
+    "init_ckpt": None,  # model weights loaded before training (fresh optimizer); ignored when resuming
+    "num_workers": 0,  # DataLoader workers; >0 also turns on pin_memory and persistent_workers
 }
 BIN_TRAIN_SPLIT, BIN_TEST_SPLIT = "train", "test"
 BIN_VAL_SPLIT = "val"
@@ -268,12 +270,26 @@ class HeatmapChunkDataset(Dataset):
         return x, events
 
 
-def train_epoch(model, loader, optimizer, gscaler, cfg, device) -> float:
-    """One pass over the training chunks; mean focal-BCE per batch (AMP on cuda when enabled)."""
+def train_epoch(model, loader, optimizer, gscaler, cfg, device) -> tuple[float, float, float]:
+    """One pass over the training chunks (AMP on cuda when enabled).
+
+    Returns (mean focal-BCE per batch, data_s, step_s): data_s is the time spent waiting for the
+    next batch from the loader, step_s the forward + backward + optimizer time.
+    """
     model.train()
     use_amp = bool(cfg["amp"]) and device.type == "cuda"
+    cuda = device.type == "cuda"
     total, n = 0.0, 0
-    for x, y in loader:
+    data_s, step_s = 0.0, 0.0
+    it = iter(loader)
+    while True:
+        t0 = time.perf_counter()
+        try:
+            x, y = next(it)
+        except StopIteration:
+            break
+        t1 = time.perf_counter()
+        data_s += t1 - t0
         x, y = x.to(device).float(), y.to(device).float()
         optimizer.zero_grad()
         with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
@@ -284,7 +300,10 @@ def train_epoch(model, loader, optimizer, gscaler, cfg, device) -> float:
         gscaler.update()
         total += loss.item()
         n += 1
-    return total / max(n, 1)
+        if cuda:
+            torch.cuda.synchronize()
+        step_s += time.perf_counter() - t1
+    return total / max(n, 1), data_s, step_s
 
 
 @torch.no_grad()
@@ -442,16 +461,23 @@ def run_training(
         disk_cache=cfg.get("disk_cache"),
     )
     gen = torch.Generator().manual_seed(cfg["seed"])
-    loader = DataLoader(train_ds, batch_size=cfg["batch_size"], shuffle=True, generator=gen)
+    nw = int(cfg.get("num_workers") or 0)
+    loader = DataLoader(
+        train_ds,
+        batch_size=cfg["batch_size"],
+        shuffle=True,
+        generator=gen,
+        **({"num_workers": nw, "pin_memory": True, "persistent_workers": True} if nw > 0 else {}),
+    )
 
     optimizer = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
     gscaler = torch.amp.GradScaler("cuda", enabled=bool(cfg["amp"]) and dev.type == "cuda")
 
     start, best_seld, best_epoch = 0, 9999.0, -1
     last = ckpt_dir / "last.pt"
-    if resume:
-        if not last.exists():
-            raise FileNotFoundError(f"--resume but {last} does not exist")
+    if resume and not last.exists() and not cfg.get("init_ckpt"):
+        raise FileNotFoundError(f"--resume but {last} does not exist")
+    if resume and last.exists():
         st = torch.load(last, map_location=dev, weights_only=False)
         model.load_state_dict(st["model"])
         optimizer.load_state_dict(st["optimizer"])
@@ -459,13 +485,17 @@ def run_training(
             gscaler.load_state_dict(st["grad_scaler"])
         start, best_seld, best_epoch = st["epoch"], st["best_seld"], st["best_epoch"]
         gen.manual_seed(cfg["seed"] + start)
+        print(f"resumed from {last} at epoch {start}", flush=True)
+    elif cfg.get("init_ckpt"):
+        model.load_state_dict(torch.load(cfg["init_ckpt"], map_location=dev, weights_only=True))
+        print(f"initialised model weights from {cfg['init_ckpt']} (fresh optimizer)", flush=True)
 
     writer = SummaryWriter(str(runs_dir))
     history = []
     stopped_early, stop_epoch = False, None
     for epoch in range(start, cfg["epochs"]):
         t0 = time.time()
-        train_loss = train_epoch(model, loader, optimizer, gscaler, cfg, dev)
+        train_loss, data_s, step_s = train_epoch(model, loader, optimizer, gscaler, cfg, dev)
         t1 = time.time()
         ev = evaluate(model, test_files, mean, scale, cfg, dev, average)
         if ev["SELD"] <= best_seld:
@@ -495,6 +525,8 @@ def run_training(
             "best_epoch": best_epoch,
             "best_seld": best_seld,
             "train_s": t1 - t0,
+            "data_s": data_s,
+            "step_s": step_s,
             "val_s": time.time() - t1,
         }
         if should_stop(epoch, best_epoch, cfg["patience"]):
@@ -513,7 +545,7 @@ def run_training(
         print(
             f"epoch {epoch} train_loss {train_loss:.5f} val_loss {ev['loss']:.5f} "
             f"F20/LE/LR/SELD {ev['F20']:.3f}/{ev['LE']:.1f}/{ev['LR']:.3f}/{ev['SELD']:.3f} "
-            f"best_epoch {best_epoch}",
+            f"best_epoch {best_epoch} train_s {t1 - t0:.1f} data_s {data_s:.1f} step_s {step_s:.1f}",
             flush=True,
         )
         if stopped_early:

@@ -155,6 +155,76 @@ def test_one_epoch_writes_artifacts_and_resume_continues(fake_dir, tmp_path):
     assert [r["epoch"] for r in recs] == [0, 1]
 
 
+def test_history_rows_carry_data_and_step_seconds(fake_dir, tmp_path):
+    _train(fake_dir, tmp_path, 1)
+    rec = json.loads((tmp_path / "ckpt" / "history.jsonl").read_text().splitlines()[0])
+    assert rec["data_s"] >= 0 and rec["step_s"] > 0
+    assert rec["data_s"] + rec["step_s"] <= rec["train_s"] + 1e-6
+
+
+def test_init_ckpt_loads_weights_and_resume_wins(fake_dir, tmp_path, capsys):
+    _train(fake_dir, tmp_path, 1)
+    src = torch.load(tmp_path / "ckpt" / "best.pt", weights_only=True)
+    init = tmp_path / "init.pt"
+    torch.save(src, init)
+    seen = {}
+    real = th.train_epoch
+
+    def spy(model, *a, **k):
+        seen.setdefault("w", {n: v.clone() for n, v in model.state_dict().items()})
+        return real(model, *a, **k)
+
+    th.train_epoch = spy
+    try:
+        th.run_training(
+            fake_dir,
+            tmp_path / "ck2",
+            tmp_path / "r2",
+            _cfg(epochs=1, init_ckpt=str(init)),
+            device="cpu",
+            model_params=SMALL,
+        )
+    finally:
+        th.train_epoch = real
+    assert all(torch.equal(seen["w"][k], v) for k, v in src.items())
+    assert "initialised model weights" in capsys.readouterr().out
+    # a rerun with --resume and a last.pt continues instead of re-initialising
+    th.run_training(
+        fake_dir,
+        tmp_path / "ck2",
+        tmp_path / "r2",
+        _cfg(epochs=2, init_ckpt=str(init)),
+        device="cpu",
+        resume=True,
+        model_params=SMALL,
+    )
+    assert "resumed from" in capsys.readouterr().out
+    recs = [json.loads(ln) for ln in (tmp_path / "ck2" / "history.jsonl").read_text().splitlines()]
+    assert [r["epoch"] for r in recs] == [0, 1]
+
+
+def test_overrides_and_defaults_in_load_config(tmp_path):
+    p = tmp_path / "c.yaml"
+    p.write_text("lr: 0.5\nexperiment: a\npatience: 10\ninit_ckpt: x.pt\n")
+    cfg = th.load_config(p, lr=0.01, experiment="b", patience=3, num_workers=2)
+    assert (cfg["lr"], cfg["experiment"], cfg["patience"], cfg["num_workers"]) == (0.01, "b", 3, 2)
+    assert cfg["init_ckpt"] == "x.pt"
+    base = th.load_config(None)
+    assert base["num_workers"] == 0 and base["init_ckpt"] is None
+
+
+def test_num_workers_zero_loader_unchanged(fake_dir, tmp_path):
+    res = th.run_training(
+        fake_dir,
+        tmp_path / "ck",
+        tmp_path / "r",
+        _cfg(epochs=1, num_workers=0),
+        device="cpu",
+        model_params=SMALL,
+    )
+    assert res["best_epoch"] == 0
+
+
 def test_resume_without_checkpoint_fails(fake_dir, tmp_path):
     with pytest.raises(FileNotFoundError):
         _train(fake_dir, tmp_path, 1, resume=True)

@@ -30,8 +30,28 @@ def main() -> None:
     ap.add_argument("--ram-f16", action="store_true", help="hold train chunks as float16 in RAM")
     ap.add_argument("--disk-cache", default=None, help="dir for a memory-mapped float16 train cache")
     ap.add_argument("--overfit-clip", default=None, help="train+eval on this one clip only")
+    ap.add_argument("--lr", type=float, default=None, help="overrides config lr")
+    ap.add_argument("--patience", type=int, default=None, help="overrides config patience")
+    ap.add_argument("--experiment", default=None, help="overrides config experiment (ckpt/runs dirs follow)")
+    ap.add_argument(
+        "--init-ckpt",
+        default=None,
+        help="model weights to start from (fresh optimizer); --resume wins when last.pt exists",
+    )
+    ap.add_argument("--num-workers", type=int, default=None, help="DataLoader workers (0 = in-process)")
     a = ap.parse_args()
-    cfg = load_config(a.config, epochs=a.epochs, batch_size=a.batch_size, data=a.data, ears=a.ears)
+    cfg = load_config(
+        a.config,
+        epochs=a.epochs,
+        batch_size=a.batch_size,
+        data=a.data,
+        ears=a.ears,
+        lr=a.lr,
+        patience=a.patience,
+        experiment=a.experiment,
+        init_ckpt=a.init_ckpt,
+        num_workers=a.num_workers,
+    )
     if a.ram_f16:
         cfg["ram_f16"] = True
     if a.disk_cache:

@@ -1,0 +1,19 @@
+# R1: fine-tune today's two-ear where-model on in-ear + behind-the-ear data (next-run). Same hyperparameters as where_binaural except lr, epochs, patience, init_ckpt.
+# Where-only (class-agnostic) heat-map localizer, v2 scenes, ears=both. Loaded by scripts/train_heatmap.py; flags override these values.
+coarse_step_deg: 10   # network output grid (19 x 36)
+fine_step_deg: 5      # upsampled grid used for targets, loss and decoding (37 x 72)
+fwhm_deg: 15.0        # target blob full width at half maximum
+gamma: 2.0            # focal exponent
+lr: 0.0001
+epochs: 30
+patience: 5           # early stop after 5 epochs without a new best val SELD
+batch_size: 32
+threshold: 0.5        # decoding threshold on sigmoid maps (the runner overrides it with the val-picked one)
+seed: 42
+amp: true             # mixed precision, cuda only
+tail: pad
+agnostic: true        # one target map (union of all events, any class), one output map, class 0
+data: binaural_v2     # scene cache data/features/binaural_v2: train / val (selection) / test
+ears: both
+experiment: where_binaural_r1
+init_ckpt: checkpoints/where_binaural/best.pt  # start weights; fresh optimizer; --resume wins when last.pt exists
