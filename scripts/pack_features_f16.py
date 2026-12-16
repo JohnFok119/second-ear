@@ -36,13 +36,20 @@ def _add_bytes(tar: tarfile.TarFile, arcname: str, data: bytes) -> None:
     tar.addfile(info, io.BytesIO(data))
 
 
-def pack(src: Path, out: Path, splits: list[str], shard_gb: float = 1.0) -> list[Path]:
-    """Write the shards; returns their paths."""
+def pack(
+    src: Path,
+    out: Path,
+    splits: list[str],
+    shard_gb: float = 1.0,
+    prefix: str = "feat_f16",
+    scaler: Path | None = None,
+) -> list[Path]:
+    """Write the shards `<prefix>_000.tar`, ...; returns their paths."""
     src, out = Path(src), Path(out)
     files = {s: sorted((src / s).glob("*.npz")) for s in splits}
     if not any(files.values()):
         raise FileNotFoundError(f"no clips under {src} for splits {splits}")
-    scaler = src / "scaler.npz"
+    scaler = Path(scaler) if scaler is not None else src / "scaler.npz"
     if not scaler.exists():
         raise FileNotFoundError(f"missing {scaler}")
     out.mkdir(parents=True, exist_ok=True)
@@ -59,7 +66,7 @@ def pack(src: Path, out: Path, splits: list[str], shard_gb: float = 1.0) -> list
     n_all = sum(len(fs) for fs in files.values())
 
     def open_shard() -> tarfile.TarFile:
-        p = out / f"feat_f16_{len(shards):03d}.tar"
+        p = out / f"{prefix}_{len(shards):03d}.tar"
         shards.append(p)
         return tarfile.open(p, "w")
 
@@ -94,8 +101,17 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--splits", nargs="+", default=["train", "val"])
     ap.add_argument("--shard-gb", type=float, default=1.0)
+    ap.add_argument("--prefix", default="feat_f16", help="shard name prefix")
+    ap.add_argument("--scaler", default=None, help="scaler.npz to ship (default <src>/scaler.npz)")
     a = ap.parse_args()
-    pack(Path(a.src), Path(a.out), a.splits, a.shard_gb)
+    pack(
+        Path(a.src),
+        Path(a.out),
+        a.splits,
+        a.shard_gb,
+        a.prefix,
+        Path(a.scaler) if a.scaler else None,
+    )
     return 0
 
 

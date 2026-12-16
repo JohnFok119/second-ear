@@ -1,0 +1,17 @@
+# Next run: keep-or-drop verdict
+
+Keep rule (Johnny, 2026-12-15): keep a new model only if its simulated F20 is at least 0.541 AND its real-recording F20 (above 0.099) and front/back half (above 0.604) are both above today's. No fine-tuning on the real recordings.
+
+| Row | Threshold | Simulated test F20 | Real F20 | Real left/right F20 | Real front/back half | Practice F20 (today's decoding) | Practice F20 (cafe decoding) | Keep? |
+|---|---|---|---|---|---|---|---|---|
+| R0 (today's two ears) | 0.30 | 0.541 | 0.099 | 0.479 | 0.604 | 0.310 | 0.351 | baseline |
+
+## Keep rule per row
+
+(no new model scored yet)
+
+## BTE test (does not decide)
+
+- R0 (today's two ears): not scored locally
+
+Real recordings: the 46 LOCATA eval scenes. Practice cafes: 20 cafes, scores pooled. Cafe decoding uses the settings in results/where_binaural/decode_cafe.json with the row's own threshold.
