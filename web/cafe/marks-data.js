@@ -65,8 +65,23 @@ export function marksAt(clip, scene, t, ear) {
   return { guesses, truth: md.truth.map(({ id, az, el, dist }) => ({ id, az, el, dist })) };
 }
 
-/** World position in metres of a direction (az + left, el up) at distance dist. Seat at origin, ear height EAR_Y, facing -Z. */
-export function markPosition(az, el, dist = MARK_DEFAULT_DIST) {
+/** The listener's pose at clip time t: { x, z, heading_deg } (marks frame, + heading = turned left), or null when the clip carries no `listener`. */
+export function listenerAt(clip, t) {
+  const fr = clip && clip.listener;
+  if (!fr || !fr.length) return null;
+  const [x, z, heading_deg] = fr[Math.max(0, Math.min(fr.length - 1, Math.floor(t * clip.fps)))];
+  return { x, z, heading_deg };
+}
+
+/**
+ * World position in metres of a direction (az + left, el up) at distance dist. Seat at origin, ear height EAR_Y, facing -Z.
+ * pose null: exactly that. pose { x, z, heading_deg }: the direction is relative to the listener's head, so the offset is turned
+ * by heading_deg about Y (+ = left, counter-clockwise from above) and moved to (pose.x, pose.z).
+ */
+export function markPosition(az, el, dist = MARK_DEFAULT_DIST, pose = null) {
   const { x, z } = azToXZ(az, dist * Math.cos(el * D2R));
-  return { x, y: EAR_Y + dist * Math.sin(el * D2R), z };
+  const y = EAR_Y + dist * Math.sin(el * D2R);
+  if (!pose) return { x, y, z };
+  const h = pose.heading_deg * D2R, c = Math.cos(h), s = Math.sin(h);
+  return { x: pose.x + x * c + z * s, y, z: pose.z - x * s + z * c };
 }

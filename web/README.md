@@ -152,4 +152,5 @@ Checks (node; the browser ones need Chrome, the rest only node):
 - `scripts/check_path.mjs`: the camera path against the café layout, the street props and the walkers.
 - `scripts/check_story_sound.mjs`: the per-beat sound table against the beat table.
 - `scripts/check_marks.mjs`: the sound-marks data against the café clip (`cafe/clip.js`).
+- `scripts/check_listener.mjs`: the moving-listener ground: `scenes/walk_path.json` (written by `node scripts/export_path.mjs`) and `markPosition` / `listenerAt` with a listener pose.
 - `scripts/check_story_input.mjs`: the walk in real headless Chrome (a press finishes or closes the line and never cuts the walk forward, except at the door; click, wheel, keys, Stay, Pause, swipe, end card; untouched the walk waits at the door with the messages on the phone, then one press there runs the 74 s to the end card with every line once; 390 px, 14 px floor, no console errors).

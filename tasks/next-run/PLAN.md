@@ -59,7 +59,7 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
   *Done when:* on the practice cafés the fair score is higher than in C1 for both models and guesses per real sound
   are lower; the site's clip is exported again; the end card shows "found" and under it a second line "guesses that were
   right" for two ears and one ear (Johnny, plan page, answer A), and its checks carry the new numbers.
-- [ ] **next-run-C3 The listener can move (shared ground for rows 4 and 5).** The walk's camera path is exported
+- [x] **next-run-C3 The listener can move (shared ground for rows 4 and 5).** The walk's camera path is exported
   as a list of places and headings; a clip can carry where the listener is at every moment; marks are drawn from
   the listener's place at that moment, not from the seat. No change a visitor can see or hear yet.
   *Done when:* a node check proves marks land on the same screen spots as before for the seat beats.

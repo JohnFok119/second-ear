@@ -5,7 +5,7 @@
 // Positions are seat-relative room positions even while the visitor walks (an approximation, see the architecture note).
 // Reduced motion: no ripple animation, static dots (style.css). A clip without models: nothing is created.
 // Data: marks-data.js (pure). Look: .cafe-mark* in style.css.
-import { marksAt, markPosition, MARK_DEFAULT_DIST } from './marks-data.js';
+import { marksAt, markPosition, listenerAt, MARK_DEFAULT_DIST } from './marks-data.js';
 import { liveDir } from './hearing-data.js';
 import { EDGE_PAD } from './hearing.js';
 
@@ -57,12 +57,13 @@ export function createMarks(THREE, root, camera, clip, sceneData) {
     const w = stage.clientWidth, h = stage.clientHeight;
     overlay.classList.toggle('mine', ear === 'mine');
     const md = marksAt(clip, sceneData, t, ear);
+    const pose = listenerAt(clip, t);
     const dist = new Map(md.truth.map((s) => [s.id, s.dist]));
 
     // true places: faint thin rings, on-screen only
     const rings = [];
     for (const s of md.truth) {
-      const q = project(markPosition(s.az, s.el, s.dist), w, h);
+      const q = project(markPosition(s.az, s.el, s.dist, pose), w, h);
       if (!q.off) rings.push(q);
     }
     pool(ringEls, rings.length, makeRing);
@@ -73,7 +74,7 @@ export function createMarks(THREE, root, camera, clip, sceneData) {
     const chips = new Map();
     for (const g of md.guesses) {
       const d = g.id !== null && dist.has(g.id) ? dist.get(g.id) : MARK_DEFAULT_DIST;
-      const q = project(markPosition(g.az, g.el, d), w, h);
+      const q = project(markPosition(g.az, g.el, d, pose), w, h);
       if (!q.off) { dots.push({ q, g }); continue; }
       const left = q.behind ? q.lx <= 0 : q.x < w / 2;
       const label = liveDir(q.lx, q.lz, !q.behind && (q.x < 0 || q.x > w) ? (left ? 'l' : 'r') : null); // head-relative, from the live camera
