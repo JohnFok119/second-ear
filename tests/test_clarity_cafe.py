@@ -78,3 +78,19 @@ def test_real_clip_left_talker_better_with_two_ears():
     _clar, raw = cc.compute(scene, ROOT / "data", 300)
     a = raw["talk_left"]["active"]
     assert raw["talk_left"]["two"][a].mean() > raw["talk_left"]["my"][a].mean()
+
+
+def test_fold_pieces_puts_walking_frames_back_under_the_plain_id():
+    def entry(two):
+        lv = [[1.0] if v is not None else None for v in two]
+        return {"kind": "voice", "two": two, "my": list(two), "levels_db": {"left": lv, "right": lv},
+                "aud": {"left": lv, "right": lv}}
+
+    talkers = {"talk_front": entry([None, None, 0.9]), "talk_front@0": entry([0.5, 0.6, None]),
+               "laugh_right@1": entry([None, 0.7, None])}
+    cc.fold_pieces(talkers)
+    assert set(talkers) == {"talk_front", "laugh_right"}
+    assert talkers["talk_front"]["two"] == [0.5, 0.6, 0.9]
+    assert talkers["talk_front"]["my"] == [0.5, 0.6, 0.9]
+    assert talkers["talk_front"]["levels_db"]["left"] == [[1.0], [1.0], [1.0]]
+    assert talkers["laugh_right"]["two"] == [None, 0.7, None]

@@ -1,2 +1,4 @@
 - 2026-12-16 03:30 PT: rows 3-6 committed (tags C1-C8 except C9-C12); C9 data job reaped by Claude Code for low memory at 11/13 batches, waiting on Johnny's yes to restart; C10 waits on the Colab click; C11 scorer being built.
 - 2026-12-16: colab-mcp open_colab_browser_connection timed out after 30 min with no Colab tab answering; retry when Johnny says the tab is open.
+- 2026-12-17: Johnny said yes to restart C9; make_bte_data resumed with 4 workers (was 6, killed for low memory) under cpu+ram leases. colab-mcp server failed to connect this session, so C10 still waits.
+- 2026-12-17: C9 done (shards on Drive, sizes match). Full pytest found 2 failures from C6 (clarity split into walk pieces) -> fixed; 375 passed.

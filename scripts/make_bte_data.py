@@ -191,8 +191,17 @@ def pack_and_upload(a: argparse.Namespace) -> int:
     files = [*shards, root / TEST_TAR]
     for f in files:
         target = dest / f.name
+        want = f.stat().st_size
+        if target.exists() and target.stat().st_size == want:
+            print(f"already on Drive {target.name} ({want} bytes)", flush=True)
+            continue
         shutil.copyfile(f, target)
-        if target.stat().st_size != f.stat().st_size:
+        # Drive for desktop can report a stale size for a moment after the copy.
+        for _ in range(30):
+            if target.stat().st_size == want:
+                break
+            time.sleep(2)
+        else:
             raise SystemExit(f"size mismatch after copy: {target}")
         print(f"copied + verified {target.name} ({f.stat().st_size} bytes)", flush=True)
     if a.delete_local_shards:

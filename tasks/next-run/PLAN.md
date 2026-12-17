@@ -90,10 +90,10 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
 - [x] **next-run-C8 Behind-the-ear head measurements (row 7, part 1).** Download the one file, read which
   channels are the behind-the-ear microphones, add it to the scene maker as a new head.
   *Done when:* a test proves a sound on the left arrives earlier and louder in the left channel for this head.
-- [ ] **next-run-C9 Training data with the new head.** 2,000 new practice scenes with the behind-the-ear head (plus
+- [x] **next-run-C9 Training data with the new head.** 2,000 new practice scenes with the behind-the-ear head (plus
   300 to choose settings and 300 to test), turned into features in batches so the audio is deleted as it goes,
   packed and uploaded to Drive beside the 4,000 scenes already there.
-  *Done when:* the shards are on Drive (sizes checked), local audio is gone, new data on disk is under the cap.
+  *Done when:* the shards are on Drive (sizes checked), local audio is gone, new data on disk is under the cap. Done 2026-12-17: 6 shards (5.09 GB) + test tar (1.73 GB) on Drive, sizes match; 0 wav left; new data on disk 11.1 GB.
 - [ ] **next-run-C10 Training on Colab, and the size of the graphics card.** First one epoch with a stopwatch on
   the T4 card: how much of the time is the card and how much is loading data. Only if the card is the slow part,
   the same epoch on a larger card, and the cheaper one per epoch is used. Then two runs: R1 fine-tunes today's

@@ -138,7 +138,24 @@ def compute(scene: dict, data_root: Path, n_frames: int, fps: int = FPS):
         clarity["talkers"][s["id"]], raw[s["id"]] = talker_entry(
             stem_p, rest_p, s["intervals"], s["kind"], fps
         )
+    fold_pieces(clarity["talkers"])
     return clarity, raw
+
+
+def fold_pieces(talkers: dict) -> None:
+    """A walked scene splits a talker into pieces '<id>@<k>' (one per walking stretch). The page looks up
+    clarity by the plain id, so each piece's active frames go back into '<id>' and the piece is dropped."""
+    for pid in [k for k in talkers if "@" in k]:
+        piece, base = talkers.pop(pid), pid.split("@", 1)[0]
+        if base not in talkers:
+            talkers[base] = piece
+            continue
+        b = talkers[base]
+        for key in ("two", "my"):
+            b[key] = [p if p is not None and v is None else v for v, p in zip(b[key], piece[key])]
+        for key in ("levels_db", "aud"):
+            for ear in b[key]:
+                b[key][ear] = [p if p is not None and v is None else v for v, p in zip(b[key][ear], piece[key][ear])]
 
 
 def summary(raw: dict, clarity: dict) -> str:
@@ -151,7 +168,7 @@ def summary(raw: dict, clarity: dict) -> str:
         for ear, e in (("L", 0), ("R", 1)):
             snr = r["snr_db"][e][:, a].mean(axis=1)
             head = (
-                f"{tid:<14}{clarity['talkers'][tid]['kind']:<6}"
+                f"{tid:<14}{clarity['talkers'][tid.split('@')[0]]['kind']:<6}"
                 f"{r['two'][a].mean():7.3f}{r['my'][a].mean():7.3f}"
                 if ear == "L"
                 else " " * 34
