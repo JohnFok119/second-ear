@@ -101,6 +101,9 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
   Johnny presses Connect and allows Drive when the ship pings him (plan page, answer C); the ship builds other chunks
   meanwhile and never waits on the click.
   *Done when:* `results/next-run/colab_speed.md` and both runs' checkpoints exist, or the run is parked on a click.
+- [x] **next-run-C13 (follow-up) Faster training targets.** Colab timing showed 90% of a pass waiting for data;
+  `dense_targets` made one blob per event and used `np.maximum.at`. Now one blob per direction and a max in a few
+  passes: 11.7 to 1.6 ms per example, same maps. *Done when:* the equality test passes and the full suite passes.
 - [ ] **next-run-C11 Verdict (row 7, part 2).** R1 and R2 against today's model on three tests: the simulated
   test, the practice cafés, and the 46 real recordings (whole direction, left or right, front or back).
   Keep rule (Johnny, 2026-12-15): keep a new model only if it beats today's on both the simulated test and the real

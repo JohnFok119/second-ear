@@ -38,10 +38,21 @@ def dense_targets(
     if kept:
         kappa = kappa_for_fwhm(fwhm_deg)
         rows = np.array([e.frame * n_classes + e.cls for e in kept])
-        v = angles_to_unit([e.az_deg for e in kept], [e.el_deg for e in kept])  # [N, 3]
+        # A source keeps its direction over many frames: one blob per distinct direction, then index.
+        dirs = np.array([[e.az_deg, e.el_deg] for e in kept], dtype=np.float64)
+        udirs, inv = np.unique(dirs, axis=0, return_inverse=True)
+        v = angles_to_unit(udirs[:, 0], udirs[:, 1])  # [U, 3]
         uv = grid.unit_vectors.reshape(-1, 3)  # [G, 3]
-        blobs = np.exp(kappa * (v @ uv.T - 1.0)).astype(np.float32)  # [N, G]
-        np.maximum.at(out, rows, blobs)
+        ublobs = np.exp(kappa * (v @ uv.T - 1.0)).astype(np.float32)  # [U, G]
+        # Max of the blobs that share a row (np.maximum.at was most of a training step's data time).
+        order = np.argsort(rows, kind="stable")
+        rows_s, idx = rows[order], inv.reshape(-1)[order]
+        starts = np.flatnonzero(np.r_[True, rows_s[1:] != rows_s[:-1]])
+        rank = np.arange(len(rows_s)) - np.repeat(starts, np.diff(np.r_[starts, len(rows_s)]))
+        for k in range(int(rank.max()) + 1):  # pass k takes each row's k-th blob; a handful of passes
+            sel = rank == k
+            r = rows_s[sel]
+            out[r] = np.maximum(out[r], ublobs[idx[sel]])
     return out.reshape(n_frames, n_classes, n_el, n_az)
 
 
