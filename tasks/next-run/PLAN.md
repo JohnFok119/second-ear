@@ -4,14 +4,11 @@ Johnny, 2026-12-15: "after we finish this, go 3-7, can we make this an automated
 Rows 3 to 7 of the list he was given that day. Design: `ARCHITECTURE.md`. Blockers: `BLOCKED.md`.
 
 ## Start here after /clear
-- **State 2026-12-16 ~04:00 PT (ship second-ear-next):** C1 to C8 done and tagged (C5 parked by its 25% rule);
-  C11 scorer and C12 docs part 1 committed; results page draft at `.lavish/next-run/results/index.html`.
-  Waiting on Johnny: (1) yes to restart C9 (`uv run python scripts/make_bte_data.py --batch 200 --workers 6`,
-  resumes at batch 12 of 13; it was reaped by Claude Code for low memory), then `--pack` to copy shards to
-  `G:\My Drive\second-ear\features_bte`; (2) a Colab tab (T4, Connect) so `colab-mcp` can connect: fill
-  `colab/train_next_run.ipynb` cells, paste `git diff main..next-run -- src/secondear/train scripts/train_heatmap.py
-  configs/where_binaural_r1.yaml configs/where_binaural_r2.yaml` into the PATCH cell, RUN='timing' first.
-  Then `scripts/next_run_verdict.py --exp where_binaural_r1 --from-drive` (and r2), C11 verdict, C12 wrap.
+- **State 2026-12-19 (ship second-ear-next): run finished.** C1 to C13 ticked and tagged (C5 parked by its 25% rule).
+  Row 7: R1 and R2 trained on a Colab T4 (checkpoints on Drive `second-ear/checkpoints/where_binaural_r1`, `_r2`);
+  neither passed the keep rule, today's model stays (`results/next-run/verdict.md`). Results page:
+  `.lavish/next-run/results/index.html`. Nothing pushed or merged. Open for Johnny: the one-ear café decoding
+  (`BLOCKED.md`), merging `next-run` into `main`, and the notebook copies in Drive "Colab Notebooks".
 - **Approved, not started.** Johnny approved the plan page on 2026-12-15 (Lavish session d1ce11595d8538f6) and
   answered its four questions: A the end card shows "found" plus a second line "guesses that were right"; B yes,
   moving cars on the street, timed to the car sounds; C training on Colab, the ship pings him for the click; D the
@@ -112,8 +109,9 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
   the café and street clips again.
   *Done when:* `results/next-run/verdict.md` with the table and the decision.
   Done 2026-12-19: both FAIL the keep rule (R1 front/back 0.563; R2 real 0.078, front/back 0.487); today's model stays, no twin.
-- [ ] **next-run-C12 Wrap.** README and LEARNING updated with real numbers, the results page, all checks.
+- [x] **next-run-C12 Wrap.** README and LEARNING updated with real numbers, the results page, all checks.
   *Done when:* the stop condition holds.
+  Done 2026-12-19: README and LEARNING row 7, results page row 7 and its TBDs filled, full pytest passes.
 
 ## Follow-ups (the ship may add up to 8)
 After every chunk the ship writes three lines in `results/next-run/notes.md`: what the numbers say, what is still

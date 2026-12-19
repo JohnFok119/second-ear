@@ -7,3 +7,4 @@
 - 2026-12-18: R1 training on T4: 9 epochs done, train pass 4.7 min (was 18.5), val SELD 0.640 -> 0.610 (best epoch 7).
 - 2026-12-18: R1 verdict: sim 0.548, real 0.140, front/back 0.563 -> FAIL (front/back not above 0.604); dropped by the keep rule. R2 training on T4.
 - 2026-12-19: R2 done (60 epochs, best 60); verdict FAIL (real F20 0.078, front/back half 0.487). Neither kept; today's model stays. C10, C11 ticked.
+- 2026-12-19: C12 wrap: README, LEARNING and the results page carry row 7; page TBDs filled from check_street_sync (13/13) and check_ring (17/17). Colab runtime disconnected and deleted.

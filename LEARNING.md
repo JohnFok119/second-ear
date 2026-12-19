@@ -331,7 +331,7 @@ ears still win clearly (0.676 vs about 0.36 on left/right), but the gap is small
 - Report the seed range, the chance score and the guess count next to every number.
 - A model that adapts to one ear behaves more like an adapted person than like sudden hearing loss.
 
-## next-run (2026-12-16): rows 3 to 6
+## next-run (2026-12-19): rows 3 to 7
 
 What was learned (numbers in `results/next-run/`):
 
@@ -348,7 +348,13 @@ What was learned (numbers in `results/next-run/`):
   (café decoding) against 41.7% in the café. With today's decoding it finds 27.2%, but only 8.8% of its
   guesses are right. Outdoors two ears are barely better than one (27.2% vs 26.1% found). The model learned
   in rooms, and the street is open air with a loud traffic bed from every side. So no marks are shown there.
-- **Row 7 is pending** (training on Colab).
+- **A second head helps finding, not front and back.** Adding 2,000 behind-the-ear scenes and topping up
+  today's model (R1) raised the real-recording F20 from 0.099 to 0.140, but the share of guesses in the right
+  half, front or back, fell from 0.604 to 0.563. Training from scratch on the same mix (R2) was worse on both
+  (0.078, 0.487). Neither was kept; front and back on real heads stays the open problem.
+- **Time the pipeline before buying a bigger card.** On the Colab T4, 90% of each training pass was waiting
+  for data. Making the target maps once per direction instead of once per sound cut that step from 11.7 to
+  1.6 ms per example and a pass from 18.5 to about 4.7 minutes, with no larger card.
 - A background sound can outvote a quiet real one. On the street, the traffic bed leaned a few dB to one side, and
   far cars are quiet, so the bed decided which ear was louder and cars seemed to switch sides. Balancing the bed
   left and right every second fixed it (`results/next-run/street.md`).

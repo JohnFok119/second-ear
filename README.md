@@ -34,7 +34,7 @@ are the model's guesses, not the truth.
 Run the checks with `uv run pytest -q`. The node check scripts (the walk's beats, path, sound, marks, inputs in a real
 headless Chrome) are listed in [web/README.md](web/README.md).
 
-## next-run (2026-12-16): rows 3 to 6
+## next-run (2026-12-19): rows 3 to 7
 
 What a visitor sees and the headline numbers (sources: `results/next-run/`).
 
@@ -51,7 +51,15 @@ What a visitor sees and the headline numbers (sources: `results/next-run/`).
   `results/next-run/street.md`.
 - **The sound ring (row 6).** The older café page has a ring around the seat view that shows where the
   active model thinks sounds are; "Show the answer" adds the true directions as ticks outside it.
-- **Row 7:** pending (training on Colab).
+- **Front and back on real recordings (row 7).** Two models were trained on Colab (T4) with 2,000 new
+  scenes from a behind-the-ear head added to the 4,000 in-ear ones: R1 tops up today's model, R2 starts from
+  scratch. Neither passed the keep rule, so today's model stays (`results/next-run/verdict.md`):
+
+  | Model | Simulated F20 | Real F20 (46 LOCATA scenes) | Real front/back half |
+  |---|---|---|---|
+  | Today's (R0) | 0.541 | 0.099 | 0.604 |
+  | R1, top-up | 0.548 | 0.140 | 0.563 |
+  | R2, from scratch | 0.544 | 0.078 | 0.487 |
 
 | Site clip | Found | Guesses right | F20 |
 |---|---|---|---|
