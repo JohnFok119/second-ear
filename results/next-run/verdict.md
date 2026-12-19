@@ -5,13 +5,15 @@ Keep rule (Johnny, 2026-12-15): keep a new model only if its simulated F20 is at
 | Row | Threshold | Simulated test F20 | Real F20 | Real left/right F20 | Real front/back half | Practice F20 (today's decoding) | Practice F20 (cafe decoding) | Keep? |
 |---|---|---|---|---|---|---|---|---|
 | R0 (today's two ears) | 0.30 | 0.541 | 0.099 | 0.479 | 0.604 | 0.310 | 0.351 | baseline |
+| R1 (fine-tuned on in-ear + BTE) | 0.30 | 0.548 | 0.140 | 0.499 | 0.563 | 0.281 | 0.307 | FAIL |
 
 ## Keep rule per row
 
-(no new model scored yet)
+- R1 (fine-tuned on in-ear + BTE): front/back half 0.563 is not above 0.604
 
 ## BTE test (does not decide)
 
 - R0 (today's two ears): not scored locally
+- R1 (fine-tuned on in-ear + BTE): not scored locally
 
 Real recordings: the 46 LOCATA eval scenes. Practice cafes: 20 cafes, scores pooled. Cafe decoding uses the settings in results/where_binaural/decode_cafe.json with the row's own threshold.

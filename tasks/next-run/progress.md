@@ -4,3 +4,5 @@
 - 2026-12-17: C9 done (shards on Drive, sizes match). Full pytest found 2 failures from C6 (clarity split into walk pieces) -> fixed; 375 passed.
 - 2026-12-18: Johnny picked A: Colab is driven through Claude in Chrome (colab-mcp never connected). Same caps: T4 only, early stopping, only data and checkpoints to Drive.
 - 2026-12-18: C10 timing on T4: 1111 s per pass, 1001 s of it waiting for data (results/next-run/colab_speed.md); larger card not tried by rule. C13 follow-up: dense_targets 7x faster.
+- 2026-12-18: R1 training on T4: 9 epochs done, train pass 4.7 min (was 18.5), val SELD 0.640 -> 0.610 (best epoch 7).
+- 2026-12-18: R1 verdict: sim 0.548, real 0.140, front/back 0.563 -> FAIL (front/back not above 0.604); dropped by the keep rule. R2 training on T4.
