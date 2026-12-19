@@ -38,5 +38,25 @@
       "max_events_per_frame": 2,
       "persist": 1
     }
+  },
+  "where_binaural_r2": {
+    "exp": "where_binaural_r2",
+    "threshold": 0.3,
+    "sim_f20": 0.5438589466378367,
+    "sim_n_scenes": 300,
+    "real_f20": 0.07793179098524132,
+    "real_lr_f20": 0.5072297566812923,
+    "real_fb_half": 0.4873140022892026,
+    "real_guesses_per_sound": 2.336827219033358,
+    "real_n_clips": 46,
+    "practice_today_f20": 0.28141117478510036,
+    "practice_cafe_f20": 0.3046891477046376,
+    "bte_f20": null,
+    "cafe_decode": {
+      "threshold": 0.3,
+      "min_sep_deg": 20,
+      "max_events_per_frame": 2,
+      "persist": 1
+    }
   }
 }

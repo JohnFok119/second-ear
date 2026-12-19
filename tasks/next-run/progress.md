@@ -6,3 +6,4 @@
 - 2026-12-18: C10 timing on T4: 1111 s per pass, 1001 s of it waiting for data (results/next-run/colab_speed.md); larger card not tried by rule. C13 follow-up: dense_targets 7x faster.
 - 2026-12-18: R1 training on T4: 9 epochs done, train pass 4.7 min (was 18.5), val SELD 0.640 -> 0.610 (best epoch 7).
 - 2026-12-18: R1 verdict: sim 0.548, real 0.140, front/back 0.563 -> FAIL (front/back not above 0.604); dropped by the keep rule. R2 training on T4.
+- 2026-12-19: R2 done (60 epochs, best 60); verdict FAIL (real F20 0.078, front/back half 0.487). Neither kept; today's model stays. C10, C11 ticked.

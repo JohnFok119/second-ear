@@ -94,22 +94,24 @@ Order matters: each chunk builds on the one before, and Johnny can take the rows
   300 to choose settings and 300 to test), turned into features in batches so the audio is deleted as it goes,
   packed and uploaded to Drive beside the 4,000 scenes already there.
   *Done when:* the shards are on Drive (sizes checked), local audio is gone, new data on disk is under the cap. Done 2026-12-17: 6 shards (5.09 GB) + test tar (1.73 GB) on Drive, sizes match; 0 wav left; new data on disk 11.1 GB.
-- [ ] **next-run-C10 Training on Colab, and the size of the graphics card.** First one epoch with a stopwatch on
+- [x] **next-run-C10 Training on Colab, and the size of the graphics card.** First one epoch with a stopwatch on
   the T4 card: how much of the time is the card and how much is loading data. Only if the card is the slow part,
   the same epoch on a larger card, and the cheaper one per epoch is used. Then two runs: R1 fine-tunes today's
   two-ear model on the mixed data, R2 trains from scratch on the mixed data.
   Johnny presses Connect and allows Drive when the ship pings him (plan page, answer C); the ship builds other chunks
   meanwhile and never waits on the click.
   *Done when:* `results/next-run/colab_speed.md` and both runs' checkpoints exist, or the run is parked on a click.
+  Done 2026-12-19: T4 only (card about 10% busy); R1 30 epochs (best 26), R2 60 epochs (best 60); checkpoints on Drive `checkpoints/where_binaural_r1`, `_r2`.
 - [x] **next-run-C13 (follow-up) Faster training targets.** Colab timing showed 90% of a pass waiting for data;
   `dense_targets` made one blob per event and used `np.maximum.at`. Now one blob per direction and a max in a few
   passes: 11.7 to 1.6 ms per example, same maps. *Done when:* the equality test passes and the full suite passes.
-- [ ] **next-run-C11 Verdict (row 7, part 2).** R1 and R2 against today's model on three tests: the simulated
+- [x] **next-run-C11 Verdict (row 7, part 2).** R1 and R2 against today's model on three tests: the simulated
   test, the practice cafés, and the 46 real recordings (whole direction, left or right, front or back).
   Keep rule (Johnny, 2026-12-15): keep a new model only if it beats today's on both the simulated test and the real
   recordings; otherwise write up what happened and keep today's. If one is kept: train its right-ear twin, export
   the café and street clips again.
   *Done when:* `results/next-run/verdict.md` with the table and the decision.
+  Done 2026-12-19: both FAIL the keep rule (R1 front/back 0.563; R2 real 0.078, front/back 0.487); today's model stays, no twin.
 - [ ] **next-run-C12 Wrap.** README and LEARNING updated with real numbers, the results page, all checks.
   *Done when:* the stop condition holds.
 
