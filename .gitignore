@@ -30,3 +30,6 @@ resume/
 
 # Third-party code checked out for spikes (own venvs)
 external/
+
+# Playwright MCP screenshots and logs
+.playwright-mcp/
