@@ -7,15 +7,26 @@ SecondEar is a sound-localization model (SELD: sound event localization and dete
 real room recordings, plus a one-ear experiment and a 3D coffee-shop viewer that shows what a
 listener with two ears, or one, perceives.
 
-**Try the viewer: <https://johnfok119.github.io/second-ear/>**
+**Try the walk: <https://second-ear-web.vercel.app>**
 
 *Assistive awareness research, not a medical device.*
+
+## Status (2026-12-23): paused
+
+The project is paused in a finished state. The site, the models and every result below are final for now.
+
+- **Headline:** with one ear the model's direction error roughly doubles (24.9° to about 45° on 300 simulated
+  scenes), and on 46 real recordings only two ears beat chance at telling left from right (0.479 vs 0.234).
+- **The live walk:** in the site's café clip two ears find 36% of the sounds (23% of guesses right), one ear finds
+  10% (4% right).
+- **Still open:** front and back on a real head (two new trainings in December did not fix it, see row 7 below),
+  and a café decoding tuned for one ear.
 
 ## What it shows
 
 | Piece | What it is |
 |---|---|
-| Viewer | A coffee shop in your browser. The floor is a grid of bars that rise and fall as sound travels (a simple 2D simulation, not real acoustics). A ring around the listener's head shows where the model thinks each sound is. Switch ears and watch it change. |
+| Site | A 90-second first-person walk into a 3D pixel café (Three.js). You sit with a friend and hear the room with two ears, then with my one ear: the left side goes silent and the captions lose the words the noise covers. Marks show where the model thinks each sound is. It ends on a receipt with the scores. |
 | Model | A neural network (a program that learns from examples) that listens through 4 microphones and draws a heat map of where sounds are, 10 times a second. It is scored with the official DCASE contest metrics (DCASE: Detection and Classification of Acoustic Scenes and Events) next to the published baseline. |
 | One-ear experiment | The same kinds of sounds rendered into left-ear and right-ear audio with public head filters. Two ears vs left only vs right only, compared to published numbers for people who hear with one ear. |
 
@@ -34,7 +45,7 @@ are the model's guesses, not the truth.
 Run the checks with `uv run pytest -q`. The node check scripts (the walk's beats, path, sound, marks, inputs in a real
 headless Chrome) are listed in [web/README.md](web/README.md).
 
-## next-run (2026-12-19): rows 3 to 7
+## Last round of changes (2026-12-15 to 2026-12-19): rows 3 to 7
 
 What a visitor sees and the headline numbers (sources: `results/next-run/`).
 
@@ -66,7 +77,9 @@ What a visitor sees and the headline numbers (sources: `results/next-run/`).
 | Two ears, before row 3 | 54% | 19% | 0.279 |
 | Two ears, after row 3 | 42% | 28% | 0.333 |
 | Two ears, after row 4 | 36% | 23% | 0.283 |
-| One ear, after row 4 | 10% | 4% | 0.061 |
+| One ear, after row 4 (what the site shows) | 10% | 4% | 0.061 |
+
+The last two rows are the numbers on the site's end receipt (two ears 36% / 23%, one ear 10% / 4%).
 
 ## Results
 
@@ -277,14 +290,16 @@ uv run python -m http.server --directory web
 - **Front/back fails on real recordings.** On LOCATA the two-ear model gets left/right right but
   not front/back or elevation; the likeliest cause is that our training head filters are measured
   in the ear canal while LOCATA's microphones sit behind the ear (`results/phase7/locata_diagnosis.md`).
+  Adding 2,000 behind-the-ear scenes to training (row 7, December) did not fix it: front/back on LOCATA fell
+  from 0.604 to 0.563 (top-up) and 0.487 (from scratch) (`results/next-run/verdict.md`).
 - **Phase 7 (harder v3 scenes with real rooms and café noise) did not beat the Phase 5 models**;
   those runs are recorded in `results/phase7/ablation.md`.
 - **The two-ear data is rendered, not recorded.** Binaural scenes are built by playing dry clips
   through public head filters and simulated room echo (called Route B in ARCHITECTURE.md). The
   other route, converting the real recordings, loses much of the delay between the ears, so it was
   not used. A model trained on rendered scenes may not match real ears in real rooms.
-- **The viewer's floor waves are a 2D simulation** for readability, not a measurement of real
-  sound in the room.
+- **The café is computer-made sound, not a recording.** The seat sound is computed exactly; the
+  walking parts are approximate (20% of sound-moments more than 10 degrees off).
 - **Few head shapes.** Head filters come from the HUTUBS and SADIE II sets only, and the coffee-shop
   viewer uses one HUTUBS subject (pp8).
 

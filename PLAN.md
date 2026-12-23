@@ -4,6 +4,8 @@ Design: [ARCHITECTURE.md](ARCHITECTURE.md). Sources: [docs/research/2026-10-22-s
 One chunk ≈ one crew session. A chunk is done only when its **Done when** check passes; then tick it,
 commit, merge to `main` (standing go, this repo only), clear context, next chunk.
 
+**Paused (Johnny, 2026-12-23).** Project closed out for now: README, live site and portfolio card are current. Open chunks below stay unticked until he picks it back up.
+
 **Run rules (Johnny, 2026-10-22)**
 - Hands-off. First Mate plans, briefs, verifies; crew (Sonnet; Haiku for mechanical) builds. Johnny is pinged by
   push notification at each milestone page (M1–M4) and for critical blockers only.

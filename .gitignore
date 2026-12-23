@@ -33,3 +33,6 @@ external/
 
 # Playwright MCP screenshots and logs
 .playwright-mcp/
+
+# Old radar GIFs from the October evals (3 to 9 MB each, regenerable with scripts/export_clip.py)
+results/*/radar_*.gif
